@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MÓDULO 7: Optimización de consultas analíticas y agregaciones</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #8e6a00;
+      --error-bg: #fff1f1;
+      --focus: #0f62fe;
+
+      /* SQL syntax tokens (WCAG AA+ on #f4f4f4) */
+      --code-keyword: #0043ce;
+      --code-fn: #6929c4;
+      --code-str: #0e6027;
+      --code-comment: #525252;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-thick: 3px solid var(--primary);
+      --indicator-error: 3px solid var(--error);
+      --indicator-positive: 3px solid var(--positive);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2rem, 1.35rem + 2.5vw, 3.125rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.3vw, 2rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Icons */
+    .icon-sm {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--primary);
+    }
+    .icon-muted {
+      color: var(--on-surface-variant);
+    }
+    .icon-pos {
+      color: var(--positive);
+    }
+    .icon-err {
+      color: var(--error);
+    }
+
+    /* Top Executive Masthead */
+    .masthead {
+      border-top: 4px solid var(--primary);
+      border-bottom: var(--rule);
+      padding: var(--space-lg) 0 var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      border-radius: var(--rounded-full);
+      white-space: nowrap;
+    }
+    .masthead-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      color: var(--on-surface);
+    }
+    .masthead-title strong {
+      font-weight: 600;
+    }
+    .masthead-sub {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      font-size: var(--subhead-size);
+      font-weight: 400;
+    }
+
+    /* Navigation & Progress Strip */
+    .index-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator-thick);
+    }
+    .lesson-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-bottom: 2px solid var(--outline-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-link:hover {
+      background: var(--surface-container-high);
+      border-bottom-color: var(--primary);
+    }
+    .nav-link .nav-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .score-panel {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding-left: var(--space-md);
+      border-left: var(--rule);
+    }
+    .score-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .score-val {
+      font-family: var(--font-label);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+
+    /* Buttons (Carbon) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      border-radius: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-xs) var(--space-sm);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Lesson Container */
+    .leccion {
+      background: var(--background);
+      border: var(--rule);
+      border-top: 3px solid var(--primary);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+      container-type: inline-size;
+    }
+
+    /* Block 1: Título y Objetivo */
+    .block-header {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .block-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .block-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+    }
+    .leccion-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .leccion-title strong {
+      font-weight: 600;
+    }
+    .objetivo-box {
+      background: var(--surface-container);
+      border-left: var(--indicator-thick);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .objetivo-box p {
+      margin: 0;
+      max-width: 75ch;
+      color: var(--on-surface);
+      font-size: 0.96875rem;
+    }
+
+    /* Section Block Headings */
+    .block-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .block-card-white {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .block-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .block-title {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Two-column asymmetric grid for Block 2 + Block 3 */
+    .concept-importance-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-md);
+    }
+    @container (max-width: 760px) {
+      .concept-importance-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Bullet lists */
+    .bullet-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .bullet-list li {
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+    .bullet-list li strong {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Analogy nested layer */
+    .analogy-strip {
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--secondary);
+      display: grid;
+      gap: 4px;
+    }
+    .analogy-strip p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Interactive Concept Mini-Controls / Tables */
+    .mini-explorer {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .tab-btn {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+    .tab-panel {
+      display: none;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .tab-panel.is-active {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Compact Data Tables (Carbon) */
+    .data-table-wrap {
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+    }
+    .data-table th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .data-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .data-table tr:nth-child(even) td {
+      background: var(--surface-container-low);
+    }
+    .num {
+      font-family: var(--font-label);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Block 4: Ejemplo (GradosTitulos) */
+    .sql-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    @container (max-width: 820px) {
+      .sql-compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .sql-panel {
+      background: var(--surface-container);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      border-left: var(--indicator-thick);
+    }
+    .sql-panel.is-bad {
+      border-left: var(--indicator-error);
+    }
+    .sql-panel.is-good {
+      border-left: var(--indicator-positive);
+    }
+    .sql-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-high);
+    }
+    .sql-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface);
+    }
+    .code-pre {
+      margin: 0;
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      tab-size: 4;
+    }
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .fn { color: var(--code-fn); font-weight: 500; }
+    .str { color: var(--code-str); }
+    .cm { color: var(--code-comment); font-style: italic; }
+
+    .copy-feedback {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--positive);
+      font-weight: 600;
+    }
+
+    /* Block 5: Ejercicio */
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    @container (max-width: 820px) {
+      .exercise-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .step-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .step-item {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: start;
+      font-size: 0.9375rem;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* Block 6: Quiz */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .quiz-item {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      border-top: 2px solid var(--outline-variant);
+    }
+    .quiz-q {
+      margin: 0;
+      font-size: 0.90625rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.4;
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.84375rem;
+      line-height: 1.35;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .quiz-opt.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      border-left: var(--indicator-positive);
+      font-weight: 500;
+    }
+    .quiz-opt.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      border-left: var(--indicator-error);
+    }
+    .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .quiz-status {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      min-height: 1.1em;
+      color: var(--on-surface-variant);
+    }
+    .quiz-status.is-correct { color: var(--positive); font-weight: 600; }
+    .quiz-status.is-wrong { color: var(--error); font-weight: 600; }
+
+    .answer-key-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--indicator);
+    }
+    .answer-key-text {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+    .answer-key-text.is-hidden {
+      display: none;
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding: var(--space-md) 0 var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .leccion {
+        padding: var(--space-md);
+      }
+      .index-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .score-panel {
+        padding-left: 0;
+        padding-top: var(--space-sm);
+        border-left: 0;
+        border-top: var(--rule);
+        justify-content: space-between;
+      }
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print rules */
+    @media print {
+      .leccion { page-break-after: always; }
+      .no-print { display: none !important; }
+      body { background: var(--background); }
+      .page-grid { max-width: 100%; padding: 0; }
+      .leccion { border: var(--rule); break-inside: avoid-page; }
+      .answer-key-text.is-hidden { display: inline !important; }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="mono-label">SQL Server · Guía Técnica Corporativa · Base de Datos GradosTitulos</span>
+        <span class="tag">5 Lecciones · 25 Preguntas</span>
+      </div>
+      <h1 class="masthead-title"><strong>MÓDULO 7:</strong> Optimización de consultas analíticas y agregaciones</h1>
+      <p class="masthead-sub">Referencia práctica para reducir lecturas lógicas, evitar ordenamientos costosos en TempDB y diseñar consultas analíticas eficientes en SQL Server.</p>
+
+      <div class="index-strip no-print" aria-label="Navegación y progreso del módulo">
+        <nav class="lesson-nav" aria-label="Acceso rápido a lecciones">
+          <a class="nav-link" href="#leccion-7-1"><span class="nav-num">7.1</span> GROUP BY</a>
+          <a class="nav-link" href="#leccion-7-2"><span class="nav-num">7.2</span> Agregación</a>
+          <a class="nav-link" href="#leccion-7-3"><span class="nav-num">7.3</span> ORDER BY y DISTINCT</a>
+          <a class="nav-link" href="#leccion-7-4"><span class="nav-num">7.4</span> Window Functions</a>
+          <a class="nav-link" href="#leccion-7-5"><span class="nav-num">7.5</span> CTE y #Temp</a>
+        </nav>
+        <div class="score-panel">
+          <div class="score-readout">
+            <span class="mono-label">Progreso Quiz</span>
+            <span class="score-val" id="global-score">0 / 25</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-compact" id="btn-reset-all" onclick="resetAllQuizzes(this)">Reiniciar</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.1 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-7-1">
+
+      <!-- 1. Título y Objetivo -->
+      <div class="block-header">
+        <div class="block-kicker-row">
+          <span class="block-kicker"><i data-lucide="target" class="icon-sm" aria-hidden="true"></i> 1. Título y Objetivo · Lección 7.1</span>
+          <span class="tag">Operadores de Agrupación</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo optimizar consultas con <strong>GROUP BY</strong>?</h2>
+        <div class="objetivo-box">
+          <span class="mono-label">Objetivo de aprendizaje</span>
+          <p>Comprender los operadores físicos <strong>Stream Aggregate</strong> y <strong>Hash Match (Aggregate)</strong>, aplicar filtrado previo SARGable, diseñar índices de cobertura y evitar agrupaciones sobre columnas innecesarias.</p>
+        </div>
+      </div>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="concept-importance-grid">
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="lightbulb" class="icon-sm" aria-hidden="true"></i> 2. Concepto Simple</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>GROUP BY:</strong> agrupa filas con valores iguales en las columnas indicadas para calcular agregados (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>).</li>
+            <li><strong>Stream Aggregate:</strong> requiere entrada ordenada por las columnas de agrupación; acumula totales en una sola pasada secuencial con mínimo uso de memoria.</li>
+            <li><strong>Hash Match (Aggregate):</strong> actúa cuando los datos llegan sin orden; construye una tabla hash en memoria (<em>Memory Grant</em>) y puede derramar a <code>TempDB</code> (<em>Hash Spill</em>).</li>
+          </ul>
+          <div class="analogy-strip">
+            <span class="mono-label">Analogía práctica</span>
+            <p>Sumar recibos ya ordenados por día con una calculadora al cambiar de fecha (<code>Stream Aggregate</code>) frente a separar recibos mezclados en cubetas sobre una mesa (<code>Hash Match Aggregate</code>). Filtrar primero solo mayo acelera todo.</p>
+          </div>
+          <div class="mini-explorer no-print" aria-label="Comparador visual de operadores GROUP BY">
+            <div class="tab-row" role="tablist">
+              <button type="button" class="tab-btn is-active" onclick="switchTab(this, 'op71-stream')">Stream Aggregate</button>
+              <button type="button" class="tab-btn" onclick="switchTab(this, 'op71-hash')">Hash Match (Aggregate)</button>
+            </div>
+            <div class="tab-panel is-active" id="op71-stream">
+              <div><strong>Entrada:</strong> Ordenada por columnas del <code>GROUP BY</code> (índice o <code>Sort</code>).</div>
+              <div><strong>Memoria:</strong> Muy baja (solo mantiene el acumulador del grupo actual).</div>
+            </div>
+            <div class="tab-panel" id="op71-hash">
+              <div><strong>Entrada:</strong> Sin orden previo; procesa filas en cualquier secuencia.</div>
+              <div><strong>Memoria:</strong> Alta (tabla hash en <em>Memory Grant</em>; riesgo de <em>Spill</em> a <code>TempDB</code>).</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="alert-triangle" class="icon-sm" aria-hidden="true"></i> 3. Importancia</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Menos Sort y Memory Grants:</strong> un índice alineado con el <code>GROUP BY</code> más columnas agregadas en <code>INCLUDE</code> evita ordenamientos costosos y derrames a <code>TempDB</code>.</li>
+            <li><strong>Menor CPU y lecturas de páginas:</strong> filtrar antes de agrupar en <code>WHERE</code> (en lugar de depender de <code>HAVING</code> para columnas no agregadas) reduce las filas procesadas.</li>
+            <li><strong>Reportes ágiles para el negocio:</strong> cierres de caja, recaudación por concepto y resúmenes por periodo responden en menos tiempo y con menor contención.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="block-card-white">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="code-2" class="icon-sm" aria-hidden="true"></i> 4. Ejemplo (GradosTitulos)</h3>
+          <span class="mono-label">Tabla: Tramita.Pago · Recaudación 2025 por ConceptoPago</span>
+        </div>
+        <div class="sql-compare-grid">
+          <div class="sql-panel is-bad">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="x-circle" class="icon-sm icon-err" aria-hidden="true"></i> Escenario A: Filtro no SARGable</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-71-a')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-71-a"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- ❌ Impide rango SARGable en índice de fecha</span>
+<span class="kw">SELECT</span>
+    ConceptoPago,
+    <span class="fn">COUNT</span>(*)   <span class="kw">AS</span> TotalPagos,
+    <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> MontoTotal
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> <span class="fn">YEAR</span>(FechaPago) = 2025
+<span class="kw">GROUP BY</span> ConceptoPago
+<span class="kw">ORDER BY</span> MontoTotal <span class="kw">DESC</span>;</pre>
+          </div>
+
+          <div class="sql-panel is-good">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Escenario B: Predicado SARGable</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-71-b')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-71-b"><span class="cm">-- ✅ Rango semiabierto SARGable antes de agrupar</span>
+<span class="kw">SELECT</span>
+    ConceptoPago,
+    <span class="fn">COUNT</span>(*)   <span class="kw">AS</span> TotalPagos,
+    <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> MontoTotal
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> FechaPago &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> FechaPago &lt;  <span class="str">'2026-01-01T00:00:00'</span>
+<span class="kw">GROUP BY</span> ConceptoPago
+<span class="kw">ORDER BY</span> MontoTotal <span class="kw">DESC</span>;</pre>
+          </div>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Filtrado previo a la agregación:</strong> el rango <code>&gt;= '2025-01-01'</code> y <code>&lt; '2026-01-01'</code> aprovecha un índice sobre <code>FechaPago</code> (si existe) y acota las filas antes de llegar a <code>Stream Aggregate</code> / <code>Hash Match</code> y al <code>Sort</code> final.</li>
+          <li><strong>Lectura en SSMS:</strong> compara en el Plan Real cuántas filas entran a la agregación y verifica <code>logical reads</code> y <code>CPU time</code> en Mensajes.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Ejercicio (SSMS) -->
+      <section class="block-card">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="terminal" class="icon-sm" aria-hidden="true"></i> 5. Ejercicio en SSMS</h3>
+          <span class="mono-label">Activar Plan de Ejecución Real (Ctrl + M)</span>
+        </div>
+        <div class="exercise-grid">
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1</span>
+              <div>Abre SSMS en <strong>GradosTitulos</strong>, activa <code>Ctrl + M</code> y ejecuta ambas consultas comparando filtrar <code>ConceptoPago</code> en <code>HAVING</code> frente a <code>WHERE</code>.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2</span>
+              <div><strong>Plan de Ejecución:</strong> observa dónde aplica el filtro (<em>Predicate</em>) y cuántas filas procesa la agregación en cada caso.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3</span>
+              <div><strong>Pestaña Mensajes:</strong> compara las <code>logical reads</code> de <code>Tramita.Pago</code> y el <code>CPU time</code> entre Consulta 1 y Consulta 2.</div>
+            </li>
+          </ol>
+
+          <div class="sql-panel">
+            <div class="sql-panel-head">
+              <span class="sql-badge">Script de práctica · Lección 7.1</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-71-ex')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-71-ex"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- Consulta 1: Filtro en HAVING (no es agregado)</span>
+<span class="kw">SELECT</span> ConceptoPago, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> CantidadPagos, <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> TotalRecaudado
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">GROUP BY</span> ConceptoPago
+<span class="kw">HAVING</span> ConceptoPago = <span class="str">'DERECHO DE GRADO BACHILLER'</span>;
+
+<span class="cm">-- Consulta 2: Filtro previo en WHERE</span>
+<span class="kw">SELECT</span> ConceptoPago, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> CantidadPagos, <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> TotalRecaudado
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> ConceptoPago = <span class="str">'DERECHO DE GRADO BACHILLER'</span>
+<span class="kw">GROUP BY</span> ConceptoPago;</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <section class="block-card-white" data-lesson="7.1">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="help-circle" class="icon-sm" aria-hidden="true"></i> 6. Quiz (5 preguntas)</h3>
+          <span class="mono-label" id="score-7-1">Aciertos: 0 / 5</span>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="71-1" data-ans="a">
+            <p class="quiz-q">1. ¿Qué operador físico requiere que los datos de entrada lleguen ordenados por las columnas del GROUP BY?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-1', 'a', this)"><span class="opt-letter">a)</span> Stream Aggregate.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-1', 'b', this)"><span class="opt-letter">b)</span> Hash Match (Aggregate) con volcado obligatorio a disco.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-1', 'c', this)"><span class="opt-letter">c)</span> Constant Scan.</button>
+            </div>
+            <span class="quiz-status" id="status-71-1"></span>
+          </div>
+
+          <div class="quiz-item" data-q="71-2" data-ans="a">
+            <p class="quiz-q">2. ¿Cuándo suele elegir SQL Server el operador Hash Match (Aggregate) para un GROUP BY?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-2', 'a', this)"><span class="opt-letter">a)</span> Cuando las filas no llegan ordenadas y se acumulan grupos en memoria.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-2', 'b', this)"><span class="opt-letter">b)</span> Únicamente cuando la tabla tiene 0 filas.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-2', 'c', this)"><span class="opt-letter">c)</span> Cuando se usa TOP (1) sin funciones de agregado.</button>
+            </div>
+            <span class="quiz-status" id="status-71-2"></span>
+          </div>
+
+          <div class="quiz-item" data-q="71-3" data-ans="a">
+            <p class="quiz-q">3. ¿Dónde conviene colocar un filtro sobre una columna no agregada (ej. ConceptoPago = '...') en un GROUP BY?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-3', 'a', this)"><span class="opt-letter">a)</span> En la cláusula WHERE para reducir filas antes de agrupar.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-3', 'b', this)"><span class="opt-letter">b)</span> En la cláusula ORDER BY.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-3', 'c', this)"><span class="opt-letter">c)</span> Únicamente dentro de la función SUM().</button>
+            </div>
+            <span class="quiz-status" id="status-71-3"></span>
+          </div>
+
+          <div class="quiz-item" data-q="71-4" data-ans="a">
+            <p class="quiz-q">4. ¿Qué ocurre si agregamos columnas innecesarias a la lista GROUP BY?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-4', 'a', this)"><span class="opt-letter">a)</span> Subdivide grupos (cambiando el resultado) y eleva ordenamiento, hashing o memoria.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-4', 'b', this)"><span class="opt-letter">b)</span> SQL Server elimina automáticamente las columnas del SELECT.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-4', 'c', this)"><span class="opt-letter">c)</span> Se desactivan todas las estadísticas de la tabla.</button>
+            </div>
+            <span class="quiz-status" id="status-71-4"></span>
+          </div>
+
+          <div class="quiz-item" data-q="71-5" data-ans="a">
+            <p class="quiz-q">5. ¿Cómo ayuda un índice no agrupado en GROUP BY col1, SUM(col2) WHERE col1 = ...?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-5', 'a', this)"><span class="opt-letter">a)</span> Permite búsquedas/lecturas ordenadas y cubre col2 con INCLUDE evitando accesos a tabla base.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-5', 'b', this)"><span class="opt-letter">b)</span> Impide que SQL Server utilice memoria RAM.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('71-5', 'c', this)"><span class="opt-letter">c)</span> Convierte automáticamente columnas VARCHAR en INT.</button>
+            </div>
+            <span class="quiz-status" id="status-71-5"></span>
+          </div>
+        </div>
+
+        <div class="answer-key-bar">
+          <span class="answer-key-text" id="key-71">Respuestas correctas: 1. a &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. a &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. a</span>
+          <button type="button" class="btn btn-ghost btn-compact no-print" onclick="toggleKey('key-71', this)">Ocultar clave</button>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.2 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-7-2">
+
+      <!-- 1. Título y Objetivo -->
+      <div class="block-header">
+        <div class="block-kicker-row">
+          <span class="block-kicker"><i data-lucide="target" class="icon-sm" aria-hidden="true"></i> 1. Título y Objetivo · Lección 7.2</span>
+          <span class="tag">Funciones de Agregación</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo optimizar consultas con <strong>funciones de agregación</strong>?</h2>
+        <div class="objetivo-box">
+          <span class="mono-label">Objetivo de aprendizaje</span>
+          <p>Optimizar <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code> evitando cálculos redundantes, expresiones no SARGables, <code>COUNT(DISTINCT ...)</code> costosos y lecturas innecesarias mediante índices de cobertura.</p>
+        </div>
+      </div>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="concept-importance-grid">
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="lightbulb" class="icon-sm" aria-hidden="true"></i> 2. Concepto Simple</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Expresión dentro del agregado:</strong> la forma en que escribes <code>SUM(...)</code>, <code>COUNT(...)</code>, <code>MIN(...)</code> o <code>MAX(...)</code> define cuántas columnas se leen, cuánta CPU consume y si aprovecha índices.</li>
+            <li><strong>COUNT(*) vs. COUNT(col) vs. COUNT(DISTINCT col):</strong> <code>COUNT(*)</code> cuenta todas las filas; <code>COUNT(col)</code> omite <code>NULL</code> leyendo la columna; <code>COUNT(DISTINCT col)</code> agrega deduplicación (<code>Sort</code> o <code>Hash</code>).</li>
+            <li><strong>Fórmulas y MIN/MAX:</strong> evita operaciones fila por fila dentro de <code>SUM(...)</code> y aprovecha índices ordenados al buscar <code>MIN()</code> o <code>MAX()</code>.</li>
+          </ul>
+          <div class="analogy-strip">
+            <span class="mono-label">Analogía práctica</span>
+            <p>Contar cuántos recibos hay en un archivador (<code>COUNT(*)</code>) no requiere abrir cada uno; pero <code>COUNT(DISTINCT NumeroRecibo)</code> obliga a anotar cada número, ordenarlo y descartar repetidos.</p>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Comparativa de variantes de COUNT">
+              <thead>
+                <tr>
+                  <th>Variante</th>
+                  <th>Valores NULL</th>
+                  <th>Operador extra</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>COUNT(*)</code></td>
+                  <td>Incluye todas las filas</td>
+                  <td>Ninguno (mínimo costo)</td>
+                </tr>
+                <tr>
+                  <td><code>COUNT(Monto)</code></td>
+                  <td>Ignora filas con NULL</td>
+                  <td>Lee la columna Monto</td>
+                </tr>
+                <tr>
+                  <td><code>COUNT(DISTINCT col)</code></td>
+                  <td>Ignora NULL y repetidos</td>
+                  <td>Sort o Hash de deduplicación</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="alert-triangle" class="icon-sm" aria-hidden="true"></i> 3. Importancia</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Menor CPU y memoria:</strong> eliminar deduplicaciones innecesarias (<code>COUNT(DISTINCT ...)</code>) y cálculos neutros evita reservas grandes de memoria y derrames a <code>TempDB</code>.</li>
+            <li><strong>Menos lecturas lógicas con cobertura:</strong> un índice no agrupado con clave e <code>INCLUDE</code> para <code>SUM()</code>, <code>MIN()</code> o <code>MAX()</code> evita acudir a la tabla base (<em>Key Lookup</em> / <em>Clustered Index Scan</em>).</li>
+            <li><strong>Indicadores instantáneos:</strong> recaudación total, promedios, fechas de último pago y conteos de expedientes responden en fracciones de segundo.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="block-card-white">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="code-2" class="icon-sm" aria-hidden="true"></i> 4. Ejemplo (GradosTitulos)</h3>
+          <span class="mono-label">Tabla: Tramita.Pago · Total, suma y último pago por TramiteID</span>
+        </div>
+        <div class="sql-compare-grid">
+          <div class="sql-panel is-bad">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="x-circle" class="icon-sm icon-err" aria-hidden="true"></i> Escenario A: Deduplicación y cálculo redundante</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-72-a')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-72-a"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- ❌ Fuerza deduplicación de PagoID y multiplica por 1.00</span>
+<span class="kw">SELECT</span>
+    TramiteID,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> PagoID) <span class="kw">AS</span> CantidadPagos,
+    <span class="fn">SUM</span>(Monto * 1.00)      <span class="kw">AS</span> MontoTotal,
+    <span class="fn">MAX</span>(FechaPago)         <span class="kw">AS</span> UltimoPago
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">GROUP BY</span> TramiteID;</pre>
+          </div>
+
+          <div class="sql-panel is-good">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Escenario B: Agregación directa y limpia</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-72-b')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-72-b"><span class="cm">-- ✅ Usa COUNT(*) si cada fila es un recibo único</span>
+<span class="cm">-- y suma Monto directamente sin operaciones neutras</span>
+<span class="kw">SELECT</span>
+    TramiteID,
+    <span class="fn">COUNT</span>(*)       <span class="kw">AS</span> CantidadPagos,
+    <span class="fn">SUM</span>(Monto)     <span class="kw">AS</span> MontoTotal,
+    <span class="fn">MAX</span>(FechaPago) <span class="kw">AS</span> UltimoPago
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">GROUP BY</span> TramiteID;</pre>
+          </div>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Eliminación de pasos extra:</strong> si <code>PagoID</code> identifica unívocamente cada pago, reemplazar <code>COUNT(DISTINCT PagoID)</code> por <code>COUNT(*)</code> elimina un operador de deduplicación y simplifica el plan.</li>
+          <li><strong>Lectura de métricas en SSMS:</strong> revisa en Mensajes las <code>logical reads</code> y el <code>CPU time</code>, y confirma en el Plan Real la desaparición de agregaciones u ordenamientos intermedios.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Ejercicio (SSMS) -->
+      <section class="block-card">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="terminal" class="icon-sm" aria-hidden="true"></i> 5. Ejercicio en SSMS</h3>
+          <span class="mono-label">Activar Plan de Ejecución Real (Ctrl + M)</span>
+        </div>
+        <div class="exercise-grid">
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1</span>
+              <div>En <strong>GradosTitulos</strong> con <code>Ctrl + M</code> activo, ejecuta ambas consultas comparando un filtro con función <code>YEAR()</code> frente a un rango SARGable antes de agregar.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2</span>
+              <div><strong>Operadores:</strong> verifica en el Plan de Ejecución si la Consulta 2 acota mejor las filas antes de llegar a <code>Stream Aggregate</code> o <code>Hash Match</code>.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3</span>
+              <div><strong>Mensajes:</strong> registra y compara <code>logical reads</code> y <code>CPU time</code> entre Consulta 1 y Consulta 2.</div>
+            </li>
+          </ol>
+
+          <div class="sql-panel">
+            <div class="sql-panel-head">
+              <span class="sql-badge">Script de práctica · Lección 7.2</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-72-ex')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-72-ex"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- Consulta 1: Filtro con función sobre FechaPago</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> TotalPagos, <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> SumaTotal, <span class="fn">MAX</span>(Monto) <span class="kw">AS</span> PagoMayor
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> <span class="fn">YEAR</span>(FechaPago) = 2025;
+
+<span class="cm">-- Consulta 2: Filtro SARGable por rango de fechas</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> TotalPagos, <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> SumaTotal, <span class="fn">MAX</span>(Monto) <span class="kw">AS</span> PagoMayor
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> FechaPago &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> FechaPago &lt;  <span class="str">'2026-01-01T00:00:00'</span>;</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <section class="block-card-white" data-lesson="7.2">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="help-circle" class="icon-sm" aria-hidden="true"></i> 6. Quiz (5 preguntas)</h3>
+          <span class="mono-label" id="score-7-2">Aciertos: 0 / 5</span>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="72-1" data-ans="a">
+            <p class="quiz-q">1. ¿Por qué COUNT(DISTINCT columna) suele ser más costoso que COUNT(*) en CPU y memoria?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-1', 'a', this)"><span class="opt-letter">a)</span> Porque identifica valores únicos e introduce operadores de ordenamiento o hashing para deduplicar.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-1', 'b', this)"><span class="opt-letter">b)</span> Porque COUNT(DISTINCT) solo funciona en tablas temporales.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-1', 'c', this)"><span class="opt-letter">c)</span> Porque devuelve texto en lugar de número.</button>
+            </div>
+            <span class="quiz-status" id="status-72-1"></span>
+          </div>
+
+          <div class="quiz-item" data-q="72-2" data-ans="b">
+            <p class="quiz-q">2. ¿Qué diferencia existe entre COUNT(*) y COUNT(Monto) respecto a valores NULL?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-2', 'a', this)"><span class="opt-letter">a)</span> Ambas ignoran los valores NULL por igual.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-2', 'b', this)"><span class="opt-letter">b)</span> COUNT(*) cuenta todas las filas del grupo; COUNT(Monto) solo donde Monto no es NULL.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-2', 'c', this)"><span class="opt-letter">c)</span> COUNT(*) cuenta únicamente filas donde Monto es NULL.</button>
+            </div>
+            <span class="quiz-status" id="status-72-2"></span>
+          </div>
+
+          <div class="quiz-item" data-q="72-3" data-ans="a">
+            <p class="quiz-q">3. ¿Cómo ayuda un índice no agrupado con INCLUDE al calcular SUM(Monto) filtrando por ConceptoPago?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-3', 'a', this)"><span class="opt-letter">a)</span> Localiza filas por ConceptoPago y lee Monto directo del índice sin acceder a la tabla base.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-3', 'b', this)"><span class="opt-letter">b)</span> Impide devolver filas con Monto igual a cero.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-3', 'c', this)"><span class="opt-letter">c)</span> Elimina la necesidad de usar SELECT.</button>
+            </div>
+            <span class="quiz-status" id="status-72-3"></span>
+          </div>
+
+          <div class="quiz-item" data-q="72-4" data-ans="a">
+            <p class="quiz-q">4. ¿Qué función de agregación devuelve el valor más alto o reciente dentro de un grupo ignorando NULL?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-4', 'a', this)"><span class="opt-letter">a)</span> MAX().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-4', 'b', this)"><span class="opt-letter">b)</span> AVG().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-4', 'c', this)"><span class="opt-letter">c)</span> CHECKSUM_AGG().</button>
+            </div>
+            <span class="quiz-status" id="status-72-4"></span>
+          </div>
+
+          <div class="quiz-item" data-q="72-5" data-ans="a">
+            <p class="quiz-q">5. Para optimizar una consulta con funciones de agregación y filtro por fecha, ¿qué conviene hacer?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-5', 'a', this)"><span class="opt-letter">a)</span> Aplicar un filtro SARGable sobre la fecha antes de ejecutar las funciones de agregación.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-5', 'b', this)"><span class="opt-letter">b)</span> Envolver la fecha en YEAR() o CONVERT() dentro del WHERE.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('72-5', 'c', this)"><span class="opt-letter">c)</span> Seleccionar todas las columnas con SELECT *.</button>
+            </div>
+            <span class="quiz-status" id="status-72-5"></span>
+          </div>
+        </div>
+
+        <div class="answer-key-bar">
+          <span class="answer-key-text" id="key-72">Respuestas correctas: 1. a &nbsp;|&nbsp; 2. b &nbsp;|&nbsp; 3. a &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. a</span>
+          <button type="button" class="btn btn-ghost btn-compact no-print" onclick="toggleKey('key-72', this)">Ocultar clave</button>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.3 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-7-3">
+
+      <!-- 1. Título y Objetivo -->
+      <div class="block-header">
+        <div class="block-kicker-row">
+          <span class="block-kicker"><i data-lucide="target" class="icon-sm" aria-hidden="true"></i> 1. Título y Objetivo · Lección 7.3</span>
+          <span class="tag">Ordenamiento y Deduplicación</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo optimizar consultas con <strong>ORDER BY y DISTINCT</strong>?</h2>
+        <div class="objetivo-box">
+          <span class="mono-label">Objetivo de aprendizaje</span>
+          <p>Eliminar operadores <code>Sort</code> costosos mediante índices alineados, evitar el uso reflexivo de <code>DISTINCT</code> como parche ante duplicados de <code>JOIN</code> y reducir el consumo de memoria y derrames a <code>TempDB</code>.</p>
+        </div>
+      </div>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="concept-importance-grid">
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="lightbulb" class="icon-sm" aria-hidden="true"></i> 2. Concepto Simple</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Costo de Sort y Hash:</strong> <code>ORDER BY</code> y <code>DISTINCT</code> suelen obligar a ordenar o deduplicar en memoria o <code>TempDB</code>, salvo que un índice ya entregue los datos en ese orden (<em>Ordered Scan / Seek</em>).</li>
+            <li><strong>No uses DISTINCT como parche de JOIN:</strong> en relaciones <code>1:N</code>, <code>INNER JOIN + DISTINCT</code> multiplica filas primero y paga el costo de eliminarlas después; evalúa usar <code>EXISTS</code> o preagregar antes de unir.</li>
+            <li><strong>Alinea índices y reduce columnas:</strong> un índice compatible con <code>ORDER BY</code> evita <code>Sort</code>, y evitar <code>SELECT *</code> achica cada fila transportada durante el ordenamiento.</li>
+          </ul>
+          <div class="analogy-strip">
+            <span class="mono-label">Analogía práctica</span>
+            <p>Sacar nombres únicos de una lista ya ordenada alfabéticamente solo exige tachar los iguales al anterior; si están revueltos, primero hay que clasificar todo el montón.</p>
+          </div>
+        </section>
+
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="alert-triangle" class="icon-sm" aria-hidden="true"></i> 3. Importancia</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Prevención de Sort Spills en TempDB:</strong> si un <code>Sort</code> supera su <em>Memory Grant</em>, vuelca páginas a disco en <code>TempDB</code>, disparando la latencia y la E/S.</li>
+            <li><strong>Menor CPU y primera respuesta rápida:</strong> evitar ordenamientos innecesarios acelera consultas con <code>TOP + ORDER BY</code> y paginación.</li>
+            <li><strong>Bandejas operativas fluidas:</strong> listados de trámites ordenados por fecha y catálogos únicos cargan mucho más rápido para tesorería y usuarios.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="block-card-white">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="code-2" class="icon-sm" aria-hidden="true"></i> 4. Ejemplo (GradosTitulos)</h3>
+          <span class="mono-label">Tabla: Tramita.Tramite · Trámites ordenados por FechaRegistro DESC</span>
+        </div>
+        <div class="sql-compare-grid">
+          <div class="sql-panel is-bad">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="x-circle" class="icon-sm icon-err" aria-hidden="true"></i> Escenario A: DISTINCT sobre rango abierto</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-73-a')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-73-a"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- ❌ Procesa más filas antes de deduplicar y ordenar</span>
+<span class="kw">SELECT DISTINCT</span>
+    Estado,
+    FechaRegistro
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+<span class="kw">ORDER BY</span> FechaRegistro <span class="kw">DESC</span>;</pre>
+          </div>
+
+          <div class="sql-panel is-good">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Escenario B: Grano exacto + límite SARGable</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-73-b')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-73-b"><span class="cm">-- ✅ Acota límite superior SARGable y selecciona</span>
+<span class="cm">-- solo columnas requeridas en el grano correcto</span>
+<span class="kw">SELECT</span>
+    TramiteID,
+    CodigoExpediente,
+    Estado,
+    FechaRegistro
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> FechaRegistro &lt;  <span class="str">'2026-01-01T00:00:00'</span>
+<span class="kw">ORDER BY</span> FechaRegistro <span class="kw">DESC</span>;</pre>
+          </div>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Impacto de DISTINCT y Sort:</strong> aplicar <code>DISTINCT</code> sobre columnas muy variables añade deduplicación extra; consultar el grano requerido con rango SARGable reduce el volumen que alimenta al <code>Sort</code>.</li>
+          <li><strong>Lectura en SSMS:</strong> inspecciona el porcentaje de costo del operador <code>Sort</code> en el Plan Real y compara <code>logical reads</code> y <code>CPU time</code> en Mensajes.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Ejercicio (SSMS) -->
+      <section class="block-card">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="terminal" class="icon-sm" aria-hidden="true"></i> 5. Ejercicio en SSMS</h3>
+          <span class="mono-label">Activar Plan de Ejecución Real (Ctrl + M)</span>
+        </div>
+        <div class="exercise-grid">
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1</span>
+              <div>En <strong>GradosTitulos</strong> con <code>Ctrl + M</code> activo, compara obtener trámites con al menos un pago usando <code>DISTINCT + INNER JOIN</code> frente a <code>EXISTS</code>, ordenados por <code>CodigoExpediente</code>.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2</span>
+              <div><strong>Operadores:</strong> observa los operadores <code>Sort</code> o <code>Hash Match</code> de cada consulta y compara su costo relativo en el plan.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3</span>
+              <div><strong>Mensajes:</strong> compara las <code>logical reads</code> de <code>Tramita.Tramite</code> y <code>Tramita.Pago</code>, además del <code>CPU time</code>.</div>
+            </li>
+          </ol>
+
+          <div class="sql-panel">
+            <div class="sql-panel-head">
+              <span class="sql-badge">Script de práctica · Lección 7.3</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-73-ex')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-73-ex"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="cm">-- Consulta 1: JOIN + DISTINCT + ORDER BY</span>
+<span class="kw">SELECT DISTINCT</span> t.TramiteID, t.CodigoExpediente, t.Estado
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">INNER JOIN</span> Tramita.Pago <span class="kw">AS</span> p <span class="kw">ON</span> t.TramiteID = p.TramiteID
+<span class="kw">ORDER BY</span> t.CodigoExpediente;
+
+<span class="cm">-- Consulta 2: EXISTS + ORDER BY</span>
+<span class="kw">SELECT</span> t.TramiteID, t.CodigoExpediente, t.Estado
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">WHERE EXISTS</span> (
+    <span class="kw">SELECT</span> 1 <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p <span class="kw">WHERE</span> p.TramiteID = t.TramiteID
+)
+<span class="kw">ORDER BY</span> t.CodigoExpediente;</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <section class="block-card-white" data-lesson="7.3">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="help-circle" class="icon-sm" aria-hidden="true"></i> 6. Quiz (5 preguntas)</h3>
+          <span class="mono-label" id="score-7-3">Aciertos: 0 / 5</span>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="73-1" data-ans="a">
+            <p class="quiz-q">1. ¿Por qué suele ser mala práctica usar SELECT DISTINCT cuando un JOIN devuelve filas duplicadas?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-1', 'a', this)"><span class="opt-letter">a)</span> Multiplica las filas primero y luego paga el costo de deduplicar, cuando suele convenir EXISTS o preagregar.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-1', 'b', this)"><span class="opt-letter">b)</span> SQL Server prohíbe combinar DISTINCT con ORDER BY.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-1', 'c', this)"><span class="opt-letter">c)</span> SELECT DISTINCT borra registros de la tabla original.</button>
+            </div>
+            <span class="quiz-status" id="status-73-1"></span>
+          </div>
+
+          <div class="quiz-item" data-q="73-2" data-ans="a">
+            <p class="quiz-q">2. ¿Cuándo puede SQL Server evitar un operador Sort explícito al ejecutar un ORDER BY?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-2', 'a', this)"><span class="opt-letter">a)</span> Cuando los datos ya llegan ordenados por las columnas del ORDER BY desde un índice compatible.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-2', 'b', this)"><span class="opt-letter">b)</span> Cuando se utiliza SELECT * en todas las tablas.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-2', 'c', this)"><span class="opt-letter">c)</span> Cuando se desactivan las estadísticas.</button>
+            </div>
+            <span class="quiz-status" id="status-73-2"></span>
+          </div>
+
+          <div class="quiz-item" data-q="73-3" data-ans="b">
+            <p class="quiz-q">3. ¿Qué ocurre cuando un operador Sort necesita más memoria que su Memory Grant?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-3', 'a', this)"><span class="opt-letter">a)</span> Ordena en sentido inverso sin usar disco.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-3', 'b', this)"><span class="opt-letter">b)</span> Vuelca datos intermedios hacia TempDB (Sort Spill), aumentando latencia y E/S.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-3', 'c', this)"><span class="opt-letter">c)</span> Cancela la consulta con error de sintaxis.</button>
+            </div>
+            <span class="quiz-status" id="status-73-3"></span>
+          </div>
+
+          <div class="quiz-item" data-q="73-4" data-ans="a">
+            <p class="quiz-q">4. ¿Cómo ayuda evitar SELECT * en consultas con ORDER BY o DISTINCT?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-4', 'a', this)"><span class="opt-letter">a)</span> Reduce el tamaño de cada fila en memoria y TempDB al transportar solo columnas necesarias.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-4', 'b', this)"><span class="opt-letter">b)</span> Convierte columnas de texto en numéricas.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-4', 'c', this)"><span class="opt-letter">c)</span> Evita que se apliquen los filtros de WHERE.</button>
+            </div>
+            <span class="quiz-status" id="status-73-4"></span>
+          </div>
+
+          <div class="quiz-item" data-q="73-5" data-ans="a">
+            <p class="quiz-q">5. Para listar trámites de 2025 ordenados por FechaRegistro de forma SARGable, ¿qué filtro es adecuado?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-5', 'a', this)"><span class="opt-letter">a)</span> WHERE FechaRegistro &gt;= '2025-01-01T00:00:00' AND FechaRegistro &lt; '2026-01-01T00:00:00'.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-5', 'b', this)"><span class="opt-letter">b)</span> WHERE YEAR(FechaRegistro) = 2025.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('73-5', 'c', this)"><span class="opt-letter">c)</span> WHERE CONVERT(VARCHAR(4), FechaRegistro, 112) = '2025'.</button>
+            </div>
+            <span class="quiz-status" id="status-73-5"></span>
+          </div>
+        </div>
+
+        <div class="answer-key-bar">
+          <span class="answer-key-text" id="key-73">Respuestas correctas: 1. a &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. b &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. a</span>
+          <button type="button" class="btn btn-ghost btn-compact no-print" onclick="toggleKey('key-73', this)">Ocultar clave</button>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.4 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-7-4">
+
+      <!-- 1. Título y Objetivo -->
+      <div class="block-header">
+        <div class="block-kicker-row">
+          <span class="block-kicker"><i data-lucide="target" class="icon-sm" aria-hidden="true"></i> 1. Título y Objetivo · Lección 7.4</span>
+          <span class="tag">Window Functions</span>
+        </div>
+        <h2 class="leccion-title">¿Qué son las <strong>funciones de ventana</strong> (Window Functions)?</h2>
+        <div class="objetivo-box">
+          <span class="mono-label">Objetivo de aprendizaje</span>
+          <p>Aplicar <code>OVER (PARTITION BY ... ORDER BY ...)</code> para calcular acumulados, rankings y desplazamientos entre filas sin colapsar registros ni recurrir a múltiples auto-uniones (<em>Self-Joins</em>) o subconsultas correlacionadas costosas.</p>
+        </div>
+      </div>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="concept-importance-grid">
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="lightbulb" class="icon-sm" aria-hidden="true"></i> 2. Concepto Simple</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Sin colapsar filas:</strong> a diferencia de <code>GROUP BY</code>, la cláusula <code>OVER</code> conserva cada fila individual y calcula un resultado sobre su ventana (<code>PARTITION BY</code> separa grupos; <code>ORDER BY</code> ordena dentro de cada partición).</li>
+            <li><strong>Ranking y numeración:</strong> <code>ROW_NUMBER()</code>, <code>RANK()</code> y <code>DENSE_RANK()</code> para numerar o elegir el primer/último pago por grupo.</li>
+            <li><strong>Agregadas y desplazamiento:</strong> <code>SUM() OVER(...)</code> para acumulados progresivos, y <code>LAG()</code> / <code>LEAD()</code> para leer filas anteriores o posteriores sin <em>Self-Join</em>.</li>
+          </ul>
+          <div class="analogy-strip">
+            <span class="mono-label">Analogía práctica</span>
+            <p><code>GROUP BY TramiteID</code> entrega una única fila resumen por trámite; con <code>SUM(Monto) OVER(PARTITION BY TramiteID ORDER BY FechaPago)</code> cada recibo conserva su fila y muestra al lado el acumulado progresivo hasta ese pago.</p>
+          </div>
+
+          <div class="mini-explorer no-print" aria-label="Comparación visual de resultado entre GROUP BY y OVER">
+            <div class="tab-row" role="tablist">
+              <button type="button" class="tab-btn is-active" onclick="switchTab(this, 'wf-over')">Vista con OVER (conserva detalle)</button>
+              <button type="button" class="tab-btn" onclick="switchTab(this, 'wf-group')">Vista con GROUP BY (colapsa)</button>
+            </div>
+            <div class="tab-panel is-active" id="wf-over">
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>TramiteID</th>
+                      <th>Recibo</th>
+                      <th class="num">Monto</th>
+                      <th class="num">RN</th>
+                      <th class="num">Acumulado</th>
+                      <th class="num">LAG</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>101</td><td>R-01</td><td class="num">150.00</td><td class="num">1</td><td class="num">150.00</td><td class="num">NULL</td></tr>
+                    <tr><td>101</td><td>R-02</td><td class="num">200.00</td><td class="num">2</td><td class="num">350.00</td><td class="num">150.00</td></tr>
+                    <tr><td>102</td><td>R-03</td><td class="num">300.00</td><td class="num">1</td><td class="num">300.00</td><td class="num">NULL</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-panel" id="wf-group">
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>TramiteID</th>
+                      <th class="num">TotalRecibos</th>
+                      <th class="num">SumaMonto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>101</td><td class="num">2</td><td class="num">350.00</td></tr>
+                    <tr><td>102</td><td class="num">1</td><td class="num">300.00</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="alert-triangle" class="icon-sm" aria-hidden="true"></i> 3. Importancia</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Evita auto-uniones y subconsultas repetitivas:</strong> resolver el último pago o el acumulado con <code>ROW_NUMBER()</code> / <code>SUM() OVER</code> suele requerir menos pasadas sobre la tabla.</li>
+            <li><strong>Control de Sort y Window Spool:</strong> alinear las cláusulas <code>OVER</code> entre sí y con índices existentes evita reordenamientos redundantes y uso excesivo de <code>TempDB</code>.</li>
+            <li><strong>Auditoría y analítica rápida:</strong> genera rankings de recaudación y trazabilidad cronológica de recibos con código SQL claro y mantenible.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="block-card-white">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="code-2" class="icon-sm" aria-hidden="true"></i> 4. Ejemplo (GradosTitulos)</h3>
+          <span class="mono-label">Tabla: Tramita.Pago · Secuencia, acumulado y pago anterior</span>
+        </div>
+        <div class="sql-panel is-good">
+          <div class="sql-panel-head">
+            <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Consulta con funciones de ventana alineadas</span>
+            <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-74-a')">Copiar SQL</button>
+          </div>
+          <pre class="code-pre" id="sql-74-a"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="kw">SELECT</span>
+    PagoID,
+    TramiteID,
+    NumeroRecibo,
+    FechaPago,
+    Monto,
+    <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+        <span class="kw">PARTITION BY</span> TramiteID
+        <span class="kw">ORDER BY</span> FechaPago <span class="kw">ASC</span>, PagoID <span class="kw">ASC</span>
+    ) <span class="kw">AS</span> NumeroSecuenciaPago,
+    <span class="fn">SUM</span>(Monto) <span class="kw">OVER</span> (
+        <span class="kw">PARTITION BY</span> TramiteID
+        <span class="kw">ORDER BY</span> FechaPago <span class="kw">ASC</span>, PagoID <span class="kw">ASC</span>
+        <span class="kw">ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</span>
+    ) <span class="kw">AS</span> MontoAcumuladoTramite,
+    <span class="fn">LAG</span>(Monto) <span class="kw">OVER</span> (
+        <span class="kw">PARTITION BY</span> TramiteID
+        <span class="kw">ORDER BY</span> FechaPago <span class="kw">ASC</span>, PagoID <span class="kw">ASC</span>
+    ) <span class="kw">AS</span> MontoPagoAnterior
+<span class="kw">FROM</span> Tramita.Pago
+<span class="kw">WHERE</span> FechaPago &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> FechaPago &lt;  <span class="str">'2026-01-01T00:00:00'</span>;</pre>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Conservación del detalle por fila:</strong> devuelve cada recibo de 2025 junto con su orden cronológico por trámite, acumulado progresivo y monto del pago previo.</li>
+          <li><strong>Un solo ordenamiento compartido:</strong> las tres funciones comparten exactamente la misma cláusula <code>PARTITION BY TramiteID ORDER BY FechaPago ASC, PagoID ASC</code>, evitando múltiples operadores <code>Sort</code> en el plan.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Ejercicio (SSMS) -->
+      <section class="block-card">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="terminal" class="icon-sm" aria-hidden="true"></i> 5. Ejercicio en SSMS</h3>
+          <span class="mono-label">Activar Plan de Ejecución Real (Ctrl + M)</span>
+        </div>
+        <div class="exercise-grid">
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1</span>
+              <div>En <strong>GradosTitulos</strong> con <code>Ctrl + M</code> activo, ejecuta la CTE con <code>ROW_NUMBER()</code> para obtener únicamente el último pago por trámite (<code>po.rn = 1</code>).</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2</span>
+              <div><strong>Plan de Ejecución:</strong> identifica los operadores <code>Sequence Project</code> y <code>Segment</code> (propios de ventana), más cualquier <code>Sort</code> por <code>TramiteID</code> y <code>FechaPago DESC</code>.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3</span>
+              <div><strong>Mensajes:</strong> anota <code>logical reads</code> de <code>Tramita.Pago</code> y <code>Tramita.Tramite</code>, junto con <code>CPU time</code> y <code>Elapsed time</code>.</div>
+            </li>
+          </ol>
+
+          <div class="sql-panel">
+            <div class="sql-panel-head">
+              <span class="sql-badge">Script de práctica · Lección 7.4</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-74-ex')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-74-ex"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="kw">WITH</span> PagosOrdenados <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        p.PagoID, p.TramiteID, p.NumeroRecibo, p.FechaPago, p.Monto,
+        <span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (
+            <span class="kw">PARTITION BY</span> p.TramiteID
+            <span class="kw">ORDER BY</span> p.FechaPago <span class="kw">DESC</span>, p.PagoID <span class="kw">DESC</span>
+        ) <span class="kw">AS</span> rn
+    <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+)
+<span class="kw">SELECT</span> t.TramiteID, t.CodigoExpediente, po.NumeroRecibo, po.FechaPago, po.Monto
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">LEFT JOIN</span> PagosOrdenados <span class="kw">AS</span> po
+    <span class="kw">ON</span> t.TramiteID = po.TramiteID <span class="kw">AND</span> po.rn = 1;</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <section class="block-card-white" data-lesson="7.4">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="help-circle" class="icon-sm" aria-hidden="true"></i> 6. Quiz (5 preguntas)</h3>
+          <span class="mono-label" id="score-7-4">Aciertos: 0 / 5</span>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="74-1" data-ans="a">
+            <p class="quiz-q">1. ¿Cuál es la diferencia fundamental entre GROUP BY y una función de ventana con OVER?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-1', 'a', this)"><span class="opt-letter">a)</span> GROUP BY colapsa filas en resúmenes; una función de ventana conserva cada fila y calcula sobre su ventana.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-1', 'b', this)"><span class="opt-letter">b)</span> Las funciones de ventana modifican físicamente los datos almacenados.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-1', 'c', this)"><span class="opt-letter">c)</span> GROUP BY no puede usarse con SELECT ni WHERE.</button>
+            </div>
+            <span class="quiz-status" id="status-74-1"></span>
+          </div>
+
+          <div class="quiz-item" data-q="74-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué función de ventana numera filas dentro de cada TramiteID para elegir la más reciente (rn = 1)?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-2', 'a', this)"><span class="opt-letter">a)</span> ROW_NUMBER().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-2', 'b', this)"><span class="opt-letter">b)</span> COUNT_BIG().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-2', 'c', this)"><span class="opt-letter">c)</span> GETDATE().</button>
+            </div>
+            <span class="quiz-status" id="status-74-2"></span>
+          </div>
+
+          <div class="quiz-item" data-q="74-3" data-ans="a">
+            <p class="quiz-q">3. ¿Qué función de ventana consulta el valor de una fila anterior dentro de la misma partición sin SELF JOIN?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-3', 'a', this)"><span class="opt-letter">a)</span> LAG().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-3', 'b', this)"><span class="opt-letter">b)</span> RANK().</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-3', 'c', this)"><span class="opt-letter">c)</span> NTILE().</button>
+            </div>
+            <span class="quiz-status" id="status-74-3"></span>
+          </div>
+
+          <div class="quiz-item" data-q="74-4" data-ans="a">
+            <p class="quiz-q">4. ¿Qué efecto tiene PARTITION BY TramiteID dentro de la cláusula OVER?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-4', 'a', this)"><span class="opt-letter">a)</span> Reinicia o delimita el cálculo de la ventana de forma independiente para cada TramiteID.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-4', 'b', this)"><span class="opt-letter">b)</span> Elimina las filas donde TramiteID se repite.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-4', 'c', this)"><span class="opt-letter">c)</span> Crea un índice agrupado permanente.</button>
+            </div>
+            <span class="quiz-status" id="status-74-4"></span>
+          </div>
+
+          <div class="quiz-item" data-q="74-5" data-ans="a">
+            <p class="quiz-q">5. ¿Qué operador aparece cuando una función de ventana requiere ordenar datos que no vienen ordenados?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-5', 'a', this)"><span class="opt-letter">a)</span> Sort (y eventualmente Segment / Sequence Project o Window Spool).</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-5', 'b', this)"><span class="opt-letter">b)</span> Delete / Truncate.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('74-5', 'c', this)"><span class="opt-letter">c)</span> Remote Query.</button>
+            </div>
+            <span class="quiz-status" id="status-74-5"></span>
+          </div>
+        </div>
+
+        <div class="answer-key-bar">
+          <span class="answer-key-text" id="key-74">Respuestas correctas: 1. a &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. a &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. a</span>
+          <button type="button" class="btn btn-ghost btn-compact no-print" onclick="toggleKey('key-74', this)">Ocultar clave</button>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.5 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-7-5">
+
+      <!-- 1. Título y Objetivo -->
+      <div class="block-header">
+        <div class="block-kicker-row">
+          <span class="block-kicker"><i data-lucide="target" class="icon-sm" aria-hidden="true"></i> 1. Título y Objetivo · Lección 7.5</span>
+          <span class="tag">Estructuración y Cardinalidad</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo optimizar consultas con <strong>CTE y tablas temporales</strong>?</h2>
+        <div class="objetivo-box">
+          <span class="mono-label">Objetivo de aprendizaje</span>
+          <p>Decidir cuándo emplear CTE (<em>Common Table Expressions</em>) frente a tablas temporales (<code>#TempTable</code>) para mejorar rendimiento, legibilidad y estimación de cardinalidad en SQL Server.</p>
+        </div>
+      </div>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="concept-importance-grid">
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="lightbulb" class="icon-sm" aria-hidden="true"></i> 2. Concepto Simple</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>CTE (<code>WITH</code>):</strong> conjunto con nombre válido solo en una instrucción; no materializa tabla ni crea estadísticas propias (actúa como subconsulta expandida). Úsala para legibilidad, recursividad o preagregaciones de uso único.</li>
+            <li><strong>Tabla Temporal (<code>#temp</code>):</strong> se materializa físicamente en <code>TempDB</code> durante la sesión/ámbito, crea estadísticas reales de distribución y admite índices propios.</li>
+            <li><strong>Cuándo elegir <code>#temp</code>:</strong> cuando reutilizas el resultado varias veces, sufres malas estimaciones de cardinalidad en cadenas largas de <code>JOIN</code> o necesitas indexar el subconjunto intermedio.</li>
+          </ul>
+          <div class="analogy-strip">
+            <span class="mono-label">Analogía práctica</span>
+            <p>Una CTE es un borrador mental en la misma hoja (ordena la lógica sin crear índice); <code>#temp</code> es copiar datos ya filtrados a una libreta auxiliar con pestañas/índices para consultarlos varias veces.</p>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table" aria-label="Diferencias entre CTE y Tabla Temporal">
+              <thead>
+                <tr>
+                  <th>Criterio</th>
+                  <th>CTE (WITH)</th>
+                  <th>Tabla Temporal (#temp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Alcance</td>
+                  <td>Una sola instrucción SQL</td>
+                  <td>Sesión o ámbito actual</td>
+                </tr>
+                <tr>
+                  <td>Almacenamiento</td>
+                  <td>No materializa (salvo Spool)</td>
+                  <td>Física en <code>TempDB</code></td>
+                </tr>
+                <tr>
+                  <td>Estadísticas e Índices</td>
+                  <td>No genera propios</td>
+                  <td>Sí (mejora cardinalidad e índices)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="block-card">
+          <div class="block-title-row">
+            <h3 class="block-title"><i data-lucide="alert-triangle" class="icon-sm" aria-hidden="true"></i> 3. Importancia</h3>
+          </div>
+          <ul class="bullet-list">
+            <li><strong>Planes más estables:</strong> materializar un subconjunto filtrado genera estadísticas reales y corrige estimaciones deficientes en múltiples <code>JOIN</code>.</li>
+            <li><strong>Sin trabajo repetitivo:</strong> evita reevaluar subconsultas pesadas en procesos de conciliación, auditoría o reportes compuestos.</li>
+            <li><strong>Gestión consciente de TempDB:</strong> filtrar solo columnas/filas necesarias y limpiar con <code>DROP TABLE IF EXISTS</code> mantiene <code>TempDB</code> ágil.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="block-card-white">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="code-2" class="icon-sm" aria-hidden="true"></i> 4. Ejemplo (GradosTitulos)</h3>
+          <span class="mono-label">Tramita.Pago + Tramita.Tramite · Resumen 2025 por trámite</span>
+        </div>
+        <div class="sql-compare-grid">
+          <div class="sql-panel is-good">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Escenario A: CTE preagrupada (uso único)</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-75-a')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-75-a"><span class="kw">WITH</span> Pagos2025PorTramite <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> p.TramiteID, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> CantidadRecibos, <span class="fn">SUM</span>(p.Monto) <span class="kw">AS</span> MontoTotal2025
+    <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+    <span class="kw">WHERE</span> p.FechaPago &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+      <span class="kw">AND</span> p.FechaPago &lt;  <span class="str">'2026-01-01T00:00:00'</span>
+    <span class="kw">GROUP BY</span> p.TramiteID
+)
+<span class="kw">SELECT</span>
+    t.TramiteID, t.CodigoExpediente, t.Estado,
+    <span class="fn">ISNULL</span>(pg.CantidadRecibos, 0) <span class="kw">AS</span> CantidadRecibos,
+    <span class="fn">ISNULL</span>(pg.MontoTotal2025, 0)  <span class="kw">AS</span> MontoTotal2025
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">LEFT JOIN</span> Pagos2025PorTramite <span class="kw">AS</span> pg <span class="kw">ON</span> t.TramiteID = pg.TramiteID
+<span class="kw">WHERE</span> t.FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> t.FechaRegistro &lt;  <span class="str">'2026-01-01T00:00:00'</span>;</pre>
+          </div>
+
+          <div class="sql-panel is-good">
+            <div class="sql-panel-head">
+              <span class="sql-badge"><i data-lucide="check-circle-2" class="icon-sm icon-pos" aria-hidden="true"></i> Escenario B: #Pagos2025 con índice agrupado</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-75-b')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-75-b"><span class="kw">DROP TABLE IF EXISTS</span> #Pagos2025;
+<span class="kw">SELECT</span> p.TramiteID, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> CantidadRecibos, <span class="fn">SUM</span>(p.Monto) <span class="kw">AS</span> MontoTotal2025
+<span class="kw">INTO</span> #Pagos2025
+<span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+<span class="kw">WHERE</span> p.FechaPago &gt;= <span class="str">'2025-01-01T00:00:00'</span> <span class="kw">AND</span> p.FechaPago &lt; <span class="str">'2026-01-01T00:00:00'</span>
+<span class="kw">GROUP BY</span> p.TramiteID;
+
+<span class="kw">CREATE CLUSTERED INDEX</span> IX_Pagos2025_TramiteID <span class="kw">ON</span> #Pagos2025 (TramiteID);
+
+<span class="kw">SELECT</span> t.TramiteID, t.CodigoExpediente, t.Estado,
+       <span class="fn">ISNULL</span>(pg.CantidadRecibos, 0) <span class="kw">AS</span> CantidadRecibos,
+       <span class="fn">ISNULL</span>(pg.MontoTotal2025, 0)  <span class="kw">AS</span> MontoTotal2025
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">LEFT JOIN</span> #Pagos2025 <span class="kw">AS</span> pg <span class="kw">ON</span> t.TramiteID = pg.TramiteID
+<span class="kw">WHERE</span> t.FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span> <span class="kw">AND</span> t.FechaRegistro &lt; <span class="str">'2026-01-01T00:00:00'</span>;
+<span class="kw">DROP TABLE IF EXISTS</span> #Pagos2025;</pre>
+          </div>
+        </div>
+        <ul class="bullet-list">
+          <li><strong>Comportamiento distinto en SQL Server:</strong> la CTE ejecuta todo en una instrucción sin escribir tabla física en <code>TempDB</code>; <code>#Pagos2025</code> materializa en <code>TempDB</code>, genera estadísticas y aporta un índice agrupado sobre <code>TramiteID</code>.</li>
+          <li><strong>Lectura en SSMS:</strong> revisa en Mensajes las <code>logical reads</code> de tablas base y de trabajo en <code>TempDB</code>, y observa cómo el índice sobre <code>#Pagos2025</code> cambia el operador de unión en el Plan Real.</li>
+        </ul>
+      </section>
+
+      <!-- 5. Ejercicio (SSMS) -->
+      <section class="block-card">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="terminal" class="icon-sm" aria-hidden="true"></i> 5. Ejercicio en SSMS</h3>
+          <span class="mono-label">Activar Plan de Ejecución Real (Ctrl + M)</span>
+        </div>
+        <div class="exercise-grid">
+          <ol class="step-list">
+            <li class="step-item">
+              <span class="step-num">1</span>
+              <div>En <strong>GradosTitulos</strong> con <code>Ctrl + M</code> activo, crea <code>#TramitesAprobados</code> con índice único agrupado, crúzala con <code>Tramita.Pago</code> y limpia al final.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">2</span>
+              <div><strong>Plan de Ejecución Real:</strong> verifica el <code>Clustered Index Scan / Seek</code> sobre <code>#TramitesAprobados</code> y el operador de unión hacia <code>Tramita.Pago</code>.</div>
+            </li>
+            <li class="step-item">
+              <span class="step-num">3</span>
+              <div><strong>Mensajes:</strong> revisa las <code>logical reads</code> totales de las tablas involucradas y el <code>CPU time</code> acumulado.</div>
+            </li>
+          </ol>
+
+          <div class="sql-panel">
+            <div class="sql-panel-head">
+              <span class="sql-badge">Script de práctica · Lección 7.5</span>
+              <button type="button" class="btn btn-ghost btn-compact no-print" onclick="copySql(this, 'sql-75-ex')">Copiar SQL</button>
+            </div>
+            <pre class="code-pre" id="sql-75-ex"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+
+<span class="kw">DROP TABLE IF EXISTS</span> #TramitesAprobados;
+<span class="kw">SELECT</span> TramiteID, CodigoExpediente, FechaRegistro
+<span class="kw">INTO</span> #TramitesAprobados
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'APROBADO'</span>;
+
+<span class="kw">CREATE UNIQUE CLUSTERED INDEX</span> IX_TramitesAprobados_ID <span class="kw">ON</span> #TramitesAprobados (TramiteID);
+
+<span class="kw">SELECT</span> ta.CodigoExpediente, ta.FechaRegistro,
+       <span class="fn">COUNT</span>(p.PagoID) <span class="kw">AS</span> TotalPagos, <span class="fn">SUM</span>(p.Monto) <span class="kw">AS</span> SumaPagos
+<span class="kw">FROM</span> #TramitesAprobados <span class="kw">AS</span> ta
+<span class="kw">LEFT JOIN</span> Tramita.Pago <span class="kw">AS</span> p <span class="kw">ON</span> ta.TramiteID = p.TramiteID
+<span class="kw">GROUP BY</span> ta.CodigoExpediente, ta.FechaRegistro;
+
+<span class="kw">DROP TABLE IF EXISTS</span> #TramitesAprobados;</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <section class="block-card-white" data-lesson="7.5">
+        <div class="block-title-row">
+          <h3 class="block-title"><i data-lucide="help-circle" class="icon-sm" aria-hidden="true"></i> 6. Quiz (5 preguntas)</h3>
+          <span class="mono-label" id="score-7-5">Aciertos: 0 / 5</span>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="75-1" data-ans="a">
+            <p class="quiz-q">1. ¿Cuál es una característica clave de una CTE (Common Table Expression) en SQL Server?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-1', 'a', this)"><span class="opt-letter">a)</span> Existe solo dentro de una única instrucción SQL y no crea estadísticas propias.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-1', 'b', this)"><span class="opt-letter">b)</span> Crea automáticamente un índice agrupado en disco por columna.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-1', 'c', this)"><span class="opt-letter">c)</span> Permanece almacenada tras cerrar la sesión.</button>
+            </div>
+            <span class="quiz-status" id="status-75-1"></span>
+          </div>
+
+          <div class="quiz-item" data-q="75-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué ventaja ofrece una tabla temporal (#TempTable) frente a una CTE al reutilizar un conjunto complejo?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-2', 'a', this)"><span class="opt-letter">a)</span> Materializa datos filtrados, genera estadísticas propias y permite crear índices.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-2', 'b', this)"><span class="opt-letter">b)</span> Elimina la necesidad de usar WHERE o JOIN.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-2', 'c', this)"><span class="opt-letter">c)</span> Evita usar memoria RAM o TempDB.</button>
+            </div>
+            <span class="quiz-status" id="status-75-2"></span>
+          </div>
+
+          <div class="quiz-item" data-q="75-3" data-ans="a">
+            <p class="quiz-q">3. ¿En qué base de datos del sistema se almacenan las tablas temporales locales (#nombre)?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-3', 'a', this)"><span class="opt-letter">a)</span> En TempDB.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-3', 'b', this)"><span class="opt-letter">b)</span> En master.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-3', 'c', this)"><span class="opt-letter">c)</span> En msdb.</button>
+            </div>
+            <span class="quiz-status" id="status-75-3"></span>
+          </div>
+
+          <div class="quiz-item" data-q="75-4" data-ans="a">
+            <p class="quiz-q">4. ¿Cuándo suele ser suficiente y limpio utilizar una CTE en lugar de una tabla temporal?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-4', 'a', this)"><span class="opt-letter">a)</span> Para organizar una consulta única, recursiva o preagregar sin requerir índices ni múltiples reutilizaciones.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-4', 'b', this)"><span class="opt-letter">b)</span> Para guardar datos permanentemente entre distintos servidores.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-4', 'c', this)"><span class="opt-letter">c)</span> Para omitir filtros de fecha.</button>
+            </div>
+            <span class="quiz-status" id="status-75-4"></span>
+          </div>
+
+          <div class="quiz-item" data-q="75-5" data-ans="a">
+            <p class="quiz-q">5. ¿Qué buena práctica conviene seguir al trabajar con tablas temporales en procesos por lotes?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-5', 'a', this)"><span class="opt-letter">a)</span> Seleccionar solo columnas/filas necesarias y limpiarlas al finalizar (DROP TABLE IF EXISTS).</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-5', 'b', this)"><span class="opt-letter">b)</span> Usar siempre SELECT * sobre tablas históricas completas sin filtrar.</button>
+              <button type="button" class="quiz-opt" onclick="selectAnswer('75-5', 'c', this)"><span class="opt-letter">c)</span> Dejar tablas temporales huérfanas sin índices sobre millones de filas.</button>
+            </div>
+            <span class="quiz-status" id="status-75-5"></span>
+          </div>
+        </div>
+
+        <div class="answer-key-bar">
+          <span class="answer-key-text" id="key-75">Respuestas correctas: 1. a &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. a &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. a</span>
+          <button type="button" class="btn btn-ghost btn-compact no-print" onclick="toggleKey('key-75', this)">Ocultar clave</button>
+        </div>
+      </section>
+    </article>
+
+    <footer class="doc-footer">
+      <span>Fuente: Lecciones 7.1–7.5 del Módulo 7 (Optimización de Agregaciones y Ordenamientos, base de datos GradosTitulos).</span>
+      <span class="mono-label">SQL Server · Referencia de Estudio</span>
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const quizAnswers = {};
+
+    function switchTab(btn, panelId) {
+      if (!btn) return;
+      const explorer = btn.closest('.mini-explorer');
+      if (!explorer) return;
+      const buttons = explorer.querySelectorAll('.tab-btn');
+      const panels = explorer.querySelectorAll('.tab-panel');
+      buttons.forEach(function (b) { b.classList.remove('is-active'); });
+      panels.forEach(function (p) { p.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      const target = document.getElementById(panelId);
+      if (target) target.classList.add('is-active');
+    }
+
+    function copySql(btn, preId) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.innerText || pre.textContent || ``;
+      const original = `Copiar SQL`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = `Copiado`;
+          setTimeout(function () { btn.textContent = original; }, 1600);
+        }).catch(function () {
+          fallbackCopy(text, btn, original);
+        });
+      } else {
+        fallbackCopy(text, btn, original);
+      }
+    }
+
+    function fallbackCopy(text, btn, original) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'absolute';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      try {
+        document.execCommand('copy');
+        btn.textContent = `Copiado`;
+        setTimeout(function () { btn.textContent = original; }, 1600);
+      } catch (e) {
+        btn.textContent = `Selecciona manual`;
+        setTimeout(function () { btn.textContent = original; }, 1800);
+      }
+      document.body.removeChild(area);
+    }
+
+    function toggleKey(keyId, btn) {
+      const keyEl = document.getElementById(keyId);
+      if (!keyEl || !btn) return;
+      const hidden = keyEl.classList.toggle('is-hidden');
+      btn.textContent = hidden ? `Mostrar clave` : `Ocultar clave`;
+    }
+
+    function applyQuestionVisual(qId, chosen) {
+      const item = document.querySelector(`.quiz-item[data-q="${qId}"]`);
+      if (!item) return;
+      const correct = item.getAttribute('data-ans');
+      const opts = item.querySelectorAll('.quiz-opt');
+      const status = document.getElementById(`status-${qId}`);
+      opts.forEach(function (opt, idx) {
+        opt.classList.remove('is-correct', 'is-wrong');
+        const letter = idx === 0 ? `a` : (idx === 1 ? `b` : `c`);
+        if (chosen && letter === chosen) {
+          if (chosen === correct) {
+            opt.classList.add('is-correct');
+          } else {
+            opt.classList.add('is-wrong');
+          }
+        }
+      });
+      if (status) {
+        status.classList.remove('is-correct', 'is-wrong');
+        if (!chosen) {
+          status.textContent = ``;
+        } else if (chosen === correct) {
+          status.textContent = `Correcto (${correct})`;
+          status.classList.add('is-correct');
+        } else {
+          status.textContent = `Incorrecto — revisa la opción ${correct})`;
+          status.classList.add('is-wrong');
+        }
+      }
+    }
+
+    function updateAllScores() {
+      const lessons = [`7.1`, `7.2`, `7.3`, `7.4`, `7.5`];
+      let totalCorrect = 0;
+      lessons.forEach(function (lesson) {
+        const sec = document.querySelector(`section[data-lesson="${lesson}"]`);
+        if (!sec) return;
+        const items = sec.querySelectorAll('.quiz-item');
+        let lessonCorrect = 0;
+        items.forEach(function (item) {
+          const qId = item.getAttribute('data-q');
+          const ans = item.getAttribute('data-ans');
+          if (qId && quizAnswers[qId] && quizAnswers[qId] === ans) {
+            lessonCorrect += 1;
+          }
+        });
+        totalCorrect += lessonCorrect;
+        const badge = document.getElementById(`score-${lesson.replace('.', '-')}`);
+        if (badge) badge.textContent = `Aciertos: ${lessonCorrect} / 5`;
+      });
+      const globalEl = document.getElementById('global-score');
+      if (globalEl) globalEl.textContent = `${totalCorrect} / 25`;
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({ quizAnswers: quizAnswers });
+        } catch (e) {
+          /* ignore persistence errors in standalone preview */
+        }
+      }
+    }
+
+    function selectAnswer(qId, choice, btn) {
+      quizAnswers[qId] = choice;
+      applyQuestionVisual(qId, choice);
+      updateAllScores();
+      persistState();
+    }
+
+    function resetAllQuizzes(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = `Reiniciar`;
+          }
+        }, 3000);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `Reiniciar`;
+      Object.keys(quizAnswers).forEach(function (k) { delete quizAnswers[k]; });
+      const items = document.querySelectorAll('.quiz-item');
+      items.forEach(function (item) {
+        const qId = item.getAttribute('data-q');
+        if (qId) applyQuestionVisual(qId, null);
+      });
+      updateAllScores();
+      persistState();
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const state = await window.notebookAppApi.getAppState();
+          if (state && state.quizAnswers && typeof state.quizAnswers === 'object') {
+            Object.keys(state.quizAnswers).forEach(function (qId) {
+              const val = state.quizAnswers[qId];
+              if (val) {
+                quizAnswers[qId] = val;
+                applyQuestionVisual(qId, val);
+              }
+            });
+          }
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      updateAllScores();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 7</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

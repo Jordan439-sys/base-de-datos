@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MÓDULO 1: Fundamentos del rendimiento de consultas SQL — Lecciones 1.4, 1.5 y 1.6</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon base tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Corporate Blues & Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --primary-dark: #002d9c;
+      --navy-header: #0a2540;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --primary-tint: #edf5ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic states */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #b28600;
+      --warning-bg: #fcf4d6;
+      --error-bg: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #002d9c;
+      --data-3: #005d5d;
+      --data-4: #525252;
+      --data-context: #8d8d8d;
+
+      /* Code block corporate slate */
+      --code-bg: #161616;
+      --code-surface: #262626;
+      --code-ink: #f4f4f4;
+      --code-keyword: #78a9ff;
+      --code-string: #6fdc8c;
+      --code-comment: #a8a8a8;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(1.85rem, 1.3rem + 2vw, 2.75rem);
+      --headline-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-thick: 4px solid var(--primary);
+      --focus-ring: 2px solid var(--focus);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus states */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Top Control & Module Masthead */
+    .module-masthead {
+      background-color: var(--navy-header);
+      color: var(--on-primary);
+      padding: var(--space-lg) var(--space-xl);
+      border-bottom: var(--indicator-thick);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .masthead-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary-container);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .masthead-title {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-primary);
+    }
+    .masthead-title strong {
+      font-weight: 600;
+    }
+    .masthead-sub {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.9375rem;
+      color: var(--primary-container);
+      max-width: 68ch;
+    }
+
+    /* Interactive Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--primary-dark);
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--primary-dark);
+      color: var(--on-primary);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 2px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-link:hover {
+      background-color: var(--primary);
+      border-bottom-color: var(--primary-container);
+    }
+
+    .action-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--primary-dark);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.05em;
+    }
+    .score-pill strong {
+      font-size: 0.9375rem;
+      color: var(--primary-container);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      border-radius: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-ghost-light {
+      background-color: transparent;
+      color: var(--primary-container);
+      border-color: var(--primary-container);
+    }
+    .btn-ghost-light:hover {
+      background-color: var(--primary-dark);
+      color: var(--on-primary);
+    }
+    .btn-ghost-light[data-armed="true"] {
+      background-color: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+
+    .print-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--primary-container);
+      cursor: pointer;
+      user-select: none;
+    }
+    .print-toggle-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Lesson Page Block (.leccion) */
+    .leccion {
+      background-color: var(--background);
+      border: var(--rule);
+      border-top: var(--indicator-thick);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    /* Part 1: 🎯 Título y Objetivo */
+    .part-header {
+      background-color: var(--surface-container-low);
+      border-left: var(--indicator-thick);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .part-header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .part-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary-dark);
+      background-color: var(--primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+    }
+    .lesson-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .lesson-title strong {
+      font-weight: 600;
+    }
+
+    /* Two-column infographic grid inside each lesson */
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    @container (max-width: 720px) {
+      .lesson-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--surface-container-low);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .panel--accent {
+      background-color: var(--primary-tint);
+      border-top: var(--indicator);
+    }
+
+    .part-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin: 0;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .part-heading-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .part-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Concise Bullet Lists */
+    .bullet-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+    .bullet-list li {
+      line-height: 1.42;
+    }
+    .bullet-list code {
+      font-family: var(--font-label);
+      font-size: 0.82em;
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      padding: 0.05rem 0.3rem;
+    }
+
+    /* Interactive Diagram Widget inside 💡 */
+    .diagram-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      margin-top: auto;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .diagram-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .diagram-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .seg-group {
+      display: inline-flex;
+      border: var(--rule);
+      background-color: var(--surface-container-low);
+    }
+    .seg-btn {
+      min-height: 34px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 0;
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .seg-btn.is-selected {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .diagram-note {
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      padding-top: var(--space-xs);
+      border-top: var(--rule);
+    }
+    .diagram-note strong {
+      color: var(--primary-dark);
+    }
+
+    /* SVG token classes (no inline hex) */
+    .svg-box-neutral { fill: var(--surface-container-low); stroke: var(--outline); stroke-width: 1; }
+    .svg-box-scan { fill: var(--warning-bg); stroke: var(--warning); stroke-width: 1.5; }
+    .svg-box-seek { fill: var(--primary-container); stroke: var(--primary); stroke-width: 1.5; }
+    .svg-box-dim { fill: var(--surface-container); stroke: var(--outline-variant); stroke-width: 1; }
+    .svg-box-ok { fill: var(--positive-bg); stroke: var(--positive); stroke-width: 1.5; }
+    .svg-arrow { stroke: var(--primary); stroke-width: 1.75; fill: none; }
+    .svg-arrow-warn { stroke: var(--warning); stroke-width: 1.75; fill: none; }
+    .svg-text-dark { fill: var(--on-surface); font-family: var(--font-label); font-size: 10px; font-weight: 500; }
+    .svg-text-muted { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 9px; }
+    .svg-text-primary { fill: var(--primary-dark); font-family: var(--font-label); font-size: 10px; font-weight: 600; }
+
+    /* Comparison Mini Table inside ⚠️ or 💡 */
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      background-color: var(--background);
+    }
+    .mini-table th {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .mini-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .mini-table tr:nth-child(even) td {
+      background-color: var(--surface-container-low);
+    }
+
+    /* SQL Code Block inside 💻 */
+    .code-wrap {
+      background-color: var(--code-bg);
+      color: var(--code-ink);
+      border-left: var(--indicator-thick);
+      padding: var(--space-sm) var(--space-md);
+      position: relative;
+      overflow-x: auto;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-xs);
+      padding-bottom: var(--space-xs);
+      border-bottom: 1px solid var(--code-surface);
+    }
+    .code-lang {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--code-comment);
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 28px;
+      padding: 0 var(--space-sm);
+      background-color: var(--code-surface);
+      color: var(--code-ink);
+      border: 1px solid var(--outline);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .copy-btn:hover {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+    .copy-btn.is-copied {
+      background-color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+    pre.sql-pre {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .kw { color: var(--code-keyword); font-weight: 500; }
+    .str { color: var(--code-string); }
+    .cm { color: var(--code-comment); font-style: italic; }
+
+    /* Interactive Checklist inside 📝 */
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--background);
+      border: var(--rule);
+      font-size: 0.875rem;
+      line-height: 1.38;
+    }
+    .check-item input[type="checkbox"] {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .check-item label {
+      cursor: pointer;
+      flex: 1;
+      color: var(--on-surface);
+    }
+    .check-item.is-done label {
+      color: var(--on-surface-variant);
+      text-decoration: line-through;
+    }
+    .check-item code {
+      font-family: var(--font-label);
+      font-size: 0.82em;
+      background-color: var(--surface-container-low);
+      padding: 0 0.25rem;
+    }
+    .deliverable-strip {
+      margin-top: auto;
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.8125rem;
+      border-left: var(--indicator);
+    }
+
+    /* Part 6: 🧠 Quiz Section */
+    .quiz-panel {
+      background-color: var(--surface-container-low);
+      border-top: var(--indicator);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .quiz-card {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .quiz-q {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.32;
+    }
+    .quiz-opts {
+      display: grid;
+      gap: 4px;
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      width: 100%;
+      text-align: left;
+      padding: 5px 8px;
+      min-height: 32px;
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-body);
+      font-size: 0.79rem;
+      line-height: 1.28;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background-color: var(--primary-tint);
+      border-color: var(--primary);
+    }
+    .quiz-opt.is-correct {
+      background-color: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background-color: var(--error-bg);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .quiz-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary-dark);
+      flex: 0 0 auto;
+    }
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      min-height: 1.1em;
+      margin-top: auto;
+      color: var(--on-surface-variant);
+    }
+    .quiz-feedback.ok { color: var(--positive); font-weight: 600; }
+    .quiz-feedback.err { color: var(--error); font-weight: 600; }
+
+    .quiz-score-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px 8px;
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .print-answer-key {
+      display: none;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+    }
+
+    /* Footer / Source Attribution */
+    .source-footer {
+      background-color: var(--background);
+      border-top: var(--rule);
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .module-masthead {
+        padding: var(--space-md);
+      }
+      .leccion {
+        padding: var(--space-md);
+      }
+      .lesson-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Export Rules */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 9mm;
+      }
+      html, body {
+        background-color: var(--background);
+        font-size: 11px;
+        line-height: 1.35;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-grid {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .leccion {
+        page-break-after: always;
+        border: 1px solid var(--outline-variant);
+        border-top: 4px solid var(--primary);
+        padding: 10px 12px;
+        gap: 8px;
+        margin-bottom: 0;
+      }
+      .leccion:last-of-type {
+        page-break-after: auto;
+      }
+      .part-header {
+        padding: 8px 10px;
+        gap: 4px;
+      }
+      .lesson-title {
+        font-size: 15px;
+      }
+      .lesson-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .panel {
+        padding: 8px 10px;
+        gap: 5px;
+      }
+      .part-heading {
+        font-size: 12px;
+        padding-bottom: 3px;
+      }
+      .bullet-list {
+        font-size: 10.5px;
+        gap: 3px;
+      }
+      .bullet-list li {
+        line-height: 1.3;
+      }
+      .diagram-box {
+        padding: 5px;
+      }
+      .diagram-controls {
+        display: none !important;
+      }
+      .diagram-note {
+        font-size: 9.5px;
+      }
+      .mini-table {
+        font-size: 9.5px;
+      }
+      .mini-table th, .mini-table td {
+        padding: 3px 5px;
+      }
+      .code-wrap {
+        padding: 6px 8px;
+      }
+      .copy-btn {
+        display: none !important;
+      }
+      pre.sql-pre {
+        font-size: 9.5px;
+        line-height: 1.32;
+      }
+      .check-item {
+        padding: 3px 6px;
+        font-size: 10px;
+        line-height: 1.28;
+      }
+      .check-item input[type="checkbox"] {
+        width: 12px;
+        height: 12px;
+      }
+      .deliverable-strip {
+        font-size: 9.5px;
+        padding: 4px 6px;
+      }
+      .quiz-panel {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .quiz-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .quiz-card {
+        padding: 6px 8px;
+        gap: 4px;
+        break-inside: avoid;
+      }
+      .quiz-q {
+        font-size: 10px;
+      }
+      .quiz-opt {
+        padding: 2px 5px;
+        min-height: 0;
+        font-size: 9.5px;
+      }
+      .quiz-feedback {
+        display: none;
+      }
+      body.print-with-answers .print-answer-key {
+        display: block;
+      }
+      .source-footer {
+        display: none;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+    <header class="module-masthead no-print">
+      <div class="masthead-top">
+        <div>
+          <p class="masthead-kicker">SQL Server · SSMS · Base de datos GradosTitulos</p>
+          <h1 class="masthead-title"><strong>MÓDULO 1:</strong> Fundamentos del rendimiento de consultas SQL</h1>
+          <p class="masthead-sub">Infografía interactiva y guía de estudio estructurada en bloques por lección (1.4, 1.5 y 1.6) lista para exportar a PDF en una página por lección.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <nav class="nav-pills" aria-label="Navegación de lecciones">
+          <a class="nav-link" href="#leccion-1-4">1.4 Índices</a>
+          <a class="nav-link" href="#leccion-1-5">1.5 Table Scan vs Seek</a>
+          <a class="nav-link" href="#leccion-1-6">1.6 Index Scan vs Seek</a>
+        </nav>
+
+        <div class="action-cluster">
+          <div class="score-pill" aria-live="polite">
+            <span>Progreso Quiz:</span>
+            <strong id="global-score">0 / 15</strong>
+          </div>
+          <label class="print-toggle-label" for="toggle-print-answers">
+            <input type="checkbox" id="toggle-print-answers" onchange="togglePrintAnswers(this.checked)">
+            <span>Incluir clave en PDF</span>
+          </label>
+          <button type="button" class="btn btn-ghost-light" id="reset-btn" onclick="resetAllProgress(this)">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+            <span>Reiniciar</span>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="exportToPdf()">
+            <i data-lucide="printer" aria-hidden="true"></i>
+            <span>Exportar a PDF</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 1.4                                                         -->
+    <!-- =================================================================== -->
+    <div class="leccion" id="leccion-1-4">
+      <!-- 1. 🎯 Título y Objetivo -->
+      <section class="part-header" aria-labelledby="l14-title">
+        <div class="part-header-top">
+          <span class="part-tag">🎯 Título y Objetivo · Lección 1.4</span>
+          <span class="lesson-meta">Módulo 1 · Página 1 de 3</span>
+        </div>
+        <h2 class="lesson-title" id="l14-title"><strong>Lección 1.4:</strong> ¿Qué es un índice en SQL Server y por qué ayuda a mejorar las consultas?</h2>
+        <ul class="bullet-list">
+          <li>Comprender qué es un índice en SQL Server y cómo facilita la localización de registros.</li>
+          <li>Comprobar su impacto real en el rendimiento midiendo lecturas lógicas y tiempos de ejecución.</li>
+        </ul>
+      </section>
+
+      <div class="lesson-grid">
+        <!-- 2. 💡 Concepto Simple -->
+        <section class="panel" aria-labelledby="l14-concepto">
+          <h3 class="part-heading" id="l14-concepto">
+            <span class="part-heading-label">💡 Concepto Simple</span>
+            <span class="part-kicker">Estructura</span>
+          </h3>
+          <ul class="bullet-list">
+            <li>Estructura de búsqueda rápida (como el índice alfabético de un libro) para ubicar filas sin revisar toda la tabla.</li>
+            <li><strong>Clustered (agrupado):</strong> define el orden físico de las filas según su clave (máximo 1 por tabla).</li>
+            <li><strong>Nonclustered (no agrupado):</strong> estructura separada con claves y referencias a filas (varios por tabla).</li>
+            <li>Ocupan espacio en disco y añaden trabajo en operaciones <code>INSERT</code>, <code>UPDATE</code> y <code>DELETE</code>.</li>
+          </ul>
+
+          <div class="diagram-box" data-diagram="l14">
+            <div class="diagram-controls">
+              <span class="diagram-caption">Comparativa visual de acceso</span>
+              <div class="seg-group no-print" role="group" aria-label="Modo de acceso Lección 1.4">
+                <button type="button" class="seg-btn" id="btn-l14-scan" onclick="setDiagramMode('l14', 'scan')">Sin índice</button>
+                <button type="button" class="seg-btn is-selected" id="btn-l14-seek" onclick="setDiagramMode('l14', 'seek')">Con IX + INCLUDE</button>
+              </div>
+            </div>
+            <svg class="diagram-svg" id="svg-l14" viewBox="0 0 380 86" role="img" aria-label="Esquema comparativo de búsqueda con índice frente a escaneo completo">
+              <!-- Populated and updated cleanly by JS -->
+            </svg>
+            <p class="diagram-note" id="note-l14"><strong>Con índice IX_Tramite_Estado_FechaRegistro:</strong> navega directo a Estado='Pendiente' y devuelve IdTramite cubierto.</p>
+          </div>
+        </section>
+
+        <!-- 3. ⚠️ Importancia -->
+        <section class="panel panel--accent" aria-labelledby="l14-importancia">
+          <h3 class="part-heading" id="l14-importancia">
+            <span class="part-heading-label">⚠️ Importancia</span>
+            <span class="part-kicker">Impacto</span>
+          </h3>
+          <ul class="bullet-list">
+            <li>Reduce lecturas lógicas de páginas de datos y mejora el tiempo de respuesta en consultas selectivas.</li>
+            <li>Disminuye el consumo de CPU y de entrada/salida (I/O) al evitar recorridos masivos.</li>
+            <li>Optimiza filtros (<code>WHERE</code>), búsquedas, combinaciones (<code>JOIN</code>) y ordenamientos (<code>ORDER BY</code>).</li>
+            <li>Acelera reportes operativos y mejora la capacidad del servidor para atender más solicitudes.</li>
+          </ul>
+          <table class="mini-table" aria-label="Criterio de diseño de índices">
+            <thead>
+              <tr>
+                <th>Criterio</th>
+                <th>Buena práctica</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Cuándo crear</td>
+                <td>Según consultas frecuentes y mediciones reales de IO/TIME.</td>
+              </tr>
+              <tr>
+                <td>Riesgo de exceso</td>
+                <td>Más almacenamiento y mayor costo al modificar datos.</td>
+              </tr>
+              <tr>
+                <td>Decisión del motor</td>
+                <td>El optimizador evalúa tamaño, filas coincidentes y estadísticas.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 4. 💻 Ejemplo (GradosTitulos) -->
+        <section class="panel" aria-labelledby="l14-ejemplo">
+          <h3 class="part-heading" id="l14-ejemplo">
+            <span class="part-heading-label">💻 Ejemplo (GradosTitulos)</span>
+            <span class="part-kicker">T-SQL</span>
+          </h3>
+          <div class="code-wrap">
+            <div class="code-head">
+              <span class="code-lang">SQL Server · Tramita.Tramite</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlCode('sql-1-4', this)">
+                <i data-lucide="copy" aria-hidden="true"></i>
+                <span>Copiar</span>
+              </button>
+            </div>
+            <pre class="sql-pre" id="sql-1-4"><span class="kw">CREATE NONCLUSTERED INDEX</span> IX_Tramite_Estado_FechaRegistro
+<span class="kw">ON</span> Tramita.Tramite (Estado, FechaRegistro <span class="kw">DESC</span>)
+<span class="kw">INCLUDE</span> (IdTramite);</pre>
+          </div>
+          <ul class="bullet-list">
+            <li>Filtra primero por <code>Estado</code> y continúa con <code>FechaRegistro DESC</code> para filtro de rango y ordenamiento.</li>
+            <li>Usa <code>INCLUDE (IdTramite)</code> para cubrir la consulta y evitar búsquedas adicionales en la tabla base.</li>
+          </ul>
+        </section>
+
+        <!-- 5. 📝 Ejercicio -->
+        <section class="panel" aria-labelledby="l14-ejercicio">
+          <h3 class="part-heading" id="l14-ejercicio">
+            <span class="part-heading-label">📝 Ejercicio en SSMS</span>
+            <span class="part-kicker">Práctica</span>
+          </h3>
+          <ul class="check-list">
+            <li class="check-item" id="wrap-chk-14-1">
+              <input type="checkbox" id="chk-14-1" onchange="toggleChecklist('chk-14-1')">
+              <label for="chk-14-1">Abrir BD <code>GradosTitulos</code> y verificar columnas con <code>EXEC sp_help 'Tramita.Tramite';</code>.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-14-2">
+              <input type="checkbox" id="chk-14-2" onchange="toggleChecklist('chk-14-2')">
+              <label for="chk-14-2">Activar Plan de ejecución real (<code>Ctrl + M</code>) y <code>SET STATISTICS IO, TIME ON</code>.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-14-3">
+              <input type="checkbox" id="chk-14-3" onchange="toggleChecklist('chk-14-3')">
+              <label for="chk-14-3">Ejecutar la consulta de trámites pendientes antes de crear el índice y registrar lecturas lógicas.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-14-4">
+              <input type="checkbox" id="chk-14-4" onchange="toggleChecklist('chk-14-4')">
+              <label for="chk-14-4">Crear <code>IX_Tramite_Estado_FechaRegistro</code>, re-ejecutar y comparar operador y tiempos.</label>
+            </li>
+          </ul>
+          <div class="deliverable-strip">
+            <strong>Entrega:</strong> capturas antes/después del plan, tabla de lecturas/tiempos y conclusión de 3–5 líneas.
+          </div>
+        </section>
+      </div>
+
+      <!-- 6. 🧠 Quiz (5 preguntas) -->
+      <section class="quiz-panel" aria-labelledby="l14-quiz">
+        <h3 class="part-heading" id="l14-quiz">
+          <span class="part-heading-label">🧠 Quiz — Lección 1.4 (5 preguntas)</span>
+          <span class="quiz-score-badge" id="score-l14">0 / 5</span>
+        </h3>
+        <div class="quiz-grid" id="quiz-grid-14"></div>
+        <div class="print-answer-key">Clave correcta Lección 1.4: 1. b) · 2. a) · 3. c) · 4. b) · 5. a)</div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 1.5                                                         -->
+    <!-- =================================================================== -->
+    <div class="leccion" id="leccion-1-5">
+      <!-- 1. 🎯 Título y Objetivo -->
+      <section class="part-header" aria-labelledby="l15-title">
+        <div class="part-header-top">
+          <span class="part-tag">🎯 Título y Objetivo · Lección 1.5</span>
+          <span class="lesson-meta">Módulo 1 · Página 2 de 3</span>
+        </div>
+        <h2 class="lesson-title" id="l15-title"><strong>Lección 1.5:</strong> ¿Qué es un escaneo de tabla (Table Scan) y qué es una búsqueda mediante índice (Index Seek)?</h2>
+        <ul class="bullet-list">
+          <li>Distinguir las operaciones <code>Table Scan</code> e <code>Index Seek</code> en SQL Server y cómo localizan filas.</li>
+          <li>Reconocer en qué escenarios cada operación mejora o penaliza el rendimiento de una consulta.</li>
+        </ul>
+      </section>
+
+      <div class="lesson-grid">
+        <!-- 2. 💡 Concepto Simple -->
+        <section class="panel" aria-labelledby="l15-concepto">
+          <h3 class="part-heading" id="l15-concepto">
+            <span class="part-heading-label">💡 Concepto Simple</span>
+            <span class="part-kicker">Operadores</span>
+          </h3>
+          <ul class="bullet-list">
+            <li><strong>Table Scan:</strong> recorre todas las páginas de datos de la tabla (o <code>Clustered Index Scan</code> si tiene índice agrupado). Eficiente en tablas pequeñas o al pedir la mayoría de las filas.</li>
+            <li><strong>Index Seek:</strong> navega por las claves del índice directamente al rango deseado; ideal para filtros selectivos con pocas filas.</li>
+            <li>Un <code>Index Seek</code> puede generar lecturas adicionales si el índice no incluye todas las columnas consultadas.</li>
+          </ul>
+
+          <div class="diagram-box" data-diagram="l15">
+            <div class="diagram-controls">
+              <span class="diagram-caption">Operador elegido por el optimizador</span>
+              <div class="seg-group no-print" role="group" aria-label="Modo de acceso Lección 1.5">
+                <button type="button" class="seg-btn" id="btn-l15-scan" onclick="setDiagramMode('l15', 'scan')">Table Scan</button>
+                <button type="button" class="seg-btn is-selected" id="btn-l15-seek" onclick="setDiagramMode('l15', 'seek')">Index Seek</button>
+              </div>
+            </div>
+            <svg class="diagram-svg" id="svg-l15" viewBox="0 0 380 86" role="img" aria-label="Comparación entre Table Scan e Index Seek">
+            </svg>
+            <p class="diagram-note" id="note-l15"><strong>Index Seek:</strong> ubica directamente la clave Estado='Pendiente' en pocas páginas lógicas.</p>
+          </div>
+        </section>
+
+        <!-- 3. ⚠️ Importancia -->
+        <section class="panel panel--accent" aria-labelledby="l15-importancia">
+          <h3 class="part-heading" id="l15-importancia">
+            <span class="part-heading-label">⚠️ Importancia</span>
+            <span class="part-kicker">Diagnóstico</span>
+          </h3>
+          <ul class="bullet-list">
+            <li>Permite diagnosticar consultas lentas que generan lecturas masivas innecesarias en tablas grandes.</li>
+            <li>Reduce el consumo de memoria, CPU y presión sobre almacenamiento en reportes de trámites y pagos.</li>
+            <li>No hay que eliminar todos los escaneos: si se solicita gran parte de la tabla, escanear cuesta menos que múltiples búsquedas.</li>
+          </ul>
+          <table class="mini-table" aria-label="Diferencias entre Table Scan e Index Seek">
+            <thead>
+              <tr>
+                <th>Característica</th>
+                <th>Table Scan</th>
+                <th>Index Seek</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Localización</td>
+                <td>Recorre páginas de la tabla.</td>
+                <td>Navega por claves del índice.</td>
+              </tr>
+              <tr>
+                <td>Uso frecuente</td>
+                <td>Tablas pequeñas o muchas filas.</td>
+                <td>Filtros selectivos (pocas filas).</td>
+              </tr>
+              <tr>
+                <td>Riesgo</td>
+                <td>Lee datos innecesarios.</td>
+                <td>Búsquedas extra si faltan columnas.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 4. 💻 Ejemplo (GradosTitulos) -->
+        <section class="panel" aria-labelledby="l15-ejemplo">
+          <h3 class="part-heading" id="l15-ejemplo">
+            <span class="part-heading-label">💻 Ejemplo (GradosTitulos)</span>
+            <span class="part-kicker">T-SQL</span>
+          </h3>
+          <div class="code-wrap">
+            <div class="code-head">
+              <span class="code-lang">SQL Server · Tramita.Tramite</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlCode('sql-1-5', this)">
+                <i data-lucide="copy" aria-hidden="true"></i>
+                <span>Copiar</span>
+              </button>
+            </div>
+            <pre class="sql-pre" id="sql-1-5"><span class="kw">CREATE NONCLUSTERED INDEX</span> IX_Tramite_Estado
+<span class="kw">ON</span> Tramita.Tramite (Estado)
+<span class="kw">INCLUDE</span> (IdTramite, FechaRegistro);</pre>
+          </div>
+          <ul class="bullet-list">
+            <li>Permite pasar de un <code>Table Scan</code> (o <code>Clustered Index Scan</code>) a un <code>Index Seek</code> al filtrar <code>WHERE Estado = 'Pendiente'</code>.</li>
+            <li>Incluye <code>IdTramite</code> y <code>FechaRegistro</code> para resolver toda la consulta desde el índice.</li>
+          </ul>
+        </section>
+
+        <!-- 5. 📝 Ejercicio -->
+        <section class="panel" aria-labelledby="l15-ejercicio">
+          <h3 class="part-heading" id="l15-ejercicio">
+            <span class="part-heading-label">📝 Ejercicio en SSMS</span>
+            <span class="part-kicker">Práctica</span>
+          </h3>
+          <ul class="check-list">
+            <li class="check-item" id="wrap-chk-15-1">
+              <input type="checkbox" id="chk-15-1" onchange="toggleChecklist('chk-15-1')">
+              <label for="chk-15-1">Ejecutar <code>EXEC sp_help 'Tramita.Tramite';</code> en <code>GradosTitulos</code> y confirmar columnas.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-15-2">
+              <input type="checkbox" id="chk-15-2" onchange="toggleChecklist('chk-15-2')">
+              <label for="chk-15-2">Activar Plan real (<code>Ctrl + M</code>), <code>SET STATISTICS IO ON</code> y <code>TIME ON</code>.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-15-3">
+              <input type="checkbox" id="chk-15-3" onchange="toggleChecklist('chk-15-3')">
+              <label for="chk-15-3">Ejecutar la consulta de trámites pendientes sin índice y observar si aparece <code>Scan</code>.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-15-4">
+              <input type="checkbox" id="chk-15-4" onchange="toggleChecklist('chk-15-4')">
+              <label for="chk-15-4">Crear <code>IX_Tramite_Estado</code>, re-ejecutar y comprobar <code>Index Seek</code> y menos lecturas lógicas.</label>
+            </li>
+          </ul>
+          <div class="deliverable-strip">
+            <strong>Entrega:</strong> dos capturas del plan (antes/después), tabla de lecturas/tiempos y conclusión sobre qué operador fue más eficiente.
+          </div>
+        </section>
+      </div>
+
+      <!-- 6. 🧠 Quiz (5 preguntas) -->
+      <section class="quiz-panel" aria-labelledby="l15-quiz">
+        <h3 class="part-heading" id="l15-quiz">
+          <span class="part-heading-label">🧠 Quiz — Lección 1.5 (5 preguntas)</span>
+          <span class="quiz-score-badge" id="score-l15">0 / 5</span>
+        </h3>
+        <div class="quiz-grid" id="quiz-grid-15"></div>
+        <div class="print-answer-key">Clave correcta Lección 1.5: 1. a) · 2. b) · 3. c) · 4. a) · 5. b)</div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 1.6                                                         -->
+    <!-- =================================================================== -->
+    <div class="leccion" id="leccion-1-6">
+      <!-- 1. 🎯 Título y Objetivo -->
+      <section class="part-header" aria-labelledby="l16-title">
+        <div class="part-header-top">
+          <span class="part-tag">🎯 Título y Objetivo · Lección 1.6</span>
+          <span class="lesson-meta">Módulo 1 · Página 3 de 3</span>
+        </div>
+        <h2 class="lesson-title" id="l16-title"><strong>Lección 1.6:</strong> ¿Qué es un escaneo de índice (Index Scan) y en qué se diferencia de un Index Seek?</h2>
+        <ul class="bullet-list">
+          <li>Diferenciar <code>Index Scan</code> e <code>Index Seek</code> dentro del plan de ejecución de SQL Server.</li>
+          <li>Saber cuándo cada operación es conveniente según la selectividad del filtro y las filas estimadas.</li>
+        </ul>
+      </section>
+
+      <div class="lesson-grid">
+        <!-- 2. 💡 Concepto Simple -->
+        <section class="panel" aria-labelledby="l16-concepto">
+          <h3 class="part-heading" id="l16-concepto">
+            <span class="part-heading-label">💡 Concepto Simple</span>
+            <span class="part-kicker">Selectividad</span>
+          </h3>
+          <ul class="bullet-list">
+            <li><strong>Index Seek:</strong> salta por la estructura del índice directamente a una clave o rango específico (pocas filas).</li>
+            <li><strong>Index Scan:</strong> recorre todas las páginas o entradas del índice secuencialmente cuando faltan filtros selectivos o se requieren muchas filas.</li>
+            <li><strong>Idea clave:</strong> un <code>Index Scan</code> no es necesariamente un error si la consulta exige gran proporción de la tabla.</li>
+          </ul>
+
+          <div class="diagram-box" data-diagram="l16">
+            <div class="diagram-controls">
+              <span class="diagram-caption">Scan vs Seek sobre índice</span>
+              <div class="seg-group no-print" role="group" aria-label="Modo de acceso Lección 1.6">
+                <button type="button" class="seg-btn is-selected" id="btn-l16-scan" onclick="setDiagramMode('l16', 'scan')">Index Scan (COUNT_BIG)</button>
+                <button type="button" class="seg-btn" id="btn-l16-seek" onclick="setDiagramMode('l16', 'seek')">Index Seek (WHERE =)</button>
+              </div>
+            </div>
+            <svg class="diagram-svg" id="svg-l16" viewBox="0 0 380 86" role="img" aria-label="Comparación entre Index Scan para conteo total e Index Seek para valor puntual">
+            </svg>
+            <p class="diagram-note" id="note-l16"><strong>Index Scan:</strong> COUNT_BIG(*) recorre todas las entradas del índice para contar la tabla completa.</p>
+          </div>
+        </section>
+
+        <!-- 3. ⚠️ Importancia -->
+        <section class="panel panel--accent" aria-labelledby="l16-importancia">
+          <h3 class="part-heading" id="l16-importancia">
+            <span class="part-heading-label">⚠️ Importancia</span>
+            <span class="part-kicker">Criterio</span>
+          </h3>
+          <ul class="bullet-list">
+            <li>Diagnostica oportunidades de mejora en filtros y evita crear índices innecesarios si se recupera la mayoría de los datos.</li>
+            <li>Ayuda a evaluar lecturas lógicas en <code>STATISTICS IO</code>, filas estimadas vs. reales y tiempos de CPU.</li>
+            <li>Advertencia: el porcentaje de costo gráfico del plan es solo una estimación relativa, no segundos reales.</li>
+          </ul>
+          <table class="mini-table" aria-label="Diferencias clave entre Index Seek e Index Scan">
+            <thead>
+              <tr>
+                <th>Aspecto</th>
+                <th>Index Seek</th>
+                <th>Index Scan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Cómo trabaja</td>
+                <td>Clave o rango específico.</td>
+                <td>Recorre páginas del índice.</td>
+              </tr>
+              <tr>
+                <td>Uso habitual</td>
+                <td>Filtros selectivos; pocas filas.</td>
+                <td>Muchas filas o sin filtro.</td>
+              </tr>
+              <tr>
+                <td>¿Siempre mejor?</td>
+                <td>No; depende del costo estimado.</td>
+                <td>Eficiente si exige gran parte de datos.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 4. 💻 Ejemplo (GradosTitulos) -->
+        <section class="panel" aria-labelledby="l16-ejemplo">
+          <h3 class="part-heading" id="l16-ejemplo">
+            <span class="part-heading-label">💻 Ejemplo (GradosTitulos)</span>
+            <span class="part-kicker">T-SQL</span>
+          </h3>
+          <div class="code-wrap">
+            <div class="code-head">
+              <span class="code-lang">SQL Server · [Tramite].[Tramite]</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlCode('sql-1-6', this)">
+                <i data-lucide="copy" aria-hidden="true"></i>
+                <span>Copiar</span>
+              </button>
+            </div>
+            <pre class="sql-pre" id="sql-1-6"><span class="cm">-- Produce Scan (sin filtro selectivo):</span>
+<span class="kw">SELECT</span> <span class="kw">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites <span class="kw">FROM</span> [Tramite].[Tramite];
+
+<span class="cm">-- Produce Seek (con filtro selectivo):</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> [Tramite].[Tramite] <span class="kw">WHERE</span> [ColumnaIndexada] = &lt;valor&gt;;</pre>
+          </div>
+          <ul class="bullet-list">
+            <li>La consulta agregada sin filtro recorre el índice completo (<code>Index Scan</code> / <code>Clustered Index Scan</code>).</li>
+            <li>La búsqueda puntual por valor exacto aprovecha <code>Index Seek</code> (ajustar esquema <code>Tramite</code> o <code>Tramita</code> si varía).</li>
+          </ul>
+        </section>
+
+        <!-- 5. 📝 Ejercicio -->
+        <section class="panel" aria-labelledby="l16-ejercicio">
+          <h3 class="part-heading" id="l16-ejercicio">
+            <span class="part-heading-label">📝 Ejercicio en SSMS</span>
+            <span class="part-kicker">Práctica</span>
+          </h3>
+          <ul class="check-list">
+            <li class="check-item" id="wrap-chk-16-1">
+              <input type="checkbox" id="chk-16-1" onchange="toggleChecklist('chk-16-1')">
+              <label for="chk-16-1">Consultar <code>sys.columns</code> y <code>sys.indexes</code> en <code>GradosTitulos</code> para elegir una columna indexada.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-16-2">
+              <input type="checkbox" id="chk-16-2" onchange="toggleChecklist('chk-16-2')">
+              <label for="chk-16-2">Activar Plan de ejecución real (<code>Ctrl + M</code>) y <code>SET STATISTICS IO, TIME ON</code>.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-16-3">
+              <input type="checkbox" id="chk-16-3" onchange="toggleChecklist('chk-16-3')">
+              <label for="chk-16-3">Ejecutar <code>COUNT_BIG(*)</code> y anotar operador, lecturas lógicas y tiempos.</label>
+            </li>
+            <li class="check-item" id="wrap-chk-16-4">
+              <input type="checkbox" id="chk-16-4" onchange="toggleChecklist('chk-16-4')">
+              <label for="chk-16-4">Ejecutar búsqueda por valor exacto en la columna indexada y comparar <code>Scan</code> vs <code>Seek</code>.</label>
+            </li>
+          </ul>
+          <div class="deliverable-strip">
+            <strong>Entrega:</strong> dos capturas de planes, tabla comparativa (operador, lecturas, CPU, tiempo) y conclusión breve.
+          </div>
+        </section>
+      </div>
+
+      <!-- 6. 🧠 Quiz (5 preguntas) -->
+      <section class="quiz-panel" aria-labelledby="l16-quiz">
+        <h3 class="part-heading" id="l16-quiz">
+          <span class="part-heading-label">🧠 Quiz — Lección 1.6 (5 preguntas)</span>
+          <span class="quiz-score-badge" id="score-l16">0 / 5</span>
+        </h3>
+        <div class="quiz-grid" id="quiz-grid-16"></div>
+        <div class="print-answer-key">Clave correcta Lección 1.6: 1. b) · 2. a) · 3. c) · 4. b) · 5. a)</div>
+      </section>
+    </div>
+
+    <footer class="source-footer no-print">
+      <span>Fuentes: Informes del Módulo 1 de SQL Server — Lecciones 1.4, 1.5 y 1.6 (Base de datos GradosTitulos / SSMS).</span>
+      <span>Formato estructurado para impresión y exportación PDF (@media print: 1 lección por página).</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZ_DATA = {
+      l14: [
+        {
+          id: `q14-1`,
+          question: `1. ¿Qué es un índice en SQL Server?`,
+          options: [
+            { key: `a`, text: `Una copia de seguridad automática de la base de datos.` },
+            { key: `b`, text: `Una estructura que ayuda a localizar filas con mayor rapidez.` },
+            { key: `c`, text: `Un tipo de dato para almacenar números.` }
+          ],
+          correct: `b`
+        },
+        {
+          id: `q14-2`,
+          question: `2. ¿A qué se parece un índice de base de datos?`,
+          options: [
+            { key: `a`, text: `Al índice alfabético de un libro.` },
+            { key: `b`, text: `A la papelera de reciclaje.` },
+            { key: `c`, text: `A una contraseña de usuario.` }
+          ],
+          correct: `a`
+        },
+        {
+          id: `q14-3`,
+          question: `3. ¿Qué puede ocurrir cuando una tabla no tiene un índice útil?`,
+          options: [
+            { key: `a`, text: `SQL Server siempre elimina los registros.` },
+            { key: `b`, text: `La consulta se convierte en copia de seguridad.` },
+            { key: `c`, text: `SQL Server puede tener que revisar muchas o todas las filas.` }
+          ],
+          correct: `c`
+        },
+        {
+          id: `q14-4`,
+          question: `4. ¿Qué ventaja puede ofrecer un índice bien diseñado?`,
+          options: [
+            { key: `a`, text: `Reduce necesariamente a cero el uso de CPU.` },
+            { key: `b`, text: `Puede reducir las lecturas y el tiempo de respuesta en consultas selectivas.` },
+            { key: `c`, text: `Evita que se necesiten copias de seguridad.` }
+          ],
+          correct: `b`
+        },
+        {
+          id: `q14-5`,
+          question: `5. ¿Cuál es un costo posible de tener demasiados índices?`,
+          options: [
+            { key: `a`, text: `Aumentan el espacio utilizado y el trabajo al insertar, actualizar o eliminar datos.` },
+            { key: `b`, text: `Impiden crear tablas.` },
+            { key: `c`, text: `Cambian automáticamente el tipo de dato.` }
+          ],
+          correct: `a`
+        }
+      ],
+      l15: [
+        {
+          id: `q15-1`,
+          question: `1. ¿Qué realiza principalmente un Table Scan?`,
+          options: [
+            { key: `a`, text: `Recorre las páginas de datos de la tabla para revisar sus filas.` },
+            { key: `b`, text: `Busca exclusivamente una clave en un índice.` },
+            { key: `c`, text: `Crea automáticamente una copia de la tabla.` }
+          ],
+          correct: `a`
+        },
+        {
+          id: `q15-2`,
+          question: `2. ¿Qué permite hacer un Index Seek?`,
+          options: [
+            { key: `a`, text: `Eliminar las filas que no cumplen una condición.` },
+            { key: `b`, text: `Navegar por un índice para localizar las claves o el rango solicitado.` },
+            { key: `c`, text: `Ordenar físicamente los archivos de la base de datos.` }
+          ],
+          correct: `b`
+        },
+        {
+          id: `q15-3`,
+          question: `3. ¿En qué situación puede ser conveniente un Table Scan?`,
+          options: [
+            { key: `a`, text: `Siempre que una tabla tenga millones de filas.` },
+            { key: `b`, text: `Únicamente cuando se consulta una sola fila.` },
+            { key: `c`, text: `Cuando la tabla es pequeña o se necesita gran parte de sus filas.` }
+          ],
+          correct: `c`
+        },
+        {
+          id: `q15-4`,
+          question: `4. ¿Qué indica una reducción de lecturas lógicas tras crear un índice?`,
+          options: [
+            { key: `a`, text: `Que SQL Server necesitó leer menos páginas para atender la consulta.` },
+            { key: `b`, text: `Que la tabla dejó de almacenar registros.` },
+            { key: `c`, text: `Que se desactivó el motor de consultas.` }
+          ],
+          correct: `a`
+        },
+        {
+          id: `q15-5`,
+          question: `5. ¿Cuál afirmación sobre Index Seek es correcta?`,
+          options: [
+            { key: `a`, text: `Siempre es más rápido que cualquier tipo de escaneo.` },
+            { key: `b`, text: `Puede ser eficiente con filtros selectivos, pero depende de los datos y del plan.` },
+            { key: `c`, text: `Solo funciona en bases de datos sin clave primaria.` }
+          ],
+          correct: `b`
+        }
+      ],
+      l16: [
+        {
+          id: `q16-1`,
+          question: `1. ¿Qué hace principalmente un Index Seek?`,
+          options: [
+            { key: `a`, text: `Recorre todas las filas de la tabla sin utilizar claves.` },
+            { key: `b`, text: `Navega por el índice hasta una clave o rango específico.` },
+            { key: `c`, text: `Elimina las entradas antiguas del índice.` }
+          ],
+          correct: `b`
+        },
+        {
+          id: `q16-2`,
+          question: `2. ¿Qué describe mejor un Index Scan?`,
+          options: [
+            { key: `a`, text: `Recorre entradas o páginas de un índice para localizar los datos.` },
+            { key: `b`, text: `Busca siempre una única fila mediante una clave exacta.` },
+            { key: `c`, text: `Crea automáticamente un índice nuevo.` }
+          ],
+          correct: `a`
+        },
+        {
+          id: `q16-3`,
+          question: `3. ¿Cuál afirmación sobre Index Scan es correcta?`,
+          options: [
+            { key: `a`, text: `Siempre indica un error de diseño.` },
+            { key: `b`, text: `Siempre es más lento que Index Seek.` },
+            { key: `c`, text: `Puede ser eficiente cuando la consulta necesita muchas filas.` }
+          ],
+          correct: `c`
+        },
+        {
+          id: `q16-4`,
+          question: `4. ¿Qué herramienta permite observar Index Seek vs Index Scan?`,
+          options: [
+            { key: `a`, text: `El Explorador de objetos únicamente.` },
+            { key: `b`, text: `El plan de ejecución de SQL Server.` },
+            { key: `c`, text: `El asistente para importar datos.` }
+          ],
+          correct: `b`
+        },
+        {
+          id: `q16-5`,
+          question: `5. Además del operador, ¿qué dato evalúa el trabajo de lectura?`,
+          options: [
+            { key: `a`, text: `Las lecturas lógicas mostradas por SET STATISTICS IO.` },
+            { key: `b`, text: `El color del nombre de la base de datos.` },
+            { key: `c`, text: `La cantidad de ventanas abiertas en SSMS.` }
+          ],
+          correct: `a`
+        }
+      ]
+    };
+
+    const DIAGRAM_CONFIG = {
+      l14: {
+        scan: {
+          note: `<strong>Sin índice adecuado:</strong> SQL Server recorre todas las páginas de la tabla (Table / Index Scan) para filtrar Estado y ordenar FechaRegistro.`,
+          svg: `
+            <rect x="6" y="10" width="90" height="64" class="svg-box-scan"></rect>
+            <text x="14" y="28" class="svg-text-dark">CONSULTA</text>
+            <text x="14" y="42" class="svg-text-muted">WHERE Estado</text>
+            <text x="14" y="54" class="svg-text-muted">+ ORDER BY</text>
+            <path d="M96 42 L126 42" class="svg-arrow-warn"></path>
+            <rect x="128" y="10" width="244" height="64" class="svg-box-scan"></rect>
+            <text x="138" y="27" class="svg-text-dark">RECORRIDO COMPLETO (SCAN)</text>
+            <rect x="138" y="36" width="38" height="28" class="svg-box-neutral"></rect>
+            <rect x="182" y="36" width="38" height="28" class="svg-box-neutral"></rect>
+            <rect x="226" y="36" width="38" height="28" class="svg-box-neutral"></rect>
+            <rect x="270" y="36" width="38" height="28" class="svg-box-neutral"></rect>
+            <rect x="314" y="36" width="48" height="28" class="svg-box-neutral"></rect>
+            <text x="144" y="53" class="svg-text-muted">Pág 1</text>
+            <text x="188" y="53" class="svg-text-muted">Pág 2</text>
+            <text x="232" y="53" class="svg-text-muted">Pág 3</text>
+            <text x="276" y="53" class="svg-text-muted">Pág 4</text>
+            <text x="320" y="53" class="svg-text-muted">...Pág N</text>
+          `
+        },
+        seek: {
+          note: `<strong>Con índice IX_Tramite_Estado_FechaRegistro:</strong> navega directo a Estado='Pendiente' y devuelve IdTramite cubierto.`,
+          svg: `
+            <rect x="6" y="10" width="94" height="64" class="svg-box-seek"></rect>
+            <text x="14" y="28" class="svg-text-primary">ÍNDICE RAÍZ</text>
+            <text x="14" y="43" class="svg-text-dark">Clave: Estado</text>
+            <text x="14" y="56" class="svg-text-muted">Fecha DESC</text>
+            <path d="M100 42 L134 42" class="svg-arrow"></path>
+            <rect x="136" y="10" width="110" height="64" class="svg-box-seek"></rect>
+            <text x="144" y="28" class="svg-text-primary">INDEX SEEK</text>
+            <text x="144" y="43" class="svg-text-dark">'Pendiente'</text>
+            <text x="144" y="56" class="svg-text-muted">Pocas páginas</text>
+            <path d="M246 42 L274 42" class="svg-arrow"></path>
+            <rect x="276" y="10" width="96" height="64" class="svg-box-ok"></rect>
+            <text x="284" y="28" class="svg-text-dark">CUBIERTO</text>
+            <text x="284" y="43" class="svg-text-muted">INCLUDE:</text>
+            <text x="284" y="56" class="svg-text-dark">IdTramite</text>
+          `
+        }
+      },
+      l15: {
+        scan: {
+          note: `<strong>Table Scan:</strong> lee secuencialmente todas las páginas de la tabla. Conveniente si la tabla es pequeña o se pide casi toda.`,
+          svg: `
+            <rect x="6" y="10" width="90" height="64" class="svg-box-scan"></rect>
+            <text x="14" y="30" class="svg-text-dark">TABLE SCAN</text>
+            <text x="14" y="45" class="svg-text-muted">Sin índice útil</text>
+            <text x="14" y="58" class="svg-text-muted">o muchas filas</text>
+            <path d="M96 42 L124 42" class="svg-arrow-warn"></path>
+            <rect x="126" y="10" width="246" height="64" class="svg-box-neutral"></rect>
+            <text x="136" y="26" class="svg-text-dark">PÁGINAS DE DATOS (LECTURA SECUENCIAL 1 → N)</text>
+            <rect x="136" y="34" width="52" height="30" class="svg-box-scan"></rect>
+            <rect x="194" y="34" width="52" height="30" class="svg-box-scan"></rect>
+            <rect x="252" y="34" width="52" height="30" class="svg-box-scan"></rect>
+            <rect x="310" y="34" width="52" height="30" class="svg-box-scan"></rect>
+            <text x="144" y="53" class="svg-text-dark">100%</text>
+            <text x="202" y="53" class="svg-text-dark">Leídas</text>
+            <text x="260" y="53" class="svg-text-dark">Todas</text>
+            <text x="318" y="53" class="svg-text-dark">Filas</text>
+          `
+        },
+        seek: {
+          note: `<strong>Index Seek:</strong> ubica directamente la clave Estado='Pendiente' en pocas páginas lógicas.`,
+          svg: `
+            <rect x="6" y="10" width="98" height="64" class="svg-box-seek"></rect>
+            <text x="14" y="30" class="svg-text-primary">INDEX SEEK</text>
+            <text x="14" y="45" class="svg-text-dark">Filtro selectivo</text>
+            <text x="14" y="58" class="svg-text-muted">'Pendiente'</text>
+            <path d="M104 42 L134 42" class="svg-arrow"></path>
+            <rect x="136" y="10" width="236" height="64" class="svg-box-neutral"></rect>
+            <text x="144" y="26" class="svg-text-dark">NAVEGACIÓN SELECTIVA POR CLAVE</text>
+            <rect x="144" y="34" width="48" height="30" class="svg-box-dim"></rect>
+            <rect x="198" y="34" width="60" height="30" class="svg-box-ok"></rect>
+            <rect x="264" y="34" width="48" height="30" class="svg-box-dim"></rect>
+            <rect x="318" y="34" width="44" height="30" class="svg-box-dim"></rect>
+            <text x="150" y="53" class="svg-text-muted">Omit.</text>
+            <text x="205" y="53" class="svg-text-dark">Objetivo</text>
+            <text x="270" y="53" class="svg-text-muted">Omit.</text>
+            <text x="323" y="53" class="svg-text-muted">Omit.</text>
+          `
+        }
+      },
+      l16: {
+        scan: {
+          note: `<strong>Index Scan:</strong> COUNT_BIG(*) recorre todas las entradas del índice para contar la tabla completa.`,
+          svg: `
+            <rect x="6" y="10" width="104" height="64" class="svg-box-scan"></rect>
+            <text x="14" y="28" class="svg-text-dark">INDEX SCAN</text>
+            <text x="14" y="43" class="svg-text-muted">COUNT_BIG(*)</text>
+            <text x="14" y="56" class="svg-text-muted">Sin WHERE</text>
+            <path d="M110 42 L136 42" class="svg-arrow-warn"></path>
+            <rect x="138" y="10" width="234" height="64" class="svg-box-neutral"></rect>
+            <text x="146" y="26" class="svg-text-dark">RECORRE TODAS LAS PÁGINAS DEL ÍNDICE</text>
+            <rect x="146" y="34" width="50" height="30" class="svg-box-scan"></rect>
+            <rect x="202" y="34" width="50" height="30" class="svg-box-scan"></rect>
+            <rect x="258" y="34" width="50" height="30" class="svg-box-scan"></rect>
+            <rect x="314" y="34" width="50" height="30" class="svg-box-scan"></rect>
+            <text x="154" y="53" class="svg-text-dark">Ent. 1</text>
+            <text x="210" y="53" class="svg-text-dark">Ent. 2</text>
+            <text x="266" y="53" class="svg-text-dark">Ent. 3</text>
+            <text x="322" y="53" class="svg-text-dark">Ent. N</text>
+          `
+        },
+        seek: {
+          note: `<strong>Index Seek:</strong> WHERE [ColumnaIndexada] = valor salta directamente a la clave específica.`,
+          svg: `
+            <rect x="6" y="10" width="104" height="64" class="svg-box-seek"></rect>
+            <text x="14" y="28" class="svg-text-primary">INDEX SEEK</text>
+            <text x="14" y="43" class="svg-text-dark">WHERE col =</text>
+            <text x="14" y="56" class="svg-text-muted">Valor exacto</text>
+            <path d="M110 42 L136 42" class="svg-arrow"></path>
+            <rect x="138" y="10" width="234" height="64" class="svg-box-neutral"></rect>
+            <text x="146" y="26" class="svg-text-dark">SALTO DIRECTO A LA CLAVE EXACTA</text>
+            <rect x="146" y="34" width="50" height="30" class="svg-box-dim"></rect>
+            <rect x="202" y="34" width="50" height="30" class="svg-box-dim"></rect>
+            <rect x="258" y="34" width="54" height="30" class="svg-box-ok"></rect>
+            <rect x="318" y="34" width="46" height="30" class="svg-box-dim"></rect>
+            <text x="154" y="53" class="svg-text-muted">Saltar</text>
+            <text x="210" y="53" class="svg-text-muted">Saltar</text>
+            <text x="267" y="53" class="svg-text-dark">Clave</text>
+            <text x="324" y="53" class="svg-text-muted">Saltar</text>
+          `
+        }
+      }
+    };
+
+    const appState = {
+      answers: {},
+      checks: {},
+      diagrams: { l14: `seek`, l15: `seek`, l16: `scan` },
+      printWithAnswers: false
+    };
+
+    function renderQuizLesson(lessonKey, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const questions = QUIZ_DATA[lessonKey];
+      if (!questions) return;
+
+      let html = ``;
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        const chosen = appState.answers[q.id] || null;
+        let optsHtml = ``;
+        for (let j = 0; j < q.options.length; j++) {
+          const opt = q.options[j];
+          let cls = `quiz-opt`;
+          if (chosen) {
+            if (opt.key === q.correct) {
+              cls += ` is-correct`;
+            } else if (opt.key === chosen && chosen !== q.correct) {
+              cls += ` is-wrong`;
+            }
+          }
+          optsHtml += `<button type="button" class="${cls}" onclick="answerQuiz('${lessonKey}', '${q.id}', '${opt.key}')">` +
+            `<span class="quiz-opt-letter">${opt.key})</span>` +
+            `<span>${opt.text}</span>` +
+            `</button>`;
+        }
+
+        let fbClass = `quiz-feedback`;
+        let fbText = `Selecciona una opción`;
+        if (chosen) {
+          if (chosen === q.correct) {
+            fbClass += ` ok`;
+            fbText = `Correcto (${q.correct})`;
+          } else {
+            fbClass += ` err`;
+            fbText = `Incorrecto · Correcta: ${q.correct})`;
+          }
+        }
+
+        html += `<article class="quiz-card">` +
+          `<p class="quiz-q">${q.question}</p>` +
+          `<div class="quiz-opts">${optsHtml}</div>` +
+          `<div class="${fbClass}">${fbText}</div>` +
+          `</article>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function updateScores() {
+      const keys = [`l14`, `l15`, `l16`];
+      let totalCorrect = 0;
+
+      for (let k = 0; k < keys.length; k++) {
+        const lk = keys[k];
+        const questions = QUIZ_DATA[lk];
+        let lessonCorrect = 0;
+        for (let i = 0; i < questions.length; i++) {
+          const q = questions[i];
+          if (appState.answers[q.id] === q.correct) {
+            lessonCorrect++;
+          }
+        }
+        totalCorrect += lessonCorrect;
+        const badge = document.getElementById(`score-${lk}`);
+        if (badge) {
+          badge.textContent = `${lessonCorrect} / 5`;
+        }
+      }
+
+      const globalEl = document.getElementById(`global-score`);
+      if (globalEl) {
+        globalEl.textContent = `${totalCorrect} / 15`;
+      }
+    }
+
+    function answerQuiz(lessonKey, questionId, optionKey) {
+      appState.answers[questionId] = optionKey;
+      const map = { l14: `quiz-grid-14`, l15: `quiz-grid-15`, l16: `quiz-grid-16` };
+      renderQuizLesson(lessonKey, map[lessonKey]);
+      updateScores();
+      persistState();
+    }
+
+    function setDiagramMode(lessonKey, mode) {
+      const cfg = DIAGRAM_CONFIG[lessonKey];
+      if (!cfg || !cfg[mode]) return;
+      appState.diagrams[lessonKey] = mode;
+
+      const svgEl = document.getElementById(`svg-${lessonKey}`);
+      if (svgEl) {
+        svgEl.innerHTML = cfg[mode].svg;
+      }
+      const noteEl = document.getElementById(`note-${lessonKey}`);
+      if (noteEl) {
+        noteEl.innerHTML = cfg[mode].note;
+      }
+
+      const btnScan = document.getElementById(`btn-${lessonKey}-scan`);
+      const btnSeek = document.getElementById(`btn-${lessonKey}-seek`);
+      if (btnScan && btnSeek) {
+        btnScan.classList.toggle(`is-selected`, mode === `scan`);
+        btnSeek.classList.toggle(`is-selected`, mode === `seek`);
+      }
+      persistState();
+    }
+
+    function toggleChecklist(checkId) {
+      const input = document.getElementById(checkId);
+      const wrap = document.getElementById(`wrap-${checkId}`);
+      if (!input) return;
+      appState.checks[checkId] = input.checked;
+      if (wrap) {
+        wrap.classList.toggle(`is-done`, input.checked);
+      }
+      persistState();
+    }
+
+    function applyChecklistState() {
+      const ids = [
+        `chk-14-1`, `chk-14-2`, `chk-14-3`, `chk-14-4`,
+        `chk-15-1`, `chk-15-2`, `chk-15-3`, `chk-15-4`,
+        `chk-16-1`, `chk-16-2`, `chk-16-3`, `chk-16-4`
+      ];
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const checked = Boolean(appState.checks[id]);
+        const input = document.getElementById(id);
+        const wrap = document.getElementById(`wrap-${id}`);
+        if (input) input.checked = checked;
+        if (wrap) wrap.classList.toggle(`is-done`, checked);
+      }
+    }
+
+    function copySqlCode(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || ``;
+      const labelEl = btn.querySelector(`span`);
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.classList.add(`is-copied`);
+          if (labelEl) labelEl.textContent = `Copiado`;
+          setTimeout(function() {
+            btn.classList.remove(`is-copied`);
+            if (labelEl) labelEl.textContent = `Copiar`;
+          }, 1600);
+        }).catch(function() {
+          if (labelEl) labelEl.textContent = `Copia manual`;
+        });
+      } else {
+        if (labelEl) labelEl.textContent = `Seleccionado`;
+      }
+    }
+
+    function togglePrintAnswers(checked) {
+      appState.printWithAnswers = Boolean(checked);
+      document.body.classList.toggle(`print-with-answers`, appState.printWithAnswers);
+      persistState();
+    }
+
+    function exportToPdf() {
+      window.print();
+    }
+
+    function resetAllProgress(btn) {
+      if (!btn) return;
+      const labelEl = btn.querySelector(`span`);
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        if (labelEl) labelEl.textContent = `Confirmar reinicio`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            if (labelEl) labelEl.textContent = `Reiniciar`;
+          }
+        }, 3500);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      if (labelEl) labelEl.textContent = `Reiniciar`;
+
+      appState.answers = {};
+      appState.checks = {};
+      appState.diagrams = { l14: `seek`, l15: `seek`, l16: `scan` };
+      appState.printWithAnswers = false;
+
+      const printToggle = document.getElementById(`toggle-print-answers`);
+      if (printToggle) printToggle.checked = false;
+      document.body.classList.remove(`print-with-answers`);
+
+      renderAll();
+      persistState();
+    }
+
+    function renderAll() {
+      renderQuizLesson(`l14`, `quiz-grid-14`);
+      renderQuizLesson(`l15`, `quiz-grid-15`);
+      renderQuizLesson(`l16`, `quiz-grid-16`);
+      updateScores();
+      applyChecklistState();
+      setDiagramMode(`l14`, appState.diagrams.l14 || `seek`);
+      setDiagramMode(`l15`, appState.diagrams.l15 || `seek`);
+      setDiagramMode(`l16`, appState.diagrams.l16 || `scan`);
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            answers: appState.answers,
+            checks: appState.checks,
+            diagrams: appState.diagrams,
+            printWithAnswers: appState.printWithAnswers
+          });
+        } catch (err) {
+          // Graceful no-op if host rejects state
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.answers && typeof saved.answers === `object`) {
+              appState.answers = saved.answers;
+            }
+            if (saved.checks && typeof saved.checks === `object`) {
+              appState.checks = saved.checks;
+            }
+            if (saved.diagrams && typeof saved.diagrams === `object`) {
+              appState.diagrams = saved.diagrams;
+            }
+            if (typeof saved.printWithAnswers === `boolean`) {
+              appState.printWithAnswers = saved.printWithAnswers;
+              const printToggle = document.getElementById(`toggle-print-answers`);
+              if (printToggle) printToggle.checked = appState.printWithAnswers;
+              document.body.classList.toggle(`print-with-answers`, appState.printWithAnswers);
+            }
+          }
+        } catch (err) {
+          // Proceed with defaults
+        }
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 1</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

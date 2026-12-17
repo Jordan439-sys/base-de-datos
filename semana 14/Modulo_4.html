@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MODULE 4: Index Optimization — SQL Server Interactive Infographic</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Code block surface (subtle corporate slate-gray) */
+      --code-surface: #161616;
+      --code-ink: #f4f4f4;
+      --code-muted: #a8a8a8;
+      --code-accent: #78a9ff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --rule-strong: 1px solid var(--outline);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-thick: 4px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --warning-container: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative tuned for technical infographic) */
+      --display-size: clamp(2rem, 1.35rem + 2.5vw, 3.25rem);
+      --headline-size: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+      --body-size: clamp(0.95rem, 0.92rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Hero Header */
+    .hero-block {
+      border-top: var(--indicator-thick);
+      border-bottom: var(--rule);
+      padding: var(--space-lg) 0 var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .hero-title strong {
+      font-weight: 600;
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+    }
+
+    /* Interactive Overview / Progress Strip */
+    .overview-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: var(--indicator);
+    }
+
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .lesson-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-sm);
+      min-height: 44px;
+      background: var(--background);
+      border: var(--rule);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .lesson-pill:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .lesson-pill-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+      font-size: var(--label-size);
+    }
+    .lesson-pill-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .score-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: var(--indicator-thick);
+    }
+
+    .score-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .score-number {
+      font-family: var(--font-label);
+      font-size: 1.75rem;
+      font-weight: 300;
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Buttons (Carbon sharp corners) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      min-height: 38px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-outline {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-outline:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-outline[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--on-surface-variant);
+      border: var(--rule);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Lesson Cards (.leccion) */
+    .lessons-stack {
+      display: grid;
+      gap: var(--space-2xl);
+    }
+
+    .leccion {
+      background: var(--background);
+      border: var(--rule);
+      border-top: var(--indicator-thick);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    /* 1. Objective Header */
+    .lesson-head {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .lesson-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .lesson-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .lesson-title strong {
+      font-weight: 600;
+    }
+
+    .lesson-objective {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      max-width: 75ch;
+    }
+
+    /* 2-column Grid inside Lesson */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .asymmetric-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    @container (max-width: 680px) {
+      .two-col,
+      .asymmetric-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Info Layers */
+    .info-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .info-box--accent {
+      border-left: var(--indicator-thick);
+    }
+
+    .section-label {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-left: auto;
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+    .bullet-list li::marker {
+      color: var(--primary);
+    }
+
+    code {
+      font-family: var(--font-label);
+      font-size: 0.85em;
+      background: var(--surface-container-high);
+      padding: 0.05rem 0.3rem;
+      color: var(--on-surface);
+    }
+
+    /* 4. SQL Example Block */
+    .sql-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .sql-caption {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .code-wrap {
+      background: var(--code-surface);
+      color: var(--code-ink);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+      position: relative;
+      border-left: var(--indicator-thick);
+    }
+
+    .code-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--on-surface-variant);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-xs);
+    }
+
+    .code-lang {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--code-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .copy-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: transparent;
+      color: var(--code-ink);
+      border: 1px solid var(--code-muted);
+      padding: 0.15rem 0.5rem;
+      cursor: pointer;
+      min-height: 28px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .copy-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      white-space: pre;
+      color: var(--code-ink);
+    }
+
+    /* Interactive Mini-Visuals inside Lessons */
+    .lab-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: var(--rule);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .lab-readout {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.85rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded-full);
+      width: fit-content;
+    }
+    .status-good {
+      background: var(--tertiary-container);
+      color: var(--positive);
+    }
+    .status-warn {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+    .status-bad {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Slider inputs for Lesson 4.6 */
+    .slider-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+    .slider-val {
+      font-family: var(--font-label);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    /* 5. Exercise Box */
+    .exercise-box {
+      background: var(--surface-container);
+      border-left: 4px solid var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .exercise-text {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* 6. Compact 5-Question Quiz */
+    .quiz-box {
+      border-top: var(--rule-strong);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .q-card {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .q-text {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+
+    .q-options {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .q-opt {
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      line-height: 1.3;
+      padding: 0.35rem 0.5rem;
+      min-height: 34px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--rule);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .q-opt:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .q-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .q-opt.is-correct {
+      background: var(--tertiary-container);
+      border-color: var(--positive);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+    .q-opt.is-correct .q-opt-letter {
+      color: var(--positive);
+    }
+    .q-opt.is-wrong {
+      background: var(--error-container);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+    .q-opt.is-wrong .q-opt-letter {
+      color: var(--error);
+    }
+
+    .answer-key-strip {
+      background: var(--surface-container-high);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .answer-key-strip.is-hidden-mode .answer-key-values {
+      filter: blur(5px);
+      user-select: none;
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .overview-strip {
+        grid-template-columns: 1fr;
+      }
+      .nav-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .leccion {
+        padding: var(--space-md);
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Rules (Required exact rule + compact single-page-per-lesson fit) */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.45in;
+      }
+      body {
+        background: var(--background);
+        font-size: 9pt;
+        line-height: 1.32;
+      }
+      .page-grid {
+        max-width: 100%;
+        padding: 0;
+        gap: 0.4rem;
+      }
+      .no-print,
+      .overview-strip,
+      .copy-btn,
+      .tab-row,
+      .slider-group {
+        display: none !important;
+      }
+      .hero-block {
+        padding: 0.25rem 0 0.4rem;
+        margin-bottom: 0.4rem;
+        border-top-width: 3px;
+      }
+      .hero-title {
+        font-size: 18pt;
+      }
+      .hero-subtitle {
+        font-size: 9pt;
+      }
+      .lessons-stack {
+        display: block;
+      }
+      .leccion {
+        page-break-after: always;
+        break-after: page;
+        padding: 0.5rem;
+        gap: 0.4rem;
+        margin-bottom: 0;
+        border: var(--rule);
+        border-top: 3px solid var(--primary);
+      }
+      .lesson-head {
+        padding-bottom: 0.3rem;
+      }
+      .lesson-title {
+        font-size: 13pt;
+      }
+      .lesson-objective {
+        font-size: 8.5pt;
+      }
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+      }
+      .asymmetric-col {
+        grid-template-columns: 1.35fr 1fr;
+        gap: 0.4rem;
+      }
+      .info-box, .sql-panel, .lab-panel, .exercise-box {
+        padding: 0.4rem;
+        gap: 0.25rem;
+      }
+      .bullet-list {
+        font-size: 8pt;
+        gap: 0.15rem;
+      }
+      .code-wrap {
+        padding: 0.35rem 0.5rem;
+      }
+      pre {
+        font-size: 7pt;
+        line-height: 1.25;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .quiz-box {
+        padding-top: 0.35rem;
+        gap: 0.25rem;
+      }
+      .quiz-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.25rem;
+      }
+      .q-card {
+        padding: 0.3rem 0.4rem;
+        gap: 0.15rem;
+      }
+      .q-text {
+        font-size: 7.5pt;
+      }
+      .q-opt {
+        font-size: 7.2pt;
+        padding: 0.12rem 0.3rem;
+        min-height: 0;
+      }
+      .answer-key-strip {
+        padding: 0.25rem 0.4rem;
+        font-size: 7.5pt;
+      }
+      .answer-key-strip.is-hidden-mode .answer-key-values {
+        filter: none !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Main Module Title -->
+    <header class="hero-block">
+      <p class="eyebrow">SQL Server Query Performance · Practice DB: GradosTitulos</p>
+      <h1 class="hero-title"><strong>MODULE 4:</strong> Index Optimization</h1>
+      <p class="hero-subtitle">Interactive study infographic covering Lessons 4.1–4.6: index discovery, nonclustered and composite design, covering <code>INCLUDE</code> columns, duplicate cleanup, and maintenance.</p>
+    </header>
+
+    <!-- Interactive Navigation & Mastery Bar (Hidden on Print) -->
+    <section class="overview-strip no-print" aria-label="Module Navigation and Quiz Tracker">
+      <nav class="nav-grid" aria-label="Jump to lesson">
+        <a class="lesson-pill" href="#lesson-4-1">
+          <span><span class="lesson-pill-num">4.1</span> Identify Indexes</span>
+          <span class="lesson-pill-status" id="pill-status-1">0/5</span>
+        </a>
+        <a class="lesson-pill" href="#lesson-4-2">
+          <span><span class="lesson-pill-num">4.2</span> Nonclustered</span>
+          <span class="lesson-pill-status" id="pill-status-2">0/5</span>
+        </a>
+        <a class="lesson-pill" href="#lesson-4-3">
+          <span><span class="lesson-pill-num">4.3</span> Composite Keys</span>
+          <span class="lesson-pill-status" id="pill-status-3">0/5</span>
+        </a>
+        <a class="lesson-pill" href="#lesson-4-4">
+          <span><span class="lesson-pill-num">4.4</span> INCLUDE Columns</span>
+          <span class="lesson-pill-status" id="pill-status-4">0/5</span>
+        </a>
+        <a class="lesson-pill" href="#lesson-4-5">
+          <span><span class="lesson-pill-num">4.5</span> Duplicates</span>
+          <span class="lesson-pill-status" id="pill-status-5">0/5</span>
+        </a>
+        <a class="lesson-pill" href="#lesson-4-6">
+          <span><span class="lesson-pill-num">4.6</span> Maintenance</span>
+          <span class="lesson-pill-status" id="pill-status-6">0/5</span>
+        </a>
+      </nav>
+
+      <div class="score-panel">
+        <div class="score-row">
+          <div>
+            <span class="eyebrow">Quiz Mastery</span>
+            <div class="score-number"><span id="total-correct">0</span> / 30 <span style="font-size:0.9rem;color:var(--on-surface-variant);">correct</span></div>
+          </div>
+          <span class="lesson-tag" id="total-answered-tag">0 of 30 answered</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="mastery-bar"></div>
+        </div>
+        <div class="controls-row">
+          <button type="button" class="btn btn-outline" id="toggle-keys-btn" aria-pressed="false" onclick="toggleAnswerKeys(this)">Self-Test Mode: Hide Keys</button>
+          <button type="button" class="btn btn-ghost" onclick="resetAllQuizzes(this)">Reset Quiz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lessons Container -->
+    <div class="lessons-stack">
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.1 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-1">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.1 · Discovery</span>
+            <span class="eyebrow">Target Tables: Tramita.Tramite · Tramita.Pago</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.1</strong> Identifying Existing Indexes on a Table</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Identify and inspect existing SQL Server indexes using catalog views and SSMS, interpreting their types, key columns, and properties.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Core Mechanics</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Book index analogy:</strong> locates rows via a reference structure without scanning every table page.</li>
+              <li><strong>Clustered vs. Nonclustered:</strong> at most <strong>1 Clustered</strong> index physically orders table rows (otherwise it is a <strong>Heap</strong>); <strong>multiple Nonclustered</strong> indexes hold separate sorted keys + row locators.</li>
+              <li><strong>Key metadata to inspect:</strong> index name, type, key order (<code>key_ordinal</code>), leaf <code>INCLUDE</code> columns (<code>is_included_column = 1</code>), <code>UNIQUE</code> constraints, and filter/disabled state.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Why Check First</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Prevents redundant indexes:</strong> stops teams from adding duplicates that waste storage and add write overhead to <code>INSERT</code>, <code>UPDATE</code>, and <code>DELETE</code>.</li>
+              <li><strong>Guides tuning decisions:</strong> surfaces disabled/filtered indexes and opportunities to support filters, joins, and sorts.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Read-Only Catalog</span></h3>
+            <p class="sql-caption">Queries <code>sys.indexes</code> and <code>sys.index_columns</code> (<code>index_id &gt; 0</code> excludes Heap entry <code>0</code>) to list keys and <code>INCLUDE</code> columns.</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-1', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-1">USE GradosTitulos;
+GO
+SELECT s.name AS Esquema, t.name AS Tabla, i.name AS NombreIndice,
+       i.type_desc AS TipoIndice, i.is_unique AS EsUnico,
+       ic.key_ordinal AS OrdenClave, c.name AS Columna,
+       ic.is_included_column AS EsColumnaIncluida
+FROM sys.tables AS t
+JOIN sys.schemas AS s ON t.schema_id = s.schema_id
+JOIN sys.indexes AS i ON t.object_id = i.object_id
+JOIN sys.index_columns AS ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+JOIN sys.columns AS c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+WHERE t.name IN ('Tramite', 'Pago') AND i.index_id &gt; 0
+ORDER BY s.name, t.name, i.name, ic.is_included_column, ic.key_ordinal;</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Interactive Index Structure Inspector">
+            <h3 class="section-label">Structure Explorer <span class="section-kicker">Interactive</span></h3>
+            <div class="tab-row">
+              <button type="button" class="tab-btn is-active" onclick="setStructView('clustered', this)">Clustered</button>
+              <button type="button" class="tab-btn" onclick="setStructView('nonclustered', this)">Nonclustered</button>
+              <button type="button" class="tab-btn" onclick="setStructView('heap', this)">Heap</button>
+            </div>
+            <div class="lab-readout" id="struct-readout">
+              <span class="status-badge status-good">Limit: 1 per table (type = 1)</span>
+              <strong>Physical Table Order</strong>
+              <span>Leaf level IS the actual data pages, sorted by the clustered key. Fast range scans on the primary key.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Connect to <code>GradosTitulos</code> in SSMS, expand <code>Tramita.Tramite</code> and <code>Tramita.Pago</code> → <em>Indexes</em> in Object Explorer, run the catalog queries (inventory, key/<code>INCLUDE</code> columns, and Clustered vs. Heap check), and build an index inventory table without modifying any indexes.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.1 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-1">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-1"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. a · 2. a · 3. b · 4. c · 5. a</span>
+          </div>
+        </section>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.2 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-2">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.2 · Nonclustered</span>
+            <span class="eyebrow">Target Table: Tramita.Pago (IdTramite)</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.2</strong> Creating Nonclustered Indexes</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Create and verify Nonclustered indexes in SQL Server to accelerate filtering, grouping, and lookups while evaluating maintenance cost.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Core Mechanics</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Separate search structure:</strong> stores sorted key columns plus a row pointer while preserving the table's underlying data organization.</li>
+              <li><strong>Key vs. <code>INCLUDE</code>:</strong> key columns serve equality searches, sorting, and ranges; <code>INCLUDE</code> stores extra leaf values outside the key sort order.</li>
+              <li><strong>Optimizer choice:</strong> SQL Server only uses the index if row count, selectivity, statistics, and estimated cost beat a table scan.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Cost vs. Gain</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Fewer logical reads &amp; CPU:</strong> avoids full table scans on frequent filters, speeding up payment and procedure queries.</li>
+              <li><strong>Write maintenance penalty:</strong> every index takes disk space and updates on <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>—always measure before and after.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Measure → Create → Compare</span></h3>
+            <p class="sql-caption">Verify <code>IdTramite</code> in <code>sys.columns</code>, baseline with <code>STATISTICS IO/TIME</code>, create <code>IX_Pago_IdTramite</code>, then re-run with <code>Ctrl+M</code>.</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-2', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-2">USE GradosTitulos;
+GO
+SET STATISTICS IO ON; SET STATISTICS TIME ON;
+SELECT IdTramite, COUNT(*) AS CantidadPagos
+FROM Tramita.Pago WHERE IdTramite = @IdTramite GROUP BY IdTramite;
+GO
+CREATE NONCLUSTERED INDEX IX_Pago_IdTramite
+ON Tramita.Pago (IdTramite);
+GO
+-- Re-run SELECT with Actual Execution Plan (Ctrl+M) to verify Index Seek</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Before vs After Measurement Checklist">
+            <h3 class="section-label">Validation Metrics <span class="section-kicker">Interactive</span></h3>
+            <div class="tab-row">
+              <button type="button" class="tab-btn is-active" onclick="setMeasureView('before', this)">Before Index</button>
+              <button type="button" class="tab-btn" onclick="setMeasureView('after', this)">After Index</button>
+            </div>
+            <div class="lab-readout" id="measure-readout">
+              <span class="status-badge status-warn">Baseline Measurement</span>
+              <strong>Table / Clustered Index Scan</strong>
+              <span>Record <em>logical reads</em> from <code>STATISTICS IO</code> and <em>CPU / elapsed ms</em> from <code>STATISTICS TIME</code> in SSMS Messages tab.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Inspect columns of <code>Tramita.Tramite</code> and <code>Tramita.Pago</code> in <code>GradosTitulos</code>, benchmark a frequent filter query with <code>STATISTICS IO/TIME</code>, create <code>IX_Tramite_&lt;Column&gt;</code>, re-run with <code>Ctrl+M</code>, and confirm whether logical reads dropped and the optimizer used the index.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.2 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-2">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-2"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. b · 2. a · 3. b · 4. a · 5. b</span>
+          </div>
+        </section>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.3 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-3">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.3 · Composite Indexes</span>
+            <span class="eyebrow">Target Table: Tramita.Tramite (Estado, Fecha)</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.3</strong> Designing Composite (Multi-Column) Indexes</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Design and create composite indexes with optimal column ordering to accelerate queries combining equality filters, ranges, and sorting.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Key Sequence</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Single ordered catalog:</strong> combines 2+ keys (e.g., sorted first by <code>Estado</code>, then by <code>Fecha</code> within each status).</li>
+              <li><strong>Order defines utility:</strong> <code>(Estado, Fecha)</code> is not equal to <code>(Fecha, Estado)</code>; put the equality predicate (<code>=</code>) as the <strong>leading key</strong>, then range/sort keys.</li>
+              <li><strong>Leading-key rule:</strong> supports <code>(Estado, Fecha)</code> and <code>(Estado)</code> queries, but rarely helps queries filtering only on <code>Fecha</code>.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Report Speed</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Fewer pages read:</strong> aligns multi-criteria reports (e.g., pending procedures in a date window) in one index structure, cutting disk and CPU cost.</li>
+              <li><strong>Misordered keys backfire:</strong> poorly ordered keys may be ignored by SQL Server while still penalizing writes.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Equality + Range</span></h3>
+            <p class="sql-caption">Leading key <code>Estado</code> narrows the equality filter first; second key <code>Fecha</code> satisfies the range and <code>ORDER BY</code>.</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-3', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-3">USE GradosTitulos;
+GO
+CREATE NONCLUSTERED INDEX IX_Tramite_Estado_Fecha
+ON Tramita.Tramite (Estado, Fecha);
+GO
+SELECT Estado, Fecha, COUNT(*) AS CantidadTramites
+FROM Tramita.Tramite
+WHERE Estado = 'PENDIENTE'
+  AND Fecha &gt;= '2026-01-01' AND Fecha &lt; '2027-01-01'
+GROUP BY Estado, Fecha ORDER BY Fecha;</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Composite Key Order Simulator">
+            <h3 class="section-label">Key Order Simulator: (Estado, Fecha) <span class="section-kicker">Interactive</span></h3>
+            <div class="tab-row">
+              <button type="button" class="tab-btn is-active" onclick="setCompView('both', this)">Estado + Fecha</button>
+              <button type="button" class="tab-btn" onclick="setCompView('lead', this)">Estado only</button>
+              <button type="button" class="tab-btn" onclick="setCompView('second', this)">Fecha only</button>
+            </div>
+            <div class="lab-readout" id="comp-readout">
+              <span class="status-badge status-good">Optimal Index Seek</span>
+              <code>WHERE Estado = 'PENDIENTE' AND Fecha &gt;= '2026-01-01'</code>
+              <span>Both keys align left-to-right: equality on leading key <code>Estado</code>, then contiguous range scan on <code>Fecha</code>.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Inspect <code>Tramita.Tramite</code> in <code>GradosTitulos</code>, benchmark a status + date-range query, create composite index <code>(StatusCol, DateCol)</code>, verify <code>Index Seek</code> vs. <code>Index Scan</code> via <code>Ctrl+M</code>, then test a date-only query to explain leading-key behavior.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.3 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-3">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-3"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. a · 2. b · 3. a · 4. b · 5. a</span>
+          </div>
+        </section>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.4 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-4">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.4 · Covering Indexes</span>
+            <span class="eyebrow">Target Table: Tramita.Pago (IdTramite, FechaPago, Importe)</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.4</strong> Included Columns (<code>INCLUDE</code>) &amp; Covering Indexes</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Use <code>INCLUDE</code> columns at the index leaf level to cover frequent queries and eliminate extra table lookups.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Leaf Storage</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Key vs. <code>INCLUDE</code>:</strong> keys control sort order and search predicates; <code>INCLUDE</code> columns are stored only in leaf pages to return output values.</li>
+              <li><strong>Book index analogy:</strong> surname is the sorted lookup key; phone &amp; address sit next to it so you never open a second file.</li>
+              <li><strong>Covering index:</strong> includes every column in <code>SELECT</code>, <code>WHERE</code>, and <code>ORDER BY</code>, avoiding <code>Key Lookup</code> / <code>RID Lookup</code>.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Zero Lookups</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Eliminates extra row hops:</strong> resolves reports straight from the index, reducing logical reads without widening the B-tree search key.</li>
+              <li><strong>Avoid over-including:</strong> copying unnecessary columns bloats index size, memory consumption, and write maintenance cost.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Covering Pattern</span></h3>
+            <p class="sql-caption">Keys <code>(IdTramite, FechaPago DESC)</code> handle filter and sort; <code>INCLUDE (Importe)</code> covers the remaining <code>SELECT</code> column.</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-4', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-4">USE GradosTitulos;
+GO
+CREATE NONCLUSTERED INDEX IX_Pago_IdTramite_FechaPago
+ON Tramita.Pago (IdTramite, FechaPago DESC)
+INCLUDE (Importe);
+GO
+SET STATISTICS IO ON; SET STATISTICS TIME ON;
+SELECT IdTramite, FechaPago, Importe
+FROM Tramita.Pago WHERE IdTramite = 1001 ORDER BY FechaPago DESC;</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Covering Index Lookup Simulator">
+            <h3 class="section-label">Lookup Elimination <span class="section-kicker">Interactive</span></h3>
+            <div class="tab-row">
+              <button type="button" class="tab-btn is-active" onclick="setIncludeView('covered', this)">With INCLUDE (Importe)</button>
+              <button type="button" class="tab-btn" onclick="setIncludeView('uncovered', this)">Without INCLUDE</button>
+            </div>
+            <div class="lab-readout" id="include-readout">
+              <span class="status-badge status-good">Covering Index Seek · 0 Lookups</span>
+              <strong>Served 100% from Leaf Pages</strong>
+              <span><code>IdTramite</code> &amp; <code>FechaPago</code> locate and sort rows; <code>Importe</code> is read directly from the leaf without touching the base table.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Verify <code>Tramita.Pago</code> columns in <code>GradosTitulos</code>, baseline a query filtering by <code>IdTramite</code>, create the index with <code>INCLUDE (Importe)</code>, confirm in <code>Ctrl+M</code> that <code>Key Lookup</code>/<code>RID Lookup</code> disappears, then add one unincluded column to <code>SELECT</code> and observe the lookup return.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.4 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-4">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-4"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. a · 2. b · 3. a · 4. a · 5. b</span>
+          </div>
+        </section>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.5 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-5">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.5 · Auditing &amp; Cleanup</span>
+            <span class="eyebrow">DMV: sys.dm_db_index_usage_stats</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.5</strong> Identifying Duplicate &amp; Unnecessary Indexes</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Detect duplicate, redundant, and low-usage indexes via catalog views and usage DMVs to plan safe cleanup without breaking workloads.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Audit Signals</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Duplicate vs. redundant:</strong> duplicates share identical key columns/order and properties; redundant indexes sit inside wider indexes (still check <code>INCLUDE</code>, <code>UNIQUE</code>, and filters).</li>
+              <li><strong>Usage counters:</strong> <code>sys.dm_db_index_usage_stats</code> logs <code>seeks</code>, <code>scans</code>, <code>lookups</code>, and <code>updates</code> only since the last service or stats reset.</li>
+              <li><strong>Zero reads ≠ useless:</strong> zero counts may miss monthly, annual, or contingency reports outside the observation window.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Safe Cleanup</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Lower write &amp; storage cost:</strong> removing verified redundant indexes speeds up <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> and shrinks rebuild windows.</li>
+              <li><strong>Analyze before dropping:</strong> blind deletion can break <code>UNIQUE</code> constraints or degrade critical periodic queries.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Read-Only Usage Audit</span></h3>
+            <p class="sql-caption">Ranks indexes on <code>Tramita.Tramite</code> and <code>Tramita.Pago</code> by total reads vs. updates (pair with <code>STRING_AGG</code> key signatures and <code>sp_helpindex</code>).</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-5', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-5">USE GradosTitulos;
+GO
+SELECT OBJECT_SCHEMA_NAME(i.object_id) AS Esquema,
+       OBJECT_NAME(i.object_id) AS Tabla, i.name AS Indice,
+       COALESCE(us.user_seeks, 0) AS Seeks, COALESCE(us.user_scans, 0) AS Scans,
+       COALESCE(us.user_lookups, 0) AS Lookups, COALESCE(us.user_updates, 0) AS Updates
+FROM sys.indexes AS i
+LEFT JOIN sys.dm_db_index_usage_stats AS us
+  ON us.database_id = DB_ID() AND us.object_id = i.object_id AND us.index_id = i.index_id
+WHERE i.object_id IN (OBJECT_ID(N'Tramita.Tramite'), OBJECT_ID(N'Tramita.Pago'))
+  AND i.index_id &gt; 0
+ORDER BY (COALESCE(us.user_seeks,0) + COALESCE(us.user_scans,0) + COALESCE(us.user_lookups,0));</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Audit Decision Matrix">
+            <h3 class="section-label">Audit Signal Guide <span class="section-kicker">Interactive</span></h3>
+            <div class="tab-row">
+              <button type="button" class="tab-btn is-active" onclick="setAuditView('dup', this)">Exact Key Match</button>
+              <button type="button" class="tab-btn" onclick="setAuditView('heavy', this)">High Updates / Low Reads</button>
+              <button type="button" class="tab-btn" onclick="setAuditView('zero', this)">Zero Reads</button>
+            </div>
+            <div class="lab-readout" id="audit-readout">
+              <span class="status-badge status-warn">Preliminary Candidate</span>
+              <strong>Compare Full Definitions</strong>
+              <span>Verify <code>INCLUDE</code> columns, <code>is_unique</code>, <code>filter_definition</code>, and rollback plan before considering <code>DROP INDEX</code>.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Run the index list, usage stats, and key-signature duplicate-detector queries on <code>Tramita.Tramite</code> and <code>Tramita.Pago</code> in <code>GradosTitulos</code>; document an audit table (definition, reads, updates, recommendation) and do <strong>not</strong> drop indexes without authorization.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.5 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-5">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-5"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. a · 2. b · 3. b · 4. a · 5. b</span>
+          </div>
+        </section>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- LESSON 4.6 -->
+      <!-- ========================================================= -->
+      <article class="leccion" id="lesson-4-6">
+        <div class="lesson-head">
+          <div class="lesson-meta-row">
+            <span class="lesson-tag">🎯 Lesson 4.6 · Maintenance</span>
+            <span class="eyebrow">DMV: sys.dm_db_index_physical_stats</span>
+          </div>
+          <h2 class="lesson-title"><strong>4.6</strong> Evaluating &amp; Maintaining Indexes</h2>
+          <p class="lesson-objective"><strong>🎯 Objective:</strong> Evaluate fragmentation, page count, usage, and statistics to execute controlled index maintenance that preserves query performance.</p>
+        </div>
+
+        <div class="two-col">
+          <section class="info-box">
+            <h3 class="section-label">💡 Simple Concept <span class="section-kicker">Three Pillars</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Three review areas:</strong> <strong>Fragmentation</strong> (disordered leaf pages), <strong>Usage</strong> (reads vs. updates), and <strong>Statistics</strong> (data distribution for plan estimates).</li>
+              <li><strong>Maintenance commands:</strong> <code>REORGANIZE</code> (gradual leaf defrag, no stats update); <code>REBUILD</code> (recreates index &amp; updates index stats, heavier load/log); <code>UPDATE STATISTICS</code>.</li>
+              <li><strong>No single magic number:</strong> 5%–30% (<code>REORGANIZE</code>) and &gt;30% (<code>REBUILD</code>) are starting guidelines only—always check <code>page_count</code> first.</li>
+            </ul>
+          </section>
+
+          <section class="info-box info-box--accent">
+            <h3 class="section-label">⚠️ Performance Importance <span class="section-kicker">Controlled Windows</span></h3>
+            <ul class="bullet-list">
+              <li><strong>Stable execution plans:</strong> current statistics and healthy indexes keep reports fast while scheduled maintenance windows avoid peak-hour blocking.</li>
+              <li><strong>Evidence-driven action:</strong> skip small indexes where fragmentation has negligible impact, and never drop zero-read PK/UNIQUE indexes.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="asymmetric-col">
+          <section class="sql-panel">
+            <h3 class="section-label">💻 Example (GradosTitulos) <span class="section-kicker">Diagnose → Maintain</span></h3>
+            <p class="sql-caption">Check <code>avg_fragmentation_in_percent</code> and <code>page_count</code> first; run only one justified operation inside an authorized window.</p>
+            <div class="code-wrap">
+              <div class="code-toolbar">
+                <span class="code-lang">T-SQL · SSMS</span>
+                <button type="button" class="copy-btn" onclick="copySql('sql-4-6', this)">Copy SQL</button>
+              </div>
+              <pre id="sql-4-6">USE GradosTitulos;
+GO
+SELECT OBJECT_NAME(ips.object_id) AS Tabla, i.name AS Indice,
+       ips.avg_fragmentation_in_percent AS FragmentacionPct,
+       ips.page_count AS CantidadPaginas
+FROM sys.dm_db_index_physical_stats(DB_ID(), OBJECT_ID(N'Tramita.Tramite'), NULL, NULL, 'LIMITED') AS ips
+JOIN sys.indexes AS i ON ips.object_id = i.object_id AND ips.index_id = i.index_id
+WHERE i.index_id &gt; 0;
+-- Choose ONE: ALTER INDEX [RealName] ON Tramita.Tramite REORGANIZE; -- or REBUILD
+-- UPDATE STATISTICS Tramita.Tramite;</pre>
+            </div>
+          </section>
+
+          <aside class="lab-panel" aria-label="Maintenance Decision Evaluator">
+            <h3 class="section-label">Maintenance Threshold Guide <span class="section-kicker">Interactive</span></h3>
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="frag-slider">Fragmentation %</label>
+                <span class="slider-val" id="frag-val">22%</span>
+              </div>
+              <input type="range" id="frag-slider" min="0" max="75" value="22" oninput="updateMaintLab()">
+              <div class="slider-label-row">
+                <label for="pages-slider">Page Count (page_count)</label>
+                <span class="slider-val" id="pages-val">1,200 pages</span>
+              </div>
+              <input type="range" id="pages-slider" min="10" max="5000" step="10" value="1200" oninput="updateMaintLab()">
+            </div>
+            <div class="lab-readout" id="maint-readout">
+              <span class="status-badge status-warn">Evaluate: REORGANIZE</span>
+              <strong>5%–30% Fragmentation · Substantial Size</strong>
+              <span>Gradual leaf defragmentation; pair with <code>UPDATE STATISTICS</code> if query plans need fresher distributions.</span>
+            </div>
+          </aside>
+        </div>
+
+        <section class="exercise-box">
+          <h3 class="section-label">📝 Exercise (SSMS)</h3>
+          <p class="exercise-text">Run the physical fragmentation and usage queries on <code>Tramita.Tramite</code> and <code>Tramita.Pago</code> in <code>GradosTitulos</code>; pick an index with meaningful <code>page_count</code>, justify Keep / <code>REORGANIZE</code> / <code>REBUILD</code>, execute one authorized maintenance step (if permitted), and compare before/after fragmentation and duration.</p>
+        </section>
+
+        <section class="quiz-box" aria-label="Lesson 4.6 Quiz">
+          <h3 class="section-label">🧠 Quiz (5 Questions) <span class="section-kicker" id="score-4-6">0/5</span></h3>
+          <div class="quiz-grid" id="quiz-4-6"></div>
+          <div class="answer-key-strip" data-answer-strip>
+            <span>Correct Answers:</span>
+            <span class="answer-key-values">1. b · 2. a · 3. b · 4. a · 5. b</span>
+          </div>
+        </section>
+      </article>
+
+    </div>
+
+    <footer class="source-footer">
+      <span>Source: Module 4 Index Optimization &amp; Administration Manuals (Lessons 4.1–4.6 · GradosTitulos SQL Server Lab).</span>
+      <span>Print / Save as PDF: each lesson automatically begins on its own page.</span>
+    </footer>
+  </main>
+
+  <script>
+    // Quiz dataset grounded in Lessons 4.1-4.6
+    const QUIZZES = {
+      '4-1': [
+        { q: `1. Which catalog view provides general info on table indexes?`, opts: [`sys.indexes`, `sys.databases`, `sys.server_principals`], ans: 0 },
+        { q: `2. How many clustered indexes can one table have?`, opts: [`Zero or one`, `Always two`, `Unlimited`], ans: 0 },
+        { q: `3. What characterizes a nonclustered index?`, opts: [`Physically orders the whole table`, `Separate structure with keys & row locators`, `Cannot include extra columns`], ans: 1 },
+        { q: `4. In sys.index_columns, what does is_included_column = 1 mean?`, opts: [`Column is a primary key`, `Column is disabled`, `Stored as an INCLUDE column`], ans: 2 },
+        { q: `5. Why avoid creating indexes without analyzing queries?`, opts: [`Uses space and adds write maintenance cost`, `Only 1 index allowed per database`, `Blocks SELECT queries`], ans: 0 }
+      ],
+      '4-2': [
+        { q: `1. What is the primary role of a Nonclustered index?`, opts: [`Physically reorganize the whole table`, `Speed up row lookup via a search structure`, `Delete duplicate rows`], ans: 1 },
+        { q: `2. Which statement creates a Nonclustered index?`, opts: [`CREATE NONCLUSTERED INDEX`, `ALTER DATABASE INDEX`, `INSERT NONCLUSTERED INDEX`], ans: 0 },
+        { q: `3. What is the INCLUDE clause used for?`, opts: [`Convert to a clustered index`, `Add leaf columns to cover query data`, `Auto-filter table rows`], ans: 1 },
+        { q: `4. What can having too many indexes cause?`, opts: [`Higher INSERT/UPDATE/DELETE cost & space`, `No need for backups`, `Guaranteed speedup on all queries`], ans: 0 },
+        { q: `5. How do you verify if an index improved a query?`, opts: [`Check only the index name`, `Compare reads, times & plans before/after`, `Restart SQL Server`], ans: 1 }
+      ],
+      '4-3': [
+        { q: `1. What characterizes a composite index?`, opts: [`Two or more key columns`, `Only for tables without a PK`, `Full copy of the database`], ans: 0 },
+        { q: `2. What primarily determines composite column order?`, opts: [`Alphabetical column names`, `Predicates, ranges & query patterns`, `Table creation order`], ans: 1 },
+        { q: `3. For index (Estado, Fecha), which query aligns best?`, opts: [`Filter by Estado and a Fecha range`, `Filter solely on an unindexed column`, `No conditions or sorting`], ans: 0 },
+        { q: `4. If a query filters only on the 2nd key column?`, opts: [`Always gets a perfect Index Seek`, `Less useful since it isn't the leading key`, `SQL Server drops the 1st key`], ans: 1 },
+        { q: `5. How do you verify a composite index helped?`, opts: [`Compare reads, times & plans before/after`, `Check only CREATE INDEX succeeded`, `Check database file size only`], ans: 0 }
+      ],
+      '4-4': [
+        { q: `1. Why use INCLUDE in a Nonclustered index?`, opts: [`Add leaf columns without making them sort keys`, `Auto-create a primary key`, `Remove columns from the table`], ans: 0 },
+        { q: `2. Key column vs. INCLUDE column difference?`, opts: [`Both define sort order identically`, `Key sets sort order; INCLUDE stores leaf data`, `Included columns are always unique`], ans: 1 },
+        { q: `3. What is a covering index?`, opts: [`Contains all columns needed by a query`, `Covers the entire database physically`, `Blocks UPDATE statements`], ans: 0 },
+        { q: `4. What problem does a covering index avoid?`, opts: [`Key Lookup to fetch missing columns`, `Logging into SQL Server`, `Defining a primary key`], ans: 0 },
+        { q: `5. Effect of including too many columns?`, opts: [`Eliminates all maintenance cost`, `Increases index size & write overhead`, `Forces every query to use it`], ans: 1 }
+      ],
+      '4-5': [
+        { q: `1. What characterizes a duplicate index?`, opts: [`Essentially same definition on same table`, `Any multi-column index`, `Always disabled`], ans: 0 },
+        { q: `2. Which DMV shows seeks, scans, lookups & updates?`, opts: [`sys.tables`, `sys.dm_db_index_usage_stats`, `sys.database_files`], ans: 1 },
+        { q: `3. High updates with few seeks means?`, opts: [`Drop immediately`, `Maintenance cost warrants utility review`, `Corrupted data`], ans: 1 },
+        { q: `4. Why not auto-drop an index with 0 reads?`, opts: [`Counters reset or miss infrequent jobs`, `All indexes are mandatory`, `SQL Server blocks dropping it`], ans: 0 },
+        { q: `5. What to check before dropping a candidate index?`, opts: [`Drop and watch for errors`, `Definition, dependencies, workload & rollback`, `Restart server to clear stats`], ans: 1 }
+      ],
+      '4-6': [
+        { q: `1. Main purpose of evaluating & maintaining indexes?`, opts: [`Drop unqueried tables`, `Keep useful indexes & sustain performance`, `Block user inserts`], ans: 1 },
+        { q: `2. Defragments leaf pages without full rebuild?`, opts: [`ALTER INDEX ... REORGANIZE`, `DROP INDEX`, `DELETE FROM`], ans: 0 },
+        { q: `3. Which best describes index REBUILD?`, opts: [`Deletes table data`, `Recreates index & can use heavy resources`, `Only renames the index`], ans: 1 },
+        { q: `4. Why not auto-drop a 0-seek index?`, opts: [`Resets, constraints, or rare jobs`, `Every index is mandatory`, `SQL Server forbids drops`], ans: 0 },
+        { q: `5. What metric pairs with fragmentation %?`, opts: [`Database icon color`, `Page count (page_count) & usage pattern`, `Table creator's username`], ans: 1 }
+      ]
+    };
+
+    const LETTERS = ['a', 'b', 'c'];
+    const userAnswers = {}; // key: "4-1-0" -> chosenIdx
+
+    function renderAllQuizzes() {
+      Object.keys(QUIZZES).forEach(function (lessonId) {
+        const container = document.getElementById(`quiz-${lessonId}`);
+        if (!container) return;
+        container.innerHTML = '';
+
+        QUIZZES[lessonId].forEach(function (item, qIdx) {
+          const card = document.createElement('div');
+          card.className = 'q-card';
+
+          const qP = document.createElement('p');
+          qP.className = 'q-text';
+          qP.textContent = item.q;
+          card.appendChild(qP);
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'q-options';
+
+          item.opts.forEach(function (optText, oIdx) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'q-opt';
+            btn.id = `opt-${lessonId}-${qIdx}-${oIdx}`;
+            btn.setAttribute('aria-pressed', 'false');
+            btn.onclick = function () { selectOption(lessonId, qIdx, oIdx); };
+
+            const ltr = document.createElement('span');
+            ltr.className = 'q-opt-letter';
+            ltr.textContent = `${LETTERS[oIdx]})`;
+
+            const txt = document.createElement('span');
+            txt.textContent = optText;
+
+            btn.appendChild(ltr);
+            btn.appendChild(txt);
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function selectOption(lessonId, qIdx, oIdx) {
+      const key = `${lessonId}-${qIdx}`;
+      userAnswers[key] = oIdx;
+
+      const item = QUIZZES[lessonId][qIdx];
+      item.opts.forEach(function (_text, idx) {
+        const btn = document.getElementById(`opt-${lessonId}-${qIdx}-${idx}`);
+        if (!btn) return;
+        btn.classList.remove('is-correct', 'is-wrong');
+        btn.setAttribute('aria-pressed', idx === oIdx ? 'true' : 'false');
+        if (idx === oIdx) {
+          btn.classList.add(idx === item.ans ? 'is-correct' : 'is-wrong');
+        }
+      });
+
+      updateScores();
+    }
+
+    function updateScores() {
+      let totalCorrect = 0;
+      let totalAnswered = 0;
+
+      Object.keys(QUIZZES).forEach(function (lessonId, index) {
+        let lessonCorrect = 0;
+        let lessonAnswered = 0;
+        QUIZZES[lessonId].forEach(function (item, qIdx) {
+          const chosen = userAnswers[`${lessonId}-${qIdx}`];
+          if (chosen !== undefined) {
+            lessonAnswered += 1;
+            totalAnswered += 1;
+            if (chosen === item.ans) {
+              lessonCorrect += 1;
+              totalCorrect += 1;
+            }
+          }
+        });
+
+        const scoreEl = document.getElementById(`score-${lessonId}`);
+        if (scoreEl) scoreEl.textContent = `${lessonCorrect}/5`;
+
+        const pillEl = document.getElementById(`pill-status-${index + 1}`);
+        if (pillEl) pillEl.textContent = `${lessonAnswered}/5`;
+      });
+
+      const totalCorrectEl = document.getElementById('total-correct');
+      if (totalCorrectEl) totalCorrectEl.textContent = String(totalCorrect);
+
+      const answeredTag = document.getElementById('total-answered-tag');
+      if (answeredTag) answeredTag.textContent = `${totalAnswered} of 30 answered`;
+
+      const bar = document.getElementById('mastery-bar');
+      if (bar) {
+        const pct = Math.round((totalCorrect / 30) * 100);
+        bar.style.width = `${pct}%`;
+      }
+    }
+
+    function toggleAnswerKeys(btn) {
+      const isHidden = btn.getAttribute('aria-pressed') === 'true';
+      const nextHidden = !isHidden;
+      btn.setAttribute('aria-pressed', nextHidden ? 'true' : 'false');
+      btn.textContent = nextHidden ? 'Self-Test Mode: Show Keys' : 'Self-Test Mode: Hide Keys';
+
+      const strips = document.querySelectorAll('[data-answer-strip]');
+      strips.forEach(function (strip) {
+        strip.classList.toggle('is-hidden-mode', nextHidden);
+      });
+    }
+
+    function resetAllQuizzes(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Click again to reset';
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = 'Reset Quiz';
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = 'Reset Quiz';
+      }
+      Object.keys(userAnswers).forEach(function (k) { delete userAnswers[k]; });
+      renderAllQuizzes();
+      updateScores();
+    }
+
+    function copySql(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied!';
+          setTimeout(function () { btn.textContent = 'Copy SQL'; }, 1600);
+        }).catch(function () {
+          btn.textContent = 'Select & Ctrl+C';
+          setTimeout(function () { btn.textContent = 'Copy SQL'; }, 1800);
+        });
+      } else {
+        btn.textContent = 'Select & Ctrl+C';
+        setTimeout(function () { btn.textContent = 'Copy SQL'; }, 1800);
+      }
+    }
+
+    function activateTab(btn) {
+      if (!btn || !btn.parentElement) return;
+      const siblings = btn.parentElement.querySelectorAll('.tab-btn');
+      siblings.forEach(function (s) { s.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+    }
+
+    // Lesson 4.1 Interactive Explorer
+    function setStructView(mode, btn) {
+      activateTab(btn);
+      const out = document.getElementById('struct-readout');
+      if (!out) return;
+      if (mode === 'clustered') {
+        out.innerHTML = `<span class="status-badge status-good">Limit: 1 per table (type = 1)</span><strong>Physical Table Order</strong><span>Leaf level IS the actual data pages, sorted by the clustered key. Fast range scans on the primary key.</span>`;
+      } else if (mode === 'nonclustered') {
+        out.innerHTML = `<span class="status-badge status-good">Limit: Multiple per table (type = 2)</span><strong>Separate B-Tree + Row Locator</strong><span>Stores sorted key columns plus a pointer (clustered key or RID), and optional <code>INCLUDE</code> columns at the leaf.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-warn">index_id = 0 (No Clustered Index)</span><strong>Unordered Data Pages (Heap)</strong><span>Rows have no physical sort order. Can still hold Nonclustered indexes; not automatically slower depending on workload.</span>`;
+      }
+    }
+
+    // Lesson 4.2 Interactive Explorer
+    function setMeasureView(mode, btn) {
+      activateTab(btn);
+      const out = document.getElementById('measure-readout');
+      if (!out) return;
+      if (mode === 'before') {
+        out.innerHTML = `<span class="status-badge status-warn">Baseline Measurement</span><strong>Table / Clustered Index Scan</strong><span>Record <em>logical reads</em> from <code>STATISTICS IO</code> and <em>CPU / elapsed ms</em> from <code>STATISTICS TIME</code> in SSMS Messages tab.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-good">Post-Index Verification</span><strong>Compare Logical Reads &amp; Plan (Ctrl+M)</strong><span>Look for lower logical reads and an <code>Index Seek</code> on <code>IX_Pago_IdTramite</code>. Small tables may still prefer a scan.</span>`;
+      }
+    }
+
+    // Lesson 4.3 Interactive Composite Key Simulator
+    function setCompView(mode, btn) {
+      activateTab(btn);
+      const out = document.getElementById('comp-readout');
+      if (!out) return;
+      if (mode === 'both') {
+        out.innerHTML = `<span class="status-badge status-good">Optimal Index Seek</span><code>WHERE Estado = 'PENDIENTE' AND Fecha &gt;= '2026-01-01'</code><span>Both keys align left-to-right: equality on leading key <code>Estado</code>, then contiguous range scan on <code>Fecha</code>.</span>`;
+      } else if (mode === 'lead') {
+        out.innerHTML = `<span class="status-badge status-good">Supported (Leading Key)</span><code>WHERE Estado = 'PENDIENTE'</code><span>Still efficient: <code>Estado</code> is the first key in the B-tree, so SQL Server can seek directly to matching rows.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-bad">Not Left-Aligned (Weak Fit)</span><code>WHERE Fecha &gt;= '2026-01-01'</code><span><code>Fecha</code> is the second key, scattered across every <code>Estado</code> bucket—often forces an Index Scan or alternative plan.</span>`;
+      }
+    }
+
+    // Lesson 4.4 Interactive Covering Simulator
+    function setIncludeView(mode, btn) {
+      activateTab(btn);
+      const out = document.getElementById('include-readout');
+      if (!out) return;
+      if (mode === 'covered') {
+        out.innerHTML = `<span class="status-badge status-good">Covering Index Seek · 0 Lookups</span><strong>Served 100% from Leaf Pages</strong><span><code>IdTramite</code> &amp; <code>FechaPago</code> locate and sort rows; <code>Importe</code> is read directly from the leaf without touching the base table.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-warn">Index Seek + Key Lookup / RID Lookup</span><strong>Extra Table Hops Required</strong><span>Without <code>INCLUDE (Importe)</code>—or if an unincluded column is added to <code>SELECT</code>—SQL Server must jump back to the table per row.</span>`;
+      }
+    }
+
+    // Lesson 4.5 Interactive Audit Guide
+    function setAuditView(mode, btn) {
+      activateTab(btn);
+      const out = document.getElementById('audit-readout');
+      if (!out) return;
+      if (mode === 'dup') {
+        out.innerHTML = `<span class="status-badge status-warn">Preliminary Candidate</span><strong>Compare Full Definitions</strong><span>Verify <code>INCLUDE</code> columns, <code>is_unique</code>, <code>filter_definition</code>, and rollback plan before considering <code>DROP INDEX</code>.</span>`;
+      } else if (mode === 'heavy') {
+        out.innerHTML = `<span class="status-badge status-bad">High Maintenance Ratio</span><strong>Updates &gt;&gt; Seeks / Scans</strong><span>Index incurs frequent write overhead on <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>; review workload value with business owners.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-warn">Do Not Auto-Drop</span><strong>Zero Reads ≠ Unnecessary</strong><span>Stats reset on server restart, and rare monthly/annual/closing queries or <code>UNIQUE</code> constraints may rely on it.</span>`;
+      }
+    }
+
+    // Lesson 4.6 Interactive Maintenance Threshold Evaluator
+    function updateMaintLab() {
+      const fragInput = document.getElementById('frag-slider');
+      const pagesInput = document.getElementById('pages-slider');
+      const fragVal = document.getElementById('frag-val');
+      const pagesVal = document.getElementById('pages-val');
+      const out = document.getElementById('maint-readout');
+      if (!fragInput || !pagesInput || !fragVal || !pagesVal || !out) return;
+
+      const frag = Number(fragInput.value);
+      const pages = Number(pagesInput.value);
+
+      fragVal.textContent = `${frag}%`;
+      pagesVal.textContent = `${pages.toLocaleString()} pages`;
+
+      if (pages < 200) {
+        out.innerHTML = `<span class="status-badge status-good">Skip Maintenance (Small Index)</span><strong>Low Page Count (${pages} pages)</strong><span>On very small indexes, fragmentation rarely impacts performance. Verify measurable benefit before rebuilding.</span>`;
+      } else if (frag < 5) {
+        out.innerHTML = `<span class="status-badge status-good">Healthy: No Defrag Needed</span><strong>Fragmentation &lt; 5%</strong><span>Leave index as is. Still run <code>UPDATE STATISTICS</code> if data distribution changed significantly.</span>`;
+      } else if (frag <= 30) {
+        out.innerHTML = `<span class="status-badge status-warn">Evaluate: REORGANIZE</span><strong>5%–30% Fragmentation · ${pages.toLocaleString()} pages</strong><span>Gradual leaf defragmentation; pair with <code>UPDATE STATISTICS</code> if query plans need fresher distributions.</span>`;
+      } else {
+        out.innerHTML = `<span class="status-badge status-bad">Evaluate: REBUILD</span><strong>&gt; 30% Fragmentation · ${pages.toLocaleString()} pages</strong><span>Recreates index and updates index stats. Schedule in an authorized window due to CPU, log, and lock impact.</span>`;
+      }
+    }
+
+    // Initialize on load
+    renderAllQuizzes();
+    updateScores();
+    updateMaintLab();
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 4</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

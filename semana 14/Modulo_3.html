@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MÓDULO 3: Introducción a los planes de ejecución</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Corporate Navy, Blue, Gray & White Palette */
+      --background: #f1f4f8;
+      --surface-container-low: #ffffff;
+      --surface-container: #f4f6f9;
+      --surface-container-high: #e4e9f0;
+
+      /* Corporate Navy & Ink */
+      --navy-deep: #0b1f3a;
+      --navy-mid: #16335b;
+      --on-navy: #ffffff;
+      --on-navy-muted: #cbd5e1;
+      --on-surface: #141a23;
+      --on-surface-variant: #475569;
+
+      /* Rules & Borders */
+      --outline: #94a3b8;
+      --outline-variant: #d5dde7;
+
+      /* Corporate Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #e0ecff;
+      --on-primary-container: #0b1f3a;
+      --secondary: #475569;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic States */
+      --positive: #15803d;
+      --positive-bg: #e7f6ec;
+      --warning: #b45309;
+      --warning-bg: #fef5e7;
+      --error-bg: #fdecec;
+      --focus: #0f62fe;
+
+      /* Terminal Console Tokens */
+      --terminal-bg: #0d1b2e;
+      --terminal-bar: #162a47;
+      --terminal-border: #243b5c;
+      --terminal-text: #e6edf5;
+      --sql-kw: #7cc4ff;
+      --sql-fn: #a5d8ff;
+      --sql-str: #8ee5a1;
+      --sql-cm: #93a6be;
+
+      /* Data Series */
+      --data-1: #0f62fe;
+      --data-2: #16335b;
+      --data-3: #005d5d;
+      --data-4: #64748b;
+      --data-context: #cbd5e1;
+
+      /* Typography */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --display-size: clamp(1.85rem, 1.4rem + 1.6vw, 2.5rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.55rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Shape & Elevation */
+      --rounded: 0.1875rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 999px;
+      --shadow-card: 0 2px 10px rgb(11 31 58 / 0.06);
+      --glass-bg: rgb(255 255 255 / 0.08);
+      --glass-border: rgb(255 255 255 / 0.16);
+      --glass-btn-bg: rgb(255 255 255 / 0.1);
+      --glass-btn-border: rgb(255 255 255 / 0.22);
+      --rule: 1px solid var(--outline-variant);
+      --indicator: 3px solid var(--primary);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus Rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Corporate Hero Masthead */
+    .masthead {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy-mid) 100%);
+      color: var(--on-navy);
+      border-bottom: 4px solid var(--primary);
+      padding: var(--space-xl) var(--space-lg);
+    }
+    .masthead-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .masthead-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--on-navy-muted);
+      margin: 0 0 var(--space-xs);
+    }
+    .masthead h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0 0 var(--space-sm);
+      letter-spacing: -0.015em;
+    }
+    .masthead-sub {
+      margin: 0;
+      color: var(--on-navy-muted);
+      max-width: 68ch;
+      font-size: 0.96rem;
+    }
+    .masthead-stats {
+      display: flex;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .stat-tile {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-top: 2px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      min-width: 120px;
+    }
+    .stat-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-navy-muted);
+    }
+    .stat-val {
+      font-family: var(--font-label);
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--on-navy);
+    }
+
+    /* Quick Jump Navigation Bar (Screen Only) */
+    .nav-strip {
+      background: var(--surface-container-low);
+      border-bottom: var(--rule);
+      padding: var(--space-sm) var(--space-lg);
+    }
+    .nav-strip-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--surface-container);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      color: var(--navy-deep);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .nav-pill-num {
+      font-family: var(--font-label);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-reset {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: transparent;
+      border: var(--rule);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .nav-reset:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Main Container */
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Lesson Card (.leccion) */
+    .leccion {
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-top: 4px solid var(--navy-deep);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-card);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Block 1: Título y Objetivo */
+    .bloque-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .bloque-tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .bloque-eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      background: var(--primary-container);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--rounded);
+    }
+    .leccion-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-navy);
+      background: var(--navy-deep);
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--rounded);
+    }
+    .bloque-header h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--navy-deep);
+      margin: 0;
+      line-height: 1.2;
+    }
+    .objetivo-box {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+    .objetivo-box strong {
+      color: var(--navy-deep);
+    }
+
+    /* Two-column grid for Concepto + Importancia */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+
+    /* Thematic Sub-blocks */
+    .bloque {
+      background: var(--surface-container);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .bloque--white {
+      background: var(--surface-container-low);
+    }
+    .bloque--ejercicio {
+      background: var(--surface-container);
+      border-left: 4px solid var(--navy-mid);
+    }
+    .bloque-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--navy-deep);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      line-height: 1.25;
+    }
+    .clean-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .clean-list li {
+      color: var(--on-surface);
+      font-size: 0.93rem;
+    }
+    .clean-list li strong {
+      color: var(--navy-deep);
+    }
+
+    /* Inline Visual Anchors */
+    .mini-visual {
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      margin-top: var(--space-xs);
+    }
+    .mini-visual-title {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-sm);
+    }
+
+    /* 3.1 Shortcut comparison + Flow */
+    .shortcut-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .shortcut-box {
+      border: var(--rule);
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+    }
+    .shortcut-key {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--navy-deep);
+      color: var(--on-navy);
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--rounded);
+      margin-bottom: 0.25rem;
+    }
+    .shortcut-box p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+
+    /* Compact Operator Table (3.1) */
+    .compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .compact-table th,
+    .compact-table td {
+      text-align: left;
+      padding: 0.35rem 0.5rem;
+      border-bottom: var(--rule);
+    }
+    .compact-table th {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy-deep);
+      background: var(--surface-container-high);
+    }
+    .compact-table td code {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+      font-size: 0.78rem;
+    }
+
+    /* 3.2 Flow Pipeline */
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .flow-node {
+      background: var(--surface-container);
+      border: var(--rule);
+      border-top: 2px solid var(--primary);
+      padding: 0.3rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+      border-radius: var(--rounded);
+    }
+    .flow-node--dim {
+      border-top-color: var(--outline);
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      border-style: dashed;
+    }
+    .flow-arrow {
+      font-family: var(--font-label);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* 3.3 Interactive Cardinality Comparator */
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-sm);
+    }
+    .sim-btn {
+      min-height: 44px;
+      padding: 0.25rem 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: var(--rule);
+      background: var(--surface-container);
+      color: var(--navy-deep);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .sim-btn.is-active {
+      background: var(--navy-deep);
+      color: var(--on-navy);
+      border-color: var(--navy-deep);
+    }
+    .meter-grid {
+      display: grid;
+      gap: 0.4rem;
+    }
+    .meter-row {
+      display: grid;
+      grid-template-columns: 115px minmax(0, 1fr) 70px;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.78rem;
+    }
+    .meter-label {
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+    }
+    .meter-track {
+      height: 10px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .meter-fill--actual {
+      background: var(--navy-deep);
+    }
+    .meter-fill--warn {
+      background: var(--warning);
+    }
+    .meter-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      text-align: right;
+      color: var(--navy-deep);
+    }
+    .sim-note {
+      margin: 0.4rem 0 0;
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      padding-top: 0.35rem;
+      border-top: var(--rule);
+    }
+
+    /* 3.4 Operator Matrix + Filter */
+    .op-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-sm);
+    }
+    .op-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    .op-card {
+      background: var(--surface-container);
+      border: var(--rule);
+      border-left: 3px solid var(--primary);
+      padding: 0.4rem 0.5rem;
+      border-radius: var(--rounded);
+    }
+    .op-card[data-cat="join"] {
+      border-left-color: var(--navy-deep);
+    }
+    .op-card[data-cat="proc"] {
+      border-left-color: var(--data-3);
+    }
+    .op-card.is-hidden {
+      display: none;
+    }
+    .op-name {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+    }
+    .op-desc {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      line-height: 1.3;
+      margin-top: 0.15rem;
+    }
+
+    /* 3.5 Cost Subtree Visual */
+    .cost-pipeline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .cost-node {
+      background: var(--surface-container);
+      border: var(--rule);
+      border-top: 3px solid var(--primary);
+      padding: 0.45rem 0.55rem;
+      border-radius: var(--rounded);
+    }
+    .cost-node-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.25rem;
+      font-family: var(--font-label);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+    }
+    .cost-pct {
+      color: var(--primary);
+      font-size: 0.85rem;
+    }
+    .cost-bar-bg {
+      height: 6px;
+      background: var(--surface-container-high);
+      margin: 0.3rem 0;
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .cost-bar-val {
+      height: 100%;
+      background: var(--primary);
+    }
+    .cost-meta {
+      font-family: var(--font-label);
+      font-size: 0.69rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Block 4: SQL Terminal Console */
+    .sql-block {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .sql-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+    .terminal {
+      background: var(--terminal-bg);
+      border: 1px solid var(--terminal-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+    .terminal-bar {
+      background: var(--terminal-bar);
+      border-bottom: 1px solid var(--terminal-border);
+      padding: 0.4rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: 0.74rem;
+      color: var(--on-navy-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .terminal-dots {
+      display: inline-flex;
+      gap: 0.3rem;
+    }
+    .terminal-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--outline);
+      opacity: 0.65;
+    }
+    .copy-btn {
+      min-height: 36px;
+      padding: 0.25rem 0.75rem;
+      background: var(--glass-btn-bg);
+      border: 1px solid var(--glass-btn-border);
+      border-radius: var(--rounded);
+      color: var(--on-navy);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .copy-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .copy-btn.is-copied {
+      background: var(--positive);
+      border-color: var(--positive);
+    }
+    .terminal pre {
+      margin: 0;
+      padding: 0.75rem 1rem;
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: 0.81rem;
+      line-height: 1.5;
+      color: var(--terminal-text);
+    }
+    .kw { color: var(--sql-kw); font-weight: 600; }
+    .fn { color: var(--sql-fn); }
+    .str { color: var(--sql-str); }
+    .cm { color: var(--sql-cm); font-style: italic; }
+
+    /* Block 5: Ejercicio */
+    .ejercicio-text {
+      margin: 0;
+      font-size: 0.91rem;
+      color: var(--on-surface);
+    }
+
+    /* Block 6: Quiz Compacto Interactivo */
+    .quiz-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .quiz-score {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+      background: var(--primary-container);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--rounded);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .quiz-item {
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: 0.65rem 0.75rem;
+      display: grid;
+      gap: 0.35rem;
+      align-content: start;
+    }
+    .quiz-item--wide {
+      grid-column: 1 / -1;
+    }
+    .quiz-q {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy-deep);
+      line-height: 1.35;
+    }
+    .quiz-opts {
+      display: grid;
+      gap: 0.25rem;
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: 0.4rem 0.6rem;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.81rem;
+      line-height: 1.35;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .quiz-opt.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+    .quiz-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .quiz-opt.is-correct .quiz-letter { color: var(--positive); }
+    .quiz-opt.is-wrong .quiz-letter { color: var(--error); }
+
+    .answer-key {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-left: 3px solid var(--navy-deep);
+      padding: 0.45rem 0.75rem;
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+      color: var(--navy-deep);
+    }
+    .answer-key-label {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      margin-right: var(--space-xs);
+    }
+
+    /* Footer */
+    .doc-footer {
+      max-width: 1120px;
+      margin: 0 auto var(--space-xl);
+      padding: var(--space-md) var(--space-lg);
+      border-top: var(--rule);
+      color: var(--on-surface-variant);
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 820px) {
+      .two-col-grid,
+      .quiz-grid,
+      .op-grid,
+      .cost-pipeline {
+        grid-template-columns: 1fr;
+      }
+      .masthead-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .leccion {
+        padding: var(--space-md);
+      }
+      .shortcut-pair {
+        grid-template-columns: 1fr;
+      }
+      .meter-row {
+        grid-template-columns: 95px minmax(0, 1fr) 60px;
+      }
+      .nav-pill {
+        min-height: 44px;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Optimization */
+    @media print { .leccion { page-break-after: always; } }
+
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 10mm 11mm;
+      }
+      html, body {
+        background: var(--surface-container-low);
+        font-size: 11px;
+        line-height: 1.38;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .masthead {
+        padding: 12px 16px;
+        margin-bottom: 10px;
+      }
+      .masthead h1 {
+        font-size: 18px;
+      }
+      .masthead-sub {
+        font-size: 10.5px;
+      }
+      .page-grid {
+        padding: 0;
+        gap: 0;
+        max-width: 100%;
+      }
+      .leccion {
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none;
+        padding: 12px 14px;
+        gap: 8px;
+        margin: 0;
+        border: 1px solid var(--outline-variant);
+        border-top: 4px solid var(--navy-deep);
+      }
+      .leccion:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .bloque-header {
+        padding-bottom: 6px;
+        gap: 4px;
+      }
+      .bloque-header h2 {
+        font-size: 15px;
+      }
+      .objetivo-box {
+        padding: 5px 8px;
+        font-size: 10.5px;
+      }
+      .two-col-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 8px;
+      }
+      .bloque {
+        padding: 7px 9px;
+        gap: 4px;
+        break-inside: avoid;
+      }
+      .bloque-title {
+        font-size: 11.5px;
+      }
+      .clean-list li,
+      .sql-desc,
+      .ejercicio-text {
+        font-size: 10px;
+      }
+      .terminal pre {
+        padding: 6px 8px;
+        font-size: 9px;
+        line-height: 1.32;
+      }
+      .mini-visual {
+        padding: 5px 7px;
+      }
+      .op-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .op-card.is-hidden {
+        display: block !important;
+      }
+      .cost-pipeline {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .quiz-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .quiz-item {
+        padding: 5px 7px;
+        gap: 3px;
+        break-inside: avoid;
+      }
+      .quiz-q {
+        font-size: 9.8px;
+      }
+      .quiz-opt {
+        min-height: 0;
+        padding: 2px 5px;
+        font-size: 9.2px;
+      }
+      .answer-key {
+        padding: 4px 8px;
+        font-size: 9.5px;
+      }
+      .doc-footer {
+        display: none;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+
+  <!-- Corporate Header -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div>
+        <p class="masthead-kicker">SQL Server · Rendimiento y Diagnóstico de Consultas · SSMS &amp; GradosTitulos</p>
+        <h1>MÓDULO 3: Introducción a los planes de ejecución</h1>
+        <p class="masthead-sub">Guía visual ejecutiva de las lecciones 3.1 a 3.5: lectura de planes estimados y reales, operadores fundamentales, métricas de E/S y tiempo, e interpretación del costo estimado.</p>
+      </div>
+      <div class="masthead-stats no-print" aria-label="Progreso del módulo">
+        <div class="stat-tile">
+          <span class="stat-label">Lecciones</span>
+          <span class="stat-val">3.1 – 3.5</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Aciertos Quiz</span>
+          <span class="stat-val" id="global-score">0 / 25</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Navigation (Screen Only) -->
+  <nav class="nav-strip no-print" aria-label="Navegación por lecciones">
+    <div class="nav-strip-inner">
+      <div class="nav-links">
+        <a class="nav-pill" href="#leccion-3-1"><span class="nav-pill-num">3.1</span> ¿Qué es un plan?</a>
+        <a class="nav-pill" href="#leccion-3-2"><span class="nav-pill-num">3.2</span> Plan estimado</a>
+        <a class="nav-pill" href="#leccion-3-3"><span class="nav-pill-num">3.3</span> Plan real</a>
+        <a class="nav-pill" href="#leccion-3-4"><span class="nav-pill-num">3.4</span> Operadores</a>
+        <a class="nav-pill" href="#leccion-3-5"><span class="nav-pill-num">3.5</span> Costo estimado</a>
+      </div>
+      <button type="button" class="nav-reset" id="btn-reset-all" onclick="resetAllQuizzes(this)">Reiniciar cuestionarios</button>
+    </div>
+  </nav>
+
+  <main class="page-grid">
+
+    <!-- ==================== LECCIÓN 3.1 ==================== -->
+    <article class="leccion" id="leccion-3-1" data-lesson="3.1">
+      <!-- 1. Título y Objetivo -->
+      <header class="bloque-header">
+        <div class="bloque-tag-row">
+          <span class="bloque-eyebrow">🎯 1. Título y Objetivo</span>
+          <span class="leccion-badge">LECCIÓN 3.1</span>
+        </div>
+        <h2>¿Qué es un plan de ejecución?</h2>
+        <div class="objetivo-box">
+          <strong>Objetivo:</strong> Comprender qué es un plan de ejecución en SQL Server, identificar sus operadores principales y utilizarlo en SSMS para analizar cómo se procesa una consulta y detectar oportunidades de mejora.
+        </div>
+      </header>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="two-col-grid">
+        <section class="bloque">
+          <h3 class="bloque-title">💡 2. Concepto Simple</h3>
+          <ul class="clean-list">
+            <li><strong>Pasos de ejecución y analogía del repartidor:</strong> Es la ruta que SQL Server decide seguir para resolver una consulta; así como un repartidor planifica su recorrido antes de salir, el optimizador evalúa el SQL, tablas, índices, estadísticas y costos estimados.</li>
+            <li><strong>Información y lectura:</strong> Muestra métodos de acceso (<code>Table Scan</code>, <code>Index Scan</code>, <code>Index Seek</code>), uniones (<code>Nested Loops</code>, <code>Hash Match</code>, <code>Merge Join</code>), filtros, ordenamientos y flujo de filas. Se lee siguiendo las flechas <strong>de derecha a izquierda</strong>.</li>
+            <li><strong>Dos modalidades en SSMS:</strong> El <em>plan estimado</em> (<code>Ctrl + L</code>) muestra la estrategia prevista sin ejecutar; el <em>plan real</em> (<code>Ctrl + M</code>) ejecuta la consulta y agrega filas reales y advertencias.</li>
+          </ul>
+          <div class="mini-visual">
+            <p class="mini-visual-title">Operadores frecuentes y atajos en SSMS</p>
+            <div class="shortcut-pair" style="margin-bottom: 0.45rem;">
+              <div class="shortcut-box">
+                <span class="shortcut-key">Ctrl + L · Estimado</span>
+                <p>Estrategia prevista sin ejecutar la consulta.</p>
+              </div>
+              <div class="shortcut-box">
+                <span class="shortcut-key">Ctrl + M · Real</span>
+                <p>Ejecuta e incluye filas reales y advertencias.</p>
+              </div>
+            </div>
+            <table class="compact-table">
+              <thead>
+                <tr><th>Operador</th><th>Función principal</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>Index Seek</code></td><td>Localiza un rango de claves mediante un índice.</td></tr>
+                <tr><td><code>Table / Index Scan</code></td><td>Recorre las filas o páginas de una tabla o índice.</td></tr>
+                <tr><td><code>Nested Loops / Hash Match</code></td><td>Combina entradas (búsquedas repetidas o tabla hash).</td></tr>
+                <tr><td><code>Sort / Filter</code></td><td>Ordena según criterios o conserva filas filtradas.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h3 class="bloque-title">⚠️ 3. Importancia</h3>
+          <ul class="clean-list">
+            <li><strong>Diagnóstico basado en evidencia:</strong> Permite detectar recorridos amplios cuando se esperan pocas filas, identificar ordenamientos o uniones costosas y verificar si un índice se utiliza y si las filas estimadas coinciden con las reales, evitando optimizar por suposiciones.</li>
+            <li><strong>Impacto en GradosTitulos y contexto:</strong> En sistemas de trámites y pagos logra que reportes y búsquedas respondan a tiempo para más usuarios. Nunca se evalúa un plan por un único operador o porcentaje de costo: debe contrastarse con <code>SET STATISTICS IO</code> y <code>TIME</code>, volumen de datos y frecuencia.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="bloque bloque--white sql-block">
+        <h3 class="bloque-title">💻 4. Ejemplo (GradosTitulos)</h3>
+        <p class="sql-desc">Consulta de trámites pendientes en <code>Tramita.Tramite</code> con plan real (<code>Ctrl + M</code>) y estadísticas activas para comparar su comportamiento antes y después de crear un índice de cobertura (solo con autorización).</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dots" aria-hidden="true"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></span>SSMS · Leccion_3_1_GradosTitulos.sql</span>
+            <button type="button" class="copy-btn no-print" onclick="copySql(this, 'sql-3-1')">Copiar SQL</button>
+          </div>
+          <pre id="sql-3-1"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">EXEC</span> <span class="fn">sp_help</span> <span class="str">'Tramita.Tramite'</span>;
+<span class="kw">GO</span>
+
+<span class="cm">-- Presionar Ctrl + M en SSMS (Incluir plan de ejecución real)</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+<span class="kw">GO</span>
+<span class="kw">SELECT</span> IdTramite, Estado, FechaRegistro
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'Pendiente'</span> <span class="kw">AND</span> FechaRegistro &gt;= <span class="str">'2026-01-01'</span>
+<span class="kw">ORDER BY</span> FechaRegistro <span class="kw">DESC</span>;
+<span class="kw">GO</span>
+
+<span class="cm">-- Comparación con índice de cobertura (solo en base de práctica autorizada)</span>
+<span class="kw">CREATE NONCLUSTERED INDEX</span> IX_Tramite_Estado_FechaRegistro
+<span class="kw">ON</span> Tramita.Tramite (Estado, FechaRegistro <span class="kw">DESC</span>) <span class="kw">INCLUDE</span> (IdTramite);
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO OFF</span>; <span class="kw">SET STATISTICS TIME OFF</span>; <span class="kw">GO</span></pre>
+        </div>
+      </section>
+
+      <!-- 5. Ejercicio -->
+      <section class="bloque bloque--ejercicio">
+        <h3 class="bloque-title">📝 5. Ejercicio</h3>
+        <p class="ejercicio-text">En SSMS, selecciona <strong>GradosTitulos</strong>, verifica la estructura de <code>Tramita.Tramite</code> con <code>sp_help</code>, activa el plan real (<strong>Ctrl + M</strong>) y <code>SET STATISTICS IO / TIME</code>, y ejecuta la consulta de trámites pendientes. Registra operador de acceso, filas estimadas, filas reales, lecturas lógicas y tiempos; si tienes autorización, crea el índice del ejemplo, repite la consulta y redacta una conclusión de 4 a 6 líneas comparando ambos planes.</p>
+      </section>
+
+      <!-- 6. Quiz -->
+      <section class="bloque" aria-label="Quiz Lección 3.1">
+        <div class="quiz-head">
+          <h3 class="bloque-title">🧠 6. Quiz (5 preguntas)</h3>
+          <span class="quiz-score" id="score-3-1">Aciertos: 0 / 5</span>
+        </div>
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="3-1-1" data-ans="b">
+            <p class="quiz-q">1. ¿Qué es un plan de ejecución en SQL Server?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-1','a',this)"><span class="quiz-letter">a)</span> Un respaldo de todas las tablas.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-1','b',this)"><span class="quiz-letter">b)</span> Una representación de las operaciones que SQL Server realiza o estima para ejecutar una consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-1','c',this)"><span class="quiz-letter">c)</span> Una lista de usuarios conectados.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-1-2" data-ans="a">
+            <p class="quiz-q">2. ¿Cómo se obtiene el plan de ejecución real en SSMS?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-2','a',this)"><span class="quiz-letter">a)</span> Activar "Incluir plan de ejecución real" (Ctrl + M) y ejecutar la consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-2','b',this)"><span class="quiz-letter">b)</span> Cerrar la conexión y abrir el Explorador de objetos.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-2','c',this)"><span class="quiz-letter">c)</span> Ejecutar únicamente CREATE DATABASE.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-1-3" data-ans="c">
+            <p class="quiz-q">3. ¿Qué información adicional puede mostrar el plan real?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-3','a',this)"><span class="quiz-letter">a)</span> La contraseña de cada usuario.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-3','b',this)"><span class="quiz-letter">b)</span> El tamaño físico del monitor.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-3','c',this)"><span class="quiz-letter">c)</span> Datos observados durante la ejecución, como filas reales procesadas.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-1-4" data-ans="b">
+            <p class="quiz-q">4. ¿Qué operador localiza filas mediante las claves de un índice?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-4','a',this)"><span class="quiz-letter">a)</span> Sort.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-4','b',this)"><span class="quiz-letter">b)</span> Index Seek.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-4','c',this)"><span class="quiz-letter">c)</span> Filter.</button>
+            </div>
+          </div>
+          <div class="quiz-item quiz-item--wide" data-q="3-1-5" data-ans="a">
+            <p class="quiz-q">5. ¿Por qué complementar el plan con SET STATISTICS IO y TIME?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-5','a',this)"><span class="quiz-letter">a)</span> Permiten medir lecturas y tiempos para evaluar el rendimiento.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-5','b',this)"><span class="quiz-letter">b)</span> Crean índices automáticamente.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-1-5','c',this)"><span class="quiz-letter">c)</span> Reemplazan la necesidad de revisar la consulta.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key">
+          <div><span class="answer-key-label">Respuestas correctas:</span> 1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. a</div>
+        </div>
+      </section>
+    </article>
+
+    <!-- ==================== LECCIÓN 3.2 ==================== -->
+    <article class="leccion" id="leccion-3-2" data-lesson="3.2">
+      <!-- 1. Título y Objetivo -->
+      <header class="bloque-header">
+        <div class="bloque-tag-row">
+          <span class="bloque-eyebrow">🎯 1. Título y Objetivo</span>
+          <span class="leccion-badge">LECCIÓN 3.2</span>
+        </div>
+        <h2>¿Cómo visualizar el plan de ejecución estimado?</h2>
+        <div class="objetivo-box">
+          <strong>Objetivo:</strong> Aprender a visualizar e interpretar el plan de ejecución estimado de una consulta en SQL Server para identificar las operaciones que el optimizador considera necesarias antes de ejecutar la instrucción.
+        </div>
+      </header>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="two-col-grid">
+        <section class="bloque">
+          <h3 class="bloque-title">💡 2. Concepto Simple</h3>
+          <ul class="clean-list">
+            <li><strong>Estrategia previa sin ejecución:</strong> Es la representación gráfica o XML del plan que el optimizador elige basándose en la consulta, los índices y las estadísticas; equivale a la ruta planificada antes de iniciar el viaje.</li>
+            <li><strong>Atajo Ctrl + L en SSMS:</strong> Se obtiene desde el menú Consulta (<em>Incluir plan de ejecución estimado</em>) o presionando <strong>Ctrl + L</strong> sobre la consulta escrita en la base <code>GradosTitulos</code>.</li>
+            <li><strong>Sin métricas reales:</strong> Al compilar sin ejecutar, muestra operadores, flujo de filas, acceso a datos, filas estimadas y costos relativos, pero <strong>no entrega duración real, CPU ni lecturas realizadas</strong>.</li>
+          </ul>
+          <div class="mini-visual">
+            <p class="mini-visual-title">Flujo del plan estimado (Ctrl + L)</p>
+            <div class="flow-steps">
+              <span class="flow-node">Consulta T-SQL</span>
+              <span class="flow-arrow">-&gt;</span>
+              <span class="flow-node">Compilación + Estadísticas</span>
+              <span class="flow-arrow">-&gt;</span>
+              <span class="flow-node">Plan Estimado (Ctrl + L)</span>
+              <span class="flow-arrow">||</span>
+              <span class="flow-node flow-node--dim">Sin ejecución real ni I/O</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h3 class="bloque-title">⚠️ 3. Importancia</h3>
+          <ul class="clean-list">
+            <li><strong>Optimización con menor riesgo:</strong> Permite detectar recorridos completos costosos (<code>Table Scan</code> / <code>Index Scan</code>), orientar el diseño de índices para filtros o uniones y diagnosticar consultas lentas antes de ejecutar cambios o cargas pesadas.</li>
+            <li><strong>Soporte a reportes del negocio:</strong> Consultas más eficientes reducen tiempos de espera administrativos y consumo innecesario de CPU/E/S. El costo mostrado es relativo (no segundos) y debe comprobarse luego con el plan real y <code>SET STATISTICS IO / TIME</code>.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="bloque bloque--white sql-block">
+        <h3 class="bloque-title">💻 4. Ejemplo (GradosTitulos)</h3>
+        <p class="sql-desc">Conteo total con <code>COUNT_BIG(*)</code> y muestreo con <code>TOP (100)</code> sobre <code>Tramita.Tramite</code> usando <strong>Ctrl + L</strong> (si el esquema instalado se llama <code>Tramite</code>, ajústalo según tu base). El resultado numérico no se calcula al solicitar solo el plan estimado.</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dots" aria-hidden="true"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></span>SSMS · Leccion_3_2_Plan_Estimado.sql</span>
+            <button type="button" class="copy-btn no-print" onclick="copySql(this, 'sql-3-2')">Copiar SQL</button>
+          </div>
+          <pre id="sql-3-2"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+
+<span class="cm">-- Presionar Ctrl + L para ver el plan estimado (ej. Scan + Stream Aggregate)</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">GO</span>
+
+<span class="cm">-- Comparar el plan estimado con los primeros 100 registros</span>
+<span class="kw">SELECT TOP</span> (100) *
+<span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">GO</span></pre>
+        </div>
+      </section>
+
+      <!-- 5. Ejercicio -->
+      <section class="bloque bloque--ejercicio">
+        <h3 class="bloque-title">📝 5. Ejercicio</h3>
+        <p class="ejercicio-text">En SSMS dentro de <strong>GradosTitulos</strong>, presiona <strong>Ctrl + L</strong> para visualizar el plan estimado de <code>SELECT COUNT_BIG(*) AS TotalTramites FROM Tramita.Tramite;</code> y luego el de <code>SELECT TOP (100) * FROM Tramita.Tramite;</code>. Registra operador de acceso, diferencias en filas estimadas y operador de mayor costo relativo, y redacta en 5 a 8 líneas por qué <code>TOP (100)</code> puede usar una estrategia distinta al conteo (sin modificar índices sin autorización).</p>
+      </section>
+
+      <!-- 6. Quiz -->
+      <section class="bloque" aria-label="Quiz Lección 3.2">
+        <div class="quiz-head">
+          <h3 class="bloque-title">🧠 6. Quiz (5 preguntas)</h3>
+          <span class="quiz-score" id="score-3-2">Aciertos: 0 / 5</span>
+        </div>
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="3-2-1" data-ans="b">
+            <p class="quiz-q">1. ¿Qué representa el plan de ejecución estimado?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-1','a',this)"><span class="quiz-letter">a)</span> El resultado final de la consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-1','b',this)"><span class="quiz-letter">b)</span> La estrategia que el optimizador considera utilizar para ejecutar la consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-1','c',this)"><span class="quiz-letter">c)</span> El historial de todas las consultas ejecutadas en el servidor.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-2-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué combinación de teclas permite mostrar el plan de ejecución estimado en SSMS?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-2','a',this)"><span class="quiz-letter">a)</span> Ctrl + L</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-2','b',this)"><span class="quiz-letter">b)</span> Ctrl + R</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-2','c',this)"><span class="quiz-letter">c)</span> Ctrl + Shift + S</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-2-3" data-ans="b">
+            <p class="quiz-q">3. ¿Qué indica principalmente una flecha entre operadores del plan?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-3','a',this)"><span class="quiz-letter">a)</span> El orden alfabético de las tablas.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-3','b',this)"><span class="quiz-letter">b)</span> El flujo de filas entre operadores.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-3','c',this)"><span class="quiz-letter">c)</span> La cantidad de usuarios conectados.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-2-4" data-ans="c">
+            <p class="quiz-q">4. ¿El plan estimado proporciona las lecturas y el tiempo real consumido por la consulta?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-4','a',this)"><span class="quiz-letter">a)</span> Sí, siempre muestra las métricas reales.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-4','b',this)"><span class="quiz-letter">b)</span> Sí, pero solo cuando hay índices.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-4','c',this)"><span class="quiz-letter">c)</span> No; muestra estimaciones y no ejecuta la consulta para medir su rendimiento real.</button>
+            </div>
+          </div>
+          <div class="quiz-item quiz-item--wide" data-q="3-2-5" data-ans="a">
+            <p class="quiz-q">5. ¿Qué se debe hacer si se desea comprobar las métricas obtenidas durante la ejecución?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-5','a',this)"><span class="quiz-letter">a)</span> Revisar el plan real y complementar con métricas como SET STATISTICS IO y SET STATISTICS TIME.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-5','b',this)"><span class="quiz-letter">b)</span> Basarse únicamente en el porcentaje de costo estimado.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-2-5','c',this)"><span class="quiz-letter">c)</span> Cambiar todos los índices de la base de datos.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key">
+          <div><span class="answer-key-label">Respuestas correctas:</span> 1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. b &nbsp;|&nbsp; 4. c &nbsp;|&nbsp; 5. a</div>
+        </div>
+      </section>
+    </article>
+
+    <!-- ==================== LECCIÓN 3.3 ==================== -->
+    <article class="leccion" id="leccion-3-3" data-lesson="3.3">
+      <!-- 1. Título y Objetivo -->
+      <header class="bloque-header">
+        <div class="bloque-tag-row">
+          <span class="bloque-eyebrow">🎯 1. Título y Objetivo</span>
+          <span class="leccion-badge">LECCIÓN 3.3</span>
+        </div>
+        <h2>¿Cómo visualizar el plan de ejecución real?</h2>
+        <div class="objetivo-box">
+          <strong>Objetivo:</strong> Aprender a activar, visualizar e interpretar el plan de ejecución real de una consulta en SQL Server, relacionando las operaciones realizadas con las filas procesadas y las métricas disponibles para diagnosticar el rendimiento.
+        </div>
+      </header>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="two-col-grid">
+        <section class="bloque">
+          <h3 class="bloque-title">💡 2. Concepto Simple</h3>
+          <ul class="clean-list">
+            <li><strong>Registro del recorrido ejecutado:</strong> A diferencia del plan estimado (la ruta sugerida), el plan real muestra las operaciones efectivamente ejecutadas tras correr la consulta (el recorrido real y el tráfico encontrado).</li>
+            <li><strong>Activación en SSMS (Ctrl + M):</strong> Presiona <strong>Ctrl + M</strong> (<em>Incluir plan de ejecución real</em>) y ejecuta con <strong>F5</strong>. Al ejecutarse realmente, evalúa el entorno si la consulta modifica datos o es muy costosa.</li>
+            <li><strong>Filas estimadas vs. reales y advertencias:</strong> Expone <code>Actual Number of Rows</code> frente a <code>Estimated Number of Rows</code>, número de ejecuciones, predicados y advertencias (conversiones implícitas o derrames a disco).</li>
+          </ul>
+          <div class="mini-visual">
+            <p class="mini-visual-title">Simulador de cardinalidad: Filas estimadas vs. reales</p>
+            <div class="sim-controls no-print">
+              <button type="button" class="sim-btn is-active" onclick="setCardinalityCase('match', this)">Estimación precisa</button>
+              <button type="button" class="sim-btn" onclick="setCardinalityCase('under', this)">Subestimación (riesgo memoria/I/O)</button>
+            </div>
+            <div class="meter-grid">
+              <div class="meter-row">
+                <span class="meter-label">Estimadas</span>
+                <div class="meter-track"><div class="meter-fill" id="bar-est" style="width: 45%;"></div></div>
+                <span class="meter-num" id="num-est">4,500</span>
+              </div>
+              <div class="meter-row">
+                <span class="meter-label">Reales</span>
+                <div class="meter-track"><div class="meter-fill meter-fill--actual" id="bar-act" style="width: 47%;"></div></div>
+                <span class="meter-num" id="num-act">4,680</span>
+              </div>
+            </div>
+            <p class="sim-note" id="sim-card-note">Estadísticas alineadas: el optimizador asignó un algoritmo de unión y memoria acordes al volumen real.</p>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h3 class="bloque-title">⚠️ 3. Importancia</h3>
+          <ul class="clean-list">
+            <li><strong>Detecta desvíos de cardinalidad y cuellos de botella:</strong> Una brecha amplia entre filas estimadas y reales altera operadores y orden de ejecución; el plan real aporta evidencia para decidir índices y reducir lecturas amplias, ordenamientos y CPU.</li>
+            <li><strong>Análisis integral con STATISTICS IO/TIME:</strong> Debe combinarse con <code>SET STATISTICS IO ON</code> (lecturas lógicas/físicas) y <code>SET STATISTICS TIME ON</code> (CPU y tiempo transcurrido), considerando caché y carga del servidor; el <code>%</code> sigue sin ser un cronómetro.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="bloque bloque--white sql-block">
+        <h3 class="bloque-title">💻 4. Ejemplo (GradosTitulos)</h3>
+        <p class="sql-desc">Ejecución de conteo en <code>Tramita.Tramite</code> activando <strong>Ctrl + M</strong> junto con <code>SET STATISTICS IO ON</code> y <code>SET STATISTICS TIME ON</code> para comparar propiedades del plan y métricas en la pestaña <em>Mensajes</em>.</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dots" aria-hidden="true"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></span>SSMS · Leccion_3_3_Plan_Real.sql</span>
+            <button type="button" class="copy-btn no-print" onclick="copySql(this, 'sql-3-3')">Copiar SQL</button>
+          </div>
+          <pre id="sql-3-3"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+
+<span class="cm">-- Activar "Incluir plan de ejecución real" (Ctrl + M) y ejecutar con F5</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+<span class="kw">GO</span>
+
+<span class="kw">SELECT</span> <span class="fn">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">GO</span>
+
+<span class="kw">SET STATISTICS IO OFF</span>;
+<span class="kw">SET STATISTICS TIME OFF</span>;
+<span class="kw">GO</span></pre>
+        </div>
+      </section>
+
+      <!-- 5. Ejercicio -->
+      <section class="bloque bloque--ejercicio">
+        <h3 class="bloque-title">📝 5. Ejercicio</h3>
+        <p class="ejercicio-text">En SSMS, activa el plan real (<strong>Ctrl + M</strong>) junto con <code>SET STATISTICS IO ON</code> y <code>SET STATISTICS TIME ON</code>; ejecuta <code>SELECT TOP (100) * FROM Tramita.Tramite;</code> y después la consulta <code>COUNT_BIG(*)</code>. Registra operadores, filas estimadas vs. reales, lecturas lógicas y tiempos de CPU/transcurrido en una tabla breve, y añade una conclusión de 5 a 8 líneas indicando qué consulta realizó más trabajo y qué evidencia la respalda.</p>
+      </section>
+
+      <!-- 6. Quiz -->
+      <section class="bloque" aria-label="Quiz Lección 3.3">
+        <div class="quiz-head">
+          <h3 class="bloque-title">🧠 6. Quiz (5 preguntas)</h3>
+          <span class="quiz-score" id="score-3-3">Aciertos: 0 / 5</span>
+        </div>
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="3-3-1" data-ans="b">
+            <p class="quiz-q">1. ¿Qué muestra el plan de ejecución real?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-1','a',this)"><span class="quiz-letter">a)</span> Solo la estrategia prevista antes de ejecutar la consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-1','b',this)"><span class="quiz-letter">b)</span> Las operaciones utilizadas durante la ejecución y datos observados, como filas reales.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-1','c',this)"><span class="quiz-letter">c)</span> Únicamente la estructura de las tablas.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-3-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué combinación de teclas activa el plan de ejecución real en SSMS?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-2','a',this)"><span class="quiz-letter">a)</span> Ctrl + M</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-2','b',this)"><span class="quiz-letter">b)</span> Ctrl + L</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-2','c',this)"><span class="quiz-letter">c)</span> Ctrl + F</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-3-3" data-ans="c">
+            <p class="quiz-q">3. ¿Qué debe hacerse para obtener un plan de ejecución real?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-3','a',this)"><span class="quiz-letter">a)</span> Solo compilar la consulta sin ejecutarla.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-3','b',this)"><span class="quiz-letter">b)</span> Abrir el Explorador de objetos.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-3','c',this)"><span class="quiz-letter">c)</span> Activar la opción de plan real y ejecutar la consulta.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-3-4" data-ans="a">
+            <p class="quiz-q">4. ¿Por qué es útil comparar filas estimadas con filas reales?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-4','a',this)"><span class="quiz-letter">a)</span> Para detectar diferencias entre lo esperado por el optimizador y lo que ocurrió.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-4','b',this)"><span class="quiz-letter">b)</span> Para conocer la contraseña del servidor.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-4','c',this)"><span class="quiz-letter">c)</span> Para cambiar automáticamente el esquema de la tabla.</button>
+            </div>
+          </div>
+          <div class="quiz-item quiz-item--wide" data-q="3-3-5" data-ans="b">
+            <p class="quiz-q">5. ¿Qué herramientas complementan el análisis del plan real con métricas de E/S y tiempo?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-5','a',this)"><span class="quiz-letter">a)</span> CREATE TABLE y DROP TABLE.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-5','b',this)"><span class="quiz-letter">b)</span> SET STATISTICS IO ON y SET STATISTICS TIME ON.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-3-5','c',this)"><span class="quiz-letter">c)</span> USE master y GO únicamente.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key">
+          <div><span class="answer-key-label">Respuestas correctas:</span> 1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. b</div>
+        </div>
+      </section>
+    </article>
+
+    <!-- ==================== LECCIÓN 3.4 ==================== -->
+    <article class="leccion" id="leccion-3-4" data-lesson="3.4">
+      <!-- 1. Título y Objetivo -->
+      <header class="bloque-header">
+        <div class="bloque-tag-row">
+          <span class="bloque-eyebrow">🎯 1. Título y Objetivo</span>
+          <span class="leccion-badge">LECCIÓN 3.4</span>
+        </div>
+        <h2>¿Qué son los operadores de ejecución más importantes?</h2>
+        <div class="objetivo-box">
+          <strong>Objetivo:</strong> Identificar e interpretar los operadores más importantes de un plan de ejecución de SQL Server para comprender cómo se procesan las consultas y detectar operaciones que pueden afectar su rendimiento.
+        </div>
+      </header>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="two-col-grid">
+        <section class="bloque">
+          <h3 class="bloque-title">💡 2. Concepto Simple</h3>
+          <ul class="clean-list">
+            <li><strong>Acceso a datos:</strong> <code>Table Scan</code> (recorre toda la tabla), <code>Index Scan</code> (recorre páginas del índice), <code>Index Seek</code> (busca claves selectivas) y <code>Key/RID Lookup</code> (búsquedas extra para columnas no incluidas en el índice).</li>
+            <li><strong>Unión y transformación:</strong> <code>Nested Loops</code> (entrada pequeña + índice), <code>Hash Match</code> (estructura hash para conjuntos grandes), <code>Merge Join</code> (entradas ya ordenadas), <code>Sort</code> (ordena filas; puede usar <code>tempdb</code>), <code>Stream/Hash Aggregate</code>, <code>Filter</code>, <code>Top</code> y <code>Compute Scalar</code>.</li>
+            <li><strong>Criterio de lectura:</strong> Se lee de <strong>derecha a izquierda</strong> y de arriba hacia abajo. Un <code>Table Scan</code> puede ser correcto en tablas pequeñas y un <code>Index Seek</code> no garantiza por sí solo rapidez total.</li>
+          </ul>
+          <div class="mini-visual">
+            <p class="mini-visual-title">Explorador rápido de operadores clave</p>
+            <div class="op-filter-row no-print">
+              <button type="button" class="sim-btn is-active" onclick="filterOperators('all', this)">Todos</button>
+              <button type="button" class="sim-btn" onclick="filterOperators('access', this)">Acceso</button>
+              <button type="button" class="sim-btn" onclick="filterOperators('join', this)">Unión</button>
+              <button type="button" class="sim-btn" onclick="filterOperators('proc', this)">Proceso y Agregado</button>
+            </div>
+            <div class="op-grid" id="op-grid-3-4">
+              <div class="op-card" data-cat="access"><span class="op-name">Table Scan</span><span class="op-desc">Recorre todas las filas de la tabla.</span></div>
+              <div class="op-card" data-cat="access"><span class="op-name">Index Scan</span><span class="op-desc">Recorre páginas de un índice.</span></div>
+              <div class="op-card" data-cat="access"><span class="op-name">Index Seek</span><span class="op-desc">Busca claves selectivas en el índice.</span></div>
+              <div class="op-card" data-cat="access"><span class="op-name">Key / RID Lookup</span><span class="op-desc">Recupera columnas faltantes del índice.</span></div>
+              <div class="op-card" data-cat="join"><span class="op-name">Nested Loops</span><span class="op-desc">Entrada pequeña + búsqueda indexada.</span></div>
+              <div class="op-card" data-cat="join"><span class="op-name">Hash Match</span><span class="op-desc">Tabla hash para conjuntos grandes.</span></div>
+              <div class="op-card" data-cat="join"><span class="op-name">Merge Join</span><span class="op-desc">Une dos entradas ya ordenadas.</span></div>
+              <div class="op-card" data-cat="proc"><span class="op-name">Sort</span><span class="op-desc">Ordena filas; puede usar tempdb.</span></div>
+              <div class="op-card" data-cat="proc"><span class="op-name">Stream / Hash Agg.</span><span class="op-desc">Calcula COUNT, SUM o GROUP BY.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h3 class="bloque-title">⚠️ 3. Importancia</h3>
+          <ul class="clean-list">
+            <li><strong>Diagnóstico fundamentado de recursos:</strong> Reconocer <em>scans</em> extensos, <em>lookups</em> repetidos, ordenamientos y estimaciones erróneas explica por qué una consulta consume exceso de CPU, memoria y lecturas de disco.</li>
+            <li><strong>Mejor atención al negocio:</strong> Evitar lecturas innecesarias acelera consultas de trámites y pagos y permite atender más solicitudes simultáneas; toda optimización debe validarse con plan real, lecturas lógicas y tiempos.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="bloque bloque--white sql-block">
+        <h3 class="bloque-title">💻 4. Ejemplo (GradosTitulos)</h3>
+        <p class="sql-desc">Comprobación de esquemas disponibles y análisis con <strong>Ctrl + M</strong> de <code>SELECT TOP (100) *</code> en <code>Tramite.Tramite</code> y <code>Tramite.Pago</code> para observar el operador de acceso junto al operador <code>Top</code> y comparar sus lecturas lógicas.</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dots" aria-hidden="true"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></span>SSMS · Leccion_3_4_Operadores.sql</span>
+            <button type="button" class="copy-btn no-print" onclick="copySql(this, 'sql-3-4')">Copiar SQL</button>
+          </div>
+          <pre id="sql-3-4"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="cm">-- Verificar el nombre real de esquema (Tramite vs. Tramita)</span>
+<span class="kw">SELECT</span> s.name <span class="kw">AS</span> Esquema, t.name <span class="kw">AS</span> Tabla
+<span class="kw">FROM</span> sys.tables <span class="kw">AS</span> t
+<span class="kw">INNER JOIN</span> sys.schemas <span class="kw">AS</span> s <span class="kw">ON</span> t.schema_id = s.schema_id
+<span class="kw">WHERE</span> t.name <span class="kw">IN</span> (<span class="str">'Tramite'</span>, <span class="str">'Pago'</span>) <span class="kw">ORDER BY</span> s.name, t.name;
+<span class="kw">GO</span>
+
+<span class="cm">-- Activar Include Actual Execution Plan (Ctrl + M)</span>
+<span class="kw">SET STATISTICS IO ON</span>; <span class="kw">SET STATISTICS TIME ON</span>; <span class="kw">GO</span>
+<span class="kw">SELECT TOP</span> (100) * <span class="kw">FROM</span> Tramite.Tramite;
+<span class="kw">SELECT TOP</span> (100) * <span class="kw">FROM</span> Tramite.Pago;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO OFF</span>; <span class="kw">SET STATISTICS TIME OFF</span>; <span class="kw">GO</span></pre>
+        </div>
+      </section>
+
+      <!-- 5. Ejercicio -->
+      <section class="bloque bloque--ejercicio">
+        <h3 class="bloque-title">📝 5. Ejercicio</h3>
+        <p class="ejercicio-text">En SSMS sobre <strong>GradosTitulos</strong>, confirma el esquema real de <code>Tramite</code> y <code>Pago</code>, activa <strong>Ctrl + M</strong> y ejecuta por separado las dos consultas <code>TOP (100)</code> manteniendo <code>SET STATISTICS IO</code> y <code>TIME</code> activos. Identifica si realizó <em>scan</em> o <em>seek</em>, el efecto del operador <code>Top</code>, las lecturas lógicas y el tiempo de CPU, y entrega una tabla comparativa con una conclusión breve.</p>
+      </section>
+
+      <!-- 6. Quiz -->
+      <section class="bloque" aria-label="Quiz Lección 3.4">
+        <div class="quiz-head">
+          <h3 class="bloque-title">🧠 6. Quiz (5 preguntas)</h3>
+          <span class="quiz-score" id="score-3-4">Aciertos: 0 / 5</span>
+        </div>
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="3-4-1" data-ans="b">
+            <p class="quiz-q">1. ¿Qué función cumple un operador de ejecución en SQL Server?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-1','a',this)"><span class="quiz-letter">a)</span> Define los permisos de los usuarios.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-1','b',this)"><span class="quiz-letter">b)</span> Representa una operación que SQL Server realiza para procesar una consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-1','c',this)"><span class="quiz-letter">c)</span> Crea automáticamente una base de datos.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-4-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué hace principalmente un Index Seek?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-2','a',this)"><span class="quiz-letter">a)</span> Busca directamente en una estructura de índice las claves que cumplen una condición.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-2','b',this)"><span class="quiz-letter">b)</span> Elimina todos los registros de una tabla.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-2','c',this)"><span class="quiz-letter">c)</span> Ordena siempre todos los datos de la base.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-4-3" data-ans="c">
+            <p class="quiz-q">3. ¿Qué operador suele utilizarse para combinar dos conjuntos de filas mediante una estructura hash?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-3','a',this)"><span class="quiz-letter">a)</span> Sort.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-3','b',this)"><span class="quiz-letter">b)</span> Top.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-3','c',this)"><span class="quiz-letter">c)</span> Hash Match.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-4-4" data-ans="b">
+            <p class="quiz-q">4. ¿Qué información permite revisar SET STATISTICS IO ON?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-4','a',this)"><span class="quiz-letter">a)</span> Los permisos de acceso a la tabla.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-4','b',this)"><span class="quiz-letter">b)</span> Las lecturas realizadas durante la consulta, incluidas las lecturas lógicas.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-4','c',this)"><span class="quiz-letter">c)</span> La cantidad de usuarios conectados al servidor.</button>
+            </div>
+          </div>
+          <div class="quiz-item quiz-item--wide" data-q="3-4-5" data-ans="c">
+            <p class="quiz-q">5. ¿Cuál afirmación sobre Table Scan es correcta?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-5','a',this)"><span class="quiz-letter">a)</span> Siempre indica que la consulta está mal optimizada.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-5','b',this)"><span class="quiz-letter">b)</span> Solo aparece cuando una tabla no contiene datos.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-4-5','c',this)"><span class="quiz-letter">c)</span> Puede ser adecuado según el tamaño de la tabla y la cantidad de filas solicitadas.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key">
+          <div><span class="answer-key-label">Respuestas correctas:</span> 1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. c</div>
+        </div>
+      </section>
+    </article>
+
+    <!-- ==================== LECCIÓN 3.5 ==================== -->
+    <article class="leccion" id="leccion-3-5" data-lesson="3.5">
+      <!-- 1. Título y Objetivo -->
+      <header class="bloque-header">
+        <div class="bloque-tag-row">
+          <span class="bloque-eyebrow">🎯 1. Título y Objetivo</span>
+          <span class="leccion-badge">LECCIÓN 3.5</span>
+        </div>
+        <h2>¿Cómo interpretar el costo estimado de los operadores?</h2>
+        <div class="objetivo-box">
+          <strong>Objetivo:</strong> Aprender a interpretar el costo estimado de los operadores en un plan de ejecución de SQL Server, comprendiendo qué representa, cómo se compara y cuáles son sus limitaciones para identificar oportunidades de optimización.
+        </div>
+      </header>
+
+      <!-- 2. Concepto Simple & 3. Importancia -->
+      <div class="two-col-grid">
+        <section class="bloque">
+          <h3 class="bloque-title">💡 2. Concepto Simple</h3>
+          <ul class="clean-list">
+            <li><strong>Modelo de costos (I/O + CPU):</strong> Es una valoración interna del optimizador para comparar alternativas. <code>Estimated Operator Cost</code> mide la operación concreta y <code>Estimated Subtree Cost</code> acumula el costo del operador más las etapas que lo alimentan.</li>
+            <li><strong>Limitaciones del modelo:</strong> Se basa en estadísticas, cardinalidades y supuestos internos; no refleja la carga actual del servidor, bloqueos, latencia real de disco ni efectos de concurrencia.</li>
+            <li><strong>Los % en SSMS son relativos, no tiempo real:</strong> Indican la proporción del costo estimado dentro de ese plan (un costo de 5 no equivale a 5 segundos ni a 5 % de CPU).</li>
+          </ul>
+          <div class="mini-visual">
+            <p class="mini-visual-title">Ejemplo ilustrativo: Acumulación de Estimated Subtree Cost (lectura &lt;-)</p>
+            <div class="cost-pipeline">
+              <div class="cost-node">
+                <div class="cost-node-head"><span>SELECT</span><span class="cost-pct">0%</span></div>
+                <div class="cost-bar-bg"><div class="cost-bar-val" style="width: 2%;"></div></div>
+                <div class="cost-meta">Op: 0.000<br>Subtree: 0.015 (Total)</div>
+              </div>
+              <div class="cost-node">
+                <div class="cost-node-head"><span>Top</span><span class="cost-pct">8%</span></div>
+                <div class="cost-bar-bg"><div class="cost-bar-val" style="width: 8%;"></div></div>
+                <div class="cost-meta">Op: 0.001<br>Subtree: 0.015</div>
+              </div>
+              <div class="cost-node">
+                <div class="cost-node-head"><span>Index Scan</span><span class="cost-pct">92%</span></div>
+                <div class="cost-bar-bg"><div class="cost-bar-val" style="width: 92%;"></div></div>
+                <div class="cost-meta">I/O + CPU = 0.014<br>Subtree: 0.014</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h3 class="bloque-title">⚠️ 3. Importancia</h3>
+          <ul class="clean-list">
+            <li><strong>Localiza trabajo previsto y errores de cardinalidad:</strong> Señala dónde espera trabajar más el motor (ordenamientos, <em>hash joins</em>, recorridos) y ayuda a detectar estimaciones erróneas que conducen a mala memoria o algoritmo de unión.</li>
+            <li><strong>Decisión final con evidencia real:</strong> Un operador con porcentaje alto merece revisión, pero no demuestra por sí solo un cuello de botella; debe confirmarse con filas reales, lecturas lógicas, CPU y duración bajo carga representativa.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 4. Ejemplo (GradosTitulos) -->
+      <section class="bloque bloque--white sql-block">
+        <h3 class="bloque-title">💻 4. Ejemplo (GradosTitulos)</h3>
+        <p class="sql-desc">Inspección tabular del costo estimado con <code>SET SHOWPLAN_ALL ON</code> (columnas <code>EstimateRows</code>, <code>EstimateIO</code>, <code>EstimateCPU</code> y <code>TotalSubtreeCost</code>) y contraste posterior con la ejecución real en <code>Tramita.Tramite</code>.</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dots" aria-hidden="true"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></span>SSMS · Leccion_3_5_Costo_Estimado.sql</span>
+            <button type="button" class="copy-btn no-print" onclick="copySql(this, 'sql-3-5')">Copiar SQL</button>
+          </div>
+          <pre id="sql-3-5"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+
+<span class="cm">-- 1. Obtener tabla de costos estimados sin ejecutar el SELECT</span>
+<span class="kw">SET SHOWPLAN_ALL ON</span>;
+<span class="kw">GO</span>
+<span class="kw">SELECT TOP</span> (100) * <span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">GO</span>
+<span class="kw">SET SHOWPLAN_ALL OFF</span>;
+<span class="kw">GO</span>
+
+<span class="cm">-- 2. Contrastar con plan real (Ctrl + M) y mediciones reales</span>
+<span class="kw">SET STATISTICS IO ON</span>; <span class="kw">SET STATISTICS TIME ON</span>; <span class="kw">GO</span>
+<span class="kw">SELECT TOP</span> (100) * <span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO OFF</span>; <span class="kw">SET STATISTICS TIME OFF</span>; <span class="kw">GO</span></pre>
+        </div>
+      </section>
+
+      <!-- 5. Ejercicio -->
+      <section class="bloque bloque--ejercicio">
+        <h3 class="bloque-title">📝 5. Ejercicio</h3>
+        <p class="ejercicio-text">En SSMS dentro de <strong>GradosTitulos</strong>, genera el plan estimado (<strong>Ctrl + L</strong>) de <code>SELECT TOP (100) *</code> para <code>Tramita.Tramite</code> y <code>Tramita.Pago</code> (verifica el esquema real con <code>sys.tables</code>) y registra <code>Estimated Operator Cost</code>, <code>Estimated Subtree Cost</code> y filas estimadas. Luego ejecuta ambas con plan real (<strong>Ctrl + M</strong>) y <code>STATISTICS IO / TIME</code>, completa la tabla comparativa y concluye por qué un costo estimado alto no equivale automáticamente a lentitud real.</p>
+      </section>
+
+      <!-- 6. Quiz -->
+      <section class="bloque" aria-label="Quiz Lección 3.5">
+        <div class="quiz-head">
+          <h3 class="bloque-title">🧠 6. Quiz (5 preguntas)</h3>
+          <span class="quiz-score" id="score-3-5">Aciertos: 0 / 5</span>
+        </div>
+        <div class="quiz-grid">
+          <div class="quiz-item" data-q="3-5-1" data-ans="b">
+            <p class="quiz-q">1. ¿Qué representa el costo estimado de un operador?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-1','a',this)"><span class="quiz-letter">a)</span> El tiempo exacto en segundos que tardará la operación.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-1','b',this)"><span class="quiz-letter">b)</span> Una estimación interna del optimizador sobre los recursos que requiere la operación.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-1','c',this)"><span class="quiz-letter">c)</span> El porcentaje de usuarios conectados a la base de datos.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-5-2" data-ans="a">
+            <p class="quiz-q">2. ¿Qué significa Estimated Subtree Cost?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-2','a',this)"><span class="quiz-letter">a)</span> El costo estimado acumulado del operador y las operaciones que alimentan su resultado.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-2','b',this)"><span class="quiz-letter">b)</span> La cantidad exacta de filas almacenadas en la tabla.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-2','c',this)"><span class="quiz-letter">c)</span> El tamaño físico del archivo de datos en MB.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-5-3" data-ans="c">
+            <p class="quiz-q">3. ¿Los porcentajes de costo mostrados en el plan gráfico representan porcentajes del tiempo real?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-3','a',this)"><span class="quiz-letter">a)</span> Sí, siempre representan el tiempo real.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-3','b',this)"><span class="quiz-letter">b)</span> Sí, pero solo cuando hay índices.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-3','c',this)"><span class="quiz-letter">c)</span> No, representan proporciones del costo estimado del plan.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="3-5-4" data-ans="b">
+            <p class="quiz-q">4. ¿Qué debe hacerse para comprobar si una operación estimada costosa afecta realmente el rendimiento?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-4','a',this)"><span class="quiz-letter">a)</span> Eliminar inmediatamente el operador.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-4','b',this)"><span class="quiz-letter">b)</span> Revisar el plan real, las lecturas, CPU y duración de la consulta.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-4','c',this)"><span class="quiz-letter">c)</span> Cambiar el nombre de la tabla.</button>
+            </div>
+          </div>
+          <div class="quiz-item quiz-item--wide" data-q="3-5-5" data-ans="a">
+            <p class="quiz-q">5. ¿Qué puede indicar una gran diferencia entre filas estimadas y reales?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-5','a',this)"><span class="quiz-letter">a)</span> Un posible problema de estimación de cardinalidad, estadísticas o supuestos del optimizador.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-5','b',this)"><span class="quiz-letter">b)</span> Que el servidor siempre está apagado.</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz('3-5-5','c',this)"><span class="quiz-letter">c)</span> Que la consulta no utiliza SQL Server.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key">
+          <div><span class="answer-key-label">Respuestas correctas:</span> 1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. a</div>
+        </div>
+      </section>
+    </article>
+
+  </main>
+
+  <footer class="doc-footer">
+    <span>MÓDULO 3: Análisis de planes de ejecución y diagnóstico de consultas · Base de práctica: GradosTitulos</span>
+    <span>Fuentes del cuaderno: Lecciones 3.1 a 3.5 (SQL Server &amp; SSMS)</span>
+  </footer>
+
+  <api-shim></api-shim>
+  <script>
+    const quizAnswers = {};
+
+    function applyQuizState() {
+      const lessonIds = ['3-1', '3-2', '3-3', '3-4', '3-5'];
+      let totalCorrect = 0;
+
+      for (let i = 0; i < lessonIds.length; i++) {
+        const lid = lessonIds[i];
+        let lessonCorrect = 0;
+        for (let q = 1; q <= 5; q++) {
+          const qId = `${lid}-${q}`;
+          const item = document.querySelector(`.quiz-item[data-q="${qId}"]`);
+          if (!item) continue;
+          const correctLetter = item.getAttribute('data-ans');
+          const chosen = quizAnswers[qId] || null;
+          const opts = item.querySelectorAll('.quiz-opt');
+
+          for (let k = 0; k < opts.length; k++) {
+            const btn = opts[k];
+            btn.classList.remove('is-correct', 'is-wrong');
+            const optLetters = ['a', 'b', 'c'];
+            const letter = optLetters[k];
+            if (chosen) {
+              if (letter === chosen && chosen === correctLetter) {
+                btn.classList.add('is-correct');
+              } else if (letter === chosen && chosen !== correctLetter) {
+                btn.classList.add('is-wrong');
+              } else if (letter === correctLetter) {
+                btn.classList.add('is-correct');
+              }
+            }
+          }
+          if (chosen && chosen === correctLetter) {
+            lessonCorrect++;
+          }
+        }
+        totalCorrect += lessonCorrect;
+        const scoreEl = document.getElementById(`score-${lid}`);
+        if (scoreEl) {
+          scoreEl.textContent = `Aciertos: ${lessonCorrect} / 5`;
+        }
+      }
+
+      const globalEl = document.getElementById('global-score');
+      if (globalEl) {
+        globalEl.textContent = `${totalCorrect} / 25`;
+      }
+    }
+
+    async function persistQuizState() {
+      if (typeof window.notebookAppApi !== 'undefined' && window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({ quizAnswers: quizAnswers });
+        } catch (err) {
+          /* Ignorar si el host rechaza fuera de sandbox */
+        }
+      }
+    }
+
+    function answerQuiz(qId, letter, btnEl) {
+      if (!qId || !letter) return;
+      quizAnswers[qId] = letter;
+      applyQuizState();
+      persistQuizState();
+    }
+
+    function resetAllQuizzes(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = `Reiniciar cuestionarios`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `Reiniciar cuestionarios`;
+      const keys = Object.keys(quizAnswers);
+      for (let i = 0; i < keys.length; i++) {
+        delete quizAnswers[keys[i]];
+      }
+      applyQuizState();
+      persistQuizState();
+    }
+
+    function copySql(btn, preId) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || '';
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.classList.add('is-copied');
+          btn.textContent = `Copiado`;
+          setTimeout(function () {
+            btn.classList.remove('is-copied');
+            btn.textContent = `Copiar SQL`;
+          }, 1800);
+        }).catch(function () {
+          btn.textContent = `Selecciona el texto`;
+        });
+      }
+    }
+
+    function setCardinalityCase(mode, btn) {
+      const barEst = document.getElementById('bar-est');
+      const barAct = document.getElementById('bar-act');
+      const numEst = document.getElementById('num-est');
+      const numAct = document.getElementById('num-act');
+      const note = document.getElementById('sim-card-note');
+      if (!barEst || !barAct || !numEst || !numAct || !note) return;
+
+      if (btn && btn.parentElement) {
+        const siblings = btn.parentElement.querySelectorAll('.sim-btn');
+        for (let i = 0; i < siblings.length; i++) {
+          siblings[i].classList.remove('is-active');
+        }
+        btn.classList.add('is-active');
+      }
+
+      if (mode === 'under') {
+        barEst.style.width = `8%`;
+        barAct.style.width = `92%`;
+        barAct.classList.add('meter-fill--warn');
+        numEst.textContent = `350`;
+        numAct.textContent = `48,200`;
+        note.textContent = `Brecha alta: el optimizador pudo elegir Nested Loops o poca memoria, provocando lecturas excesivas o derrames a tempdb.`;
+      } else {
+        barEst.style.width = `45%`;
+        barAct.style.width = `47%`;
+        barAct.classList.remove('meter-fill--warn');
+        numEst.textContent = `4,500`;
+        numAct.textContent = `4,680`;
+        note.textContent = `Estadísticas alineadas: el optimizador asignó un algoritmo de unión y memoria acordes al volumen real.`;
+      }
+    }
+
+    function filterOperators(cat, btn) {
+      const grid = document.getElementById('op-grid-3-4');
+      if (!grid) return;
+      if (btn && btn.parentElement) {
+        const siblings = btn.parentElement.querySelectorAll('.sim-btn');
+        for (let i = 0; i < siblings.length; i++) {
+          siblings[i].classList.remove('is-active');
+        }
+        btn.classList.add('is-active');
+      }
+      const cards = grid.querySelectorAll('.op-card');
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (cat === 'all' || card.getAttribute('data-cat') === cat) {
+          card.classList.remove('is-hidden');
+        } else {
+          card.classList.add('is-hidden');
+        }
+      }
+    }
+
+    async function initApp() {
+      if (typeof window.notebookAppApi !== 'undefined' && window.notebookAppApi) {
+        try {
+          if (typeof window.notebookAppApi.getAppState === 'function') {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && saved.quizAnswers && typeof saved.quizAnswers === 'object') {
+              const keys = Object.keys(saved.quizAnswers);
+              for (let i = 0; i < keys.length; i++) {
+                quizAnswers[keys[i]] = saved.quizAnswers[keys[i]];
+              }
+            }
+          }
+        } catch (err) {
+          /* Continuar con estado inicial */
+        }
+        applyQuizState();
+        if (typeof window.notebookAppApi.notifyAppReady === 'function') {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } else {
+        applyQuizState();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 3</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

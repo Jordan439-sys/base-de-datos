@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Módulo 2: Diagnóstico de consultas lentas en SQL Server — GradosTitulos</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Paleta corporativa: azul marino, azul cobalto, gris claro y tarjetas blancas */
+      --background: #f4f6f8;
+      --surface-card: #ffffff;
+      --surface-container-low: #f8fafc;
+      --surface-container: #edf1f5;
+      --surface-container-high: #e2e8f0;
+
+      --navy: #0a2540;
+      --navy-deep: #07192c;
+      --on-navy: #ffffff;
+      --on-navy-muted: #cbd5e1;
+
+      --primary: #0066cc;
+      --primary-hover: #0052a3;
+      --on-primary: #ffffff;
+      --primary-container: #e6f0fa;
+      --on-primary-container: #0a2540;
+
+      --on-surface: #0a2540;
+      --on-surface-body: #1e293b;
+      --on-surface-variant: #475569;
+
+      --outline: #94a3b8;
+      --outline-variant: #dbe2ea;
+
+      /* Semánticos */
+      --positive: #15803d;
+      --positive-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --error: #b91c1c;
+      --error-bg: #fee2e2;
+      --on-error: #ffffff;
+
+      /* Sintaxis T-SQL */
+      --code-kw: #7dd3fc;
+      --code-fn: #fcd34d;
+      --code-str: #86efac;
+      --code-cmt: #94a3b8;
+      --code-text: #f1f5f9;
+
+      /* Series de datos */
+      --data-1: #0066cc;
+      --data-2: #0a2540;
+      --data-3: #0d9488;
+      --data-4: #d97706;
+      --data-context: #cbd5e1;
+
+      /* Tipografía */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Bordes y elevación */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.5rem;
+      --rounded-xl: 0.75rem;
+      --rounded-full: 9999px;
+      --shadow-card: 0 4px 16px -2px rgba(10, 37, 64, 0.08), 0 1px 4px rgba(10, 37, 64, 0.04);
+      --shadow-elevated: 0 10px 26px -6px rgba(10, 37, 64, 0.14);
+      --rule: 1px solid var(--outline-variant);
+      --indicator: 3px solid var(--primary);
+      --focus: var(--primary);
+
+      /* Escala tipográfica */
+      --display-size: clamp(1.625rem, 1.25rem + 1.4vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.65vw, 1.45rem);
+      --subhead-size: clamp(0.95rem, 0.92rem + 0.2vw, 1.0625rem);
+      --body-size: 0.9375rem;
+      --label-size: 0.75rem;
+
+      /* Espaciado */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Movimiento */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface-body);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    *:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Contenedor principal */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Cabecera ejecutiva superior (no se imprime para que cada hoja PDF sea exactamente 1 lección) */
+    .module-masthead {
+      background: var(--navy);
+      color: var(--on-navy);
+      border-radius: var(--rounded-xl);
+      padding: var(--space-lg) var(--space-xl);
+      box-shadow: var(--shadow-elevated);
+      border-bottom: 4px solid var(--primary);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .masthead-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--code-kw);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .masthead-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-navy);
+    }
+    .masthead-title strong {
+      font-weight: 600;
+    }
+    .masthead-subtitle {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-navy-muted);
+      font-size: var(--subhead-size);
+      max-width: 65ch;
+    }
+    .masthead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline-light {
+      background: transparent;
+      color: var(--on-navy);
+      border-color: var(--on-navy-muted);
+    }
+    .btn-outline-light:hover {
+      background: var(--navy-deep);
+      border-color: var(--on-navy);
+    }
+    .btn-subtle {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .btn-subtle:hover { background: var(--surface-container-high); }
+
+    .masthead-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--on-surface-variant);
+    }
+    .lesson-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--navy-deep);
+      color: var(--on-navy-muted);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .progress-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-navy);
+    }
+    .progress-stat strong {
+      color: var(--code-fn);
+    }
+
+    /* Tarjeta de cada Lección */
+    .leccion {
+      background: var(--surface-card);
+      border: var(--rule);
+      border-radius: var(--rounded-xl);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* 1. Título y Objetivo */
+    .leccion-header {
+      background: var(--navy);
+      color: var(--on-navy);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .leccion-header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .leccion-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+    .leccion-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-navy-muted);
+    }
+    .leccion-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-navy);
+    }
+    .objetivo-box {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background: var(--navy-deep);
+      border-left: 3px solid var(--code-kw);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+      font-size: 0.9rem;
+      color: var(--on-navy);
+    }
+    .objetivo-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--code-kw);
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+
+    /* Cuerpo de la lección en grid asimétrico */
+    .leccion-body {
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .col-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Bloques internos de sección (partes 2 a 6) */
+    .part-block {
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .part-block--highlight {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-left: 4px solid var(--primary);
+    }
+    .part-block--warning {
+      background: var(--surface-container-low);
+      border-left: 4px solid var(--data-4);
+    }
+    .part-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .part-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .part-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-container);
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+    }
+    .part-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9rem;
+    }
+    .part-list li::marker {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .part-note {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+    }
+
+    .sql-wrap + .sql-wrap {
+      margin-top: var(--space-xs);
+    }
+    .sql-wrap--hidden {
+      display: none;
+    }
+    .sql-wrap--mb {
+      margin-bottom: var(--space-xs);
+    }
+    .sql-wrap {
+      background: var(--navy-deep);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      border: 1px solid var(--navy);
+    }
+    .sql-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--navy);
+      border-bottom: 1px solid var(--on-surface-variant);
+    }
+    .sql-lang {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--code-kw);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .copy-btn {
+      background: transparent;
+      color: var(--on-navy-muted);
+      border: 1px solid var(--on-surface-variant);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .copy-btn:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .sql-code {
+      margin: 0;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--code-text);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .kw { color: var(--code-kw); font-weight: 500; }
+    .fn { color: var(--code-fn); }
+    .str { color: var(--code-str); }
+    .cmt { color: var(--code-cmt); font-style: italic; }
+
+    /* Visual conceptual card */
+    .visual-card {
+      background: var(--surface-card);
+      border: var(--rule);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .visual-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .visual-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      min-height: 30px;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .seg-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .visual-caption {
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Checklist interactivo del ejercicio SSMS */
+    .steps-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      border-radius: var(--rounded);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-item:hover {
+      background: var(--surface-container);
+    }
+    .step-check {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-item.is-done .step-text {
+      color: var(--on-surface-variant);
+      text-decoration: line-through;
+    }
+    .caution-strip {
+      margin-top: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-left: 3px solid var(--warning);
+      border-radius: var(--rounded);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* 6. Sección Quiz (5 preguntas) */
+    .quiz-section {
+      padding: 0 var(--space-lg) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-panel {
+      background: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .q-card {
+      background: var(--surface-card);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .q-prompt {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--navy);
+      line-height: 1.35;
+    }
+    .q-options {
+      display: grid;
+      gap: 4px;
+    }
+    .q-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      width: 100%;
+      min-height: 36px;
+      text-align: left;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      line-height: 1.3;
+      color: var(--on-surface-body);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .q-opt:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .q-opt.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 600;
+    }
+    .q-opt.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .q-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+      border-top: var(--rule);
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+    }
+    .answer-key {
+      color: var(--navy);
+      background: var(--surface-card);
+      border: var(--rule);
+      padding: 4px 10px;
+      border-radius: var(--rounded);
+    }
+    .answer-key.is-masked .key-values {
+      filter: blur(5px);
+      user-select: none;
+    }
+    .quiz-score-pill {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Clases SVG para evitar hex inline */
+    .svg-bg { fill: var(--surface-container-low); }
+    .svg-card { fill: var(--surface-card); stroke: var(--outline-variant); stroke-width: 1.5; }
+    .svg-navy { fill: var(--navy); }
+    .svg-primary { fill: var(--primary); }
+    .svg-primary-soft { fill: var(--primary-container); stroke: var(--primary); stroke-width: 1.5; }
+    .svg-teal { fill: var(--data-3); }
+    .svg-amber { fill: var(--data-4); }
+    .svg-muted { fill: var(--data-context); }
+    .svg-stroke-primary { stroke: var(--primary); stroke-width: 2; fill: none; }
+    .svg-stroke-navy { stroke: var(--navy); stroke-width: 1.5; fill: none; }
+    .svg-text-dark { fill: var(--navy); font-family: var(--font-body); font-weight: 600; }
+    .svg-text-sub { fill: var(--on-surface-variant); font-family: var(--font-label); }
+    .svg-text-white { fill: var(--on-navy); font-family: var(--font-label); font-weight: 600; }
+
+    /* Adaptación móvil */
+    @media (max-width: 820px) {
+      .leccion-body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .module-masthead,
+      .leccion-header,
+      .leccion-body,
+      .quiz-section {
+        padding-left: var(--space-md);
+        padding-right: var(--space-md);
+      }
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Reglas explícitas de exportación a PDF / impresión: 1 lección por hoja */
+    @page {
+      size: letter portrait;
+      margin: 9mm;
+    }
+
+    @media print {
+      .leccion { page-break-after: always; }
+      body { background: white; }
+
+      .no-print { display: none !important; }
+      #l21-code-io,
+      #l21-code-dmv {
+        display: block !important;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .page-grid {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+
+      .leccion {
+        box-shadow: none;
+        border: 1px solid var(--outline-variant);
+        border-radius: 6px;
+        margin: 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .leccion:last-of-type {
+        page-break-after: auto;
+      }
+
+      .leccion-header {
+        padding: 8px 14px;
+        gap: 4px;
+      }
+      .leccion-title {
+        font-size: 1.15rem;
+      }
+      .objetivo-box {
+        padding: 5px 10px;
+        font-size: 0.78rem;
+      }
+
+      .leccion-body {
+        padding: 10px 14px;
+        gap: 10px;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      }
+      .col-stack {
+        gap: 8px;
+      }
+      .part-block,
+      .visual-card {
+        padding: 8px 10px;
+      }
+      .part-head {
+        margin-bottom: 4px;
+        padding-bottom: 3px;
+      }
+      .part-title {
+        font-size: 0.84rem;
+      }
+      .part-list,
+      .step-item {
+        font-size: 0.74rem;
+        line-height: 1.32;
+        gap: 2px;
+        min-height: 0;
+        padding: 2px 4px;
+      }
+      .part-note,
+      .visual-caption,
+      .caution-strip {
+        font-size: 0.7rem;
+        line-height: 1.28;
+      }
+      .sql-code {
+        padding: 6px 8px;
+        font-size: 0.66rem;
+        line-height: 1.3;
+      }
+      .visual-card svg {
+        max-height: 132px;
+      }
+
+      .quiz-section {
+        padding: 0 14px 10px;
+      }
+      .quiz-panel {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .quiz-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .q-card {
+        padding: 5px 6px;
+        gap: 3px;
+      }
+      .q-prompt {
+        font-size: 0.68rem;
+        line-height: 1.22;
+      }
+      .q-opt {
+        padding: 2px 4px;
+        min-height: 0;
+        font-size: 0.64rem;
+        line-height: 1.18;
+      }
+      .quiz-footer {
+        font-size: 0.7rem;
+        padding-top: 4px;
+      }
+      .answer-key.is-masked .key-values {
+        filter: none !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- CABECERA INTERACTIVA (Oculta al imprimir para garantizar 1 lección exacta por hoja) -->
+    <header class="module-masthead no-print">
+      <div class="masthead-top">
+        <div>
+          <p class="masthead-kicker">SQL Server Management Studio (SSMS) · Base de datos GradosTitulos</p>
+          <h1 class="masthead-title"><strong>Módulo 2:</strong> Diagnóstico de consultas lentas en SQL Server</h1>
+          <p class="masthead-subtitle">Guía infográfica interactiva y ficha técnica imprimible para analizar tiempos de ejecución, lecturas de disco y caché, consumo de CPU y planes reales sobre <code>Tramita.Tramite</code> y <code>Tramita.Pago</code>.</p>
+        </div>
+        <div class="masthead-actions">
+          <button type="button" class="btn btn-primary" onclick="printInfographic()">
+            Exportar / Imprimir PDF (5 hojas)
+          </button>
+          <button type="button" class="btn btn-outline-light" id="toggle-keys-btn" onclick="toggleAnswerKeys()">
+            Ocultar claves de quiz
+          </button>
+          <button type="button" class="btn btn-outline-light" id="reset-btn" onclick="resetAllProgress(this)">
+            Reiniciar progreso
+          </button>
+        </div>
+      </div>
+
+      <div class="masthead-bar">
+        <nav class="lesson-nav" aria-label="Navegación rápida de lecciones">
+          <a class="nav-pill" href="#leccion-2-1">2.1 Identificar lentitud</a>
+          <a class="nav-pill" href="#leccion-2-2">2.2 STATISTICS IO</a>
+          <a class="nav-pill" href="#leccion-2-3">2.3 STATISTICS TIME</a>
+          <a class="nav-pill" href="#leccion-2-4">2.4 Lecturas lógicas</a>
+          <a class="nav-pill" href="#leccion-2-5">2.5 CPU vs. Transcurrido</a>
+        </nav>
+        <div class="progress-summary">
+          <span class="progress-stat">Quiz global: <strong id="global-quiz-score">0 / 25</strong></span>
+          <span class="progress-stat">Pasos SSMS: <strong id="global-steps-score">0 / 25</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- LECCIÓN 2.1                                                           -->
+    <!-- ===================================================================== -->
+    <div class="leccion" id="leccion-2-1">
+      <!-- 1. Título y Objetivo -->
+      <div class="leccion-header">
+        <div class="leccion-header-top">
+          <span class="leccion-badge">Lección 2.1</span>
+          <span class="leccion-meta">Módulo 2 · GradosTitulos · SSMS</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo identificar una consulta SQL lenta?</h2>
+        <div class="objetivo-box">
+          <span class="objetivo-label">1. Objetivo</span>
+          <span>Aprender a identificar consultas SQL con bajo rendimiento mediante el tiempo de ejecución, las lecturas de disco, el uso de CPU y el plan de ejecución, para reconocer posibles causas de lentitud.</span>
+        </div>
+      </div>
+
+      <div class="leccion-body">
+        <div class="col-stack">
+          <!-- 2. Concepto Simple -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">02</span> Concepto simple</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Definición práctica:</strong> Una consulta lenta tarda demasiado en responder o consume recursos excesivos. No existe un umbral único: depende del volumen de datos, la complejidad, la carga del servidor y las expectativas del sistema.</li>
+              <li><strong>Cinco señales clave:</strong> <em>Tiempo transcurrido</em> (inicio a fin), <em>tiempo de CPU</em> (procesador), <em>lecturas lógicas</em> (páginas de caché), <em>plan de ejecución real</em> (<code>Ctrl + M</code>) y <em>filas procesadas</em> (estimadas vs. reales).</li>
+              <li><strong>Herramientas base:</strong> <code>SET STATISTICS TIME</code>, <code>SET STATISTICS IO</code> y el Plan de ejecución real permiten ver si el motor recorre estantes sin rumbo o usa un catálogo organizado (índices).</li>
+            </ul>
+          </section>
+
+          <!-- 3. Importancia -->
+          <section class="part-block part-block--highlight">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">03</span> Importancia en SQL Server</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Continuidad operativa:</strong> En <code>GradosTitulos</code>, evita retrasos al buscar trámites, revisar pagos o emitir reportes para estudiantes y personal administrativo.</li>
+              <li><strong>Priorización de recursos:</strong> Permite detectar índices ausentes o filtros ineficientes y localizar consultas frecuentes cuyo costo acumulado satura CPU y memoria.</li>
+            </ul>
+          </section>
+
+          <!-- 4. Ejemplo (GradosTitulos) -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">04</span> Ejemplo (GradosTitulos)</h3>
+              <div class="seg-group no-print" role="tablist" aria-label="Ejemplos de la lección 2.1">
+                <button type="button" class="seg-btn is-active" onclick="switchL21Code('io', this)">4.1 IO/Time</button>
+                <button type="button" class="seg-btn" onclick="switchL21Code('dmv', this)">4.3 Caché DMV</button>
+              </div>
+            </div>
+            <div class="sql-wrap" id="l21-code-io">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Conteo + Plan Real (Ctrl + M)</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-1-io', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-1-io"><span class="kw">USE</span> GradosTitulos; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>; <span class="kw">GO</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> [Tramita].[Tramite]; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO OFF</span>; <span class="kw">SET STATISTICS TIME OFF</span>;</pre>
+            </div>
+            <div class="sql-wrap sql-wrap--hidden" id="l21-code-dmv">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Estadísticas en caché (sys.dm_exec_query_stats)</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-1-dmv', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-1-dmv"><span class="kw">SELECT TOP</span> (10) qs.execution_count <span class="kw">AS</span> CantidadEjecuciones,
+  qs.total_elapsed_time / 1000.0 <span class="kw">AS</span> TiempoTotal_ms,
+  qs.total_worker_time / 1000.0 <span class="kw">AS</span> TiempoCPU_Total_ms,
+  qs.total_logical_reads <span class="kw">AS</span> LecturasLogicas_Totales,
+  SUBSTRING(st.text, (qs.statement_start_offset/2)+1, 120) <span class="kw">AS</span> InstruccionSQL
+<span class="kw">FROM</span> sys.dm_exec_query_stats <span class="kw">AS</span> qs
+<span class="kw">CROSS APPLY</span> sys.dm_exec_sql_text(qs.sql_handle) <span class="kw">AS</span> st
+<span class="kw">WHERE</span> st.dbid = <span class="fn">DB_ID</span>(<span class="str">N'GradosTitulos'</span>) <span class="kw">AND</span> st.text <span class="kw">LIKE</span> <span class="str">N'%Tramite%'</span>
+<span class="kw">ORDER BY</span> qs.total_elapsed_time <span class="kw">DESC</span>;</pre>
+            </div>
+            <p class="part-note">Revise <strong>Mensajes</strong> (lecturas y ms), la pestaña <strong>Plan de ejecución</strong> (un <em>Scan</em> en <code>COUNT_BIG(*)</code> no siempre es error) y la vista <code>sys.dm_exec_query_stats</code> para detectar consultas con alto tiempo acumulado.</p>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <!-- Ilustración conceptual 2.1 -->
+          <div class="visual-card">
+            <div class="visual-head">
+              <span class="visual-kicker">Radar de diagnóstico · Plan y métricas</span>
+              <div class="seg-group no-print">
+                <button type="button" class="seg-btn is-active" onclick="setL21Focus('plan', this)">Plan real</button>
+                <button type="button" class="seg-btn" onclick="setL21Focus('alert', this)">Señales de alerta</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 158" width="100%" aria-hidden="true">
+              <rect x="0" y="0" width="420" height="158" rx="8" class="svg-bg"/>
+              <!-- Flujo Plan de Ejecución -->
+              <rect x="14" y="16" width="122" height="46" rx="6" class="svg-primary-soft"/>
+              <text x="75" y="35" text-anchor="middle" font-size="10.5" class="svg-text-dark">Index / Table Scan</text>
+              <text x="75" y="50" text-anchor="middle" font-size="9" class="svg-text-sub">[Tramita].[Tramite]</text>
+
+              <line x1="136" y1="39" x2="154" y2="39" class="svg-stroke-primary"/>
+              <polygon points="154,35 162,39 154,43" class="svg-primary"/>
+
+              <rect x="162" y="16" width="110" height="46" rx="6" class="svg-card"/>
+              <text x="217" y="35" text-anchor="middle" font-size="10.5" class="svg-text-dark">Stream Aggregate</text>
+              <text x="217" y="50" text-anchor="middle" font-size="9" class="svg-text-sub">COUNT_BIG(*)</text>
+
+              <line x1="272" y1="39" x2="290" y2="39" class="svg-stroke-primary"/>
+              <polygon points="290,35 298,39 290,43" class="svg-primary"/>
+
+              <rect x="298" y="16" width="108" height="46" rx="6" class="svg-navy"/>
+              <text x="352" y="35" text-anchor="middle" font-size="10.5" class="svg-text-white">SELECT</text>
+              <text x="352" y="50" text-anchor="middle" font-size="8.5" class="svg-text-white">Filas reales vs est.</text>
+
+              <!-- 4 pilares de diagnóstico -->
+              <rect x="14" y="78" width="92" height="64" rx="5" class="svg-card"/>
+              <rect x="14" y="78" width="92" height="4" class="svg-primary"/>
+              <text x="60" y="99" text-anchor="middle" font-size="9.5" class="svg-text-dark">Transcurrido</text>
+              <text x="60" y="114" text-anchor="middle" font-size="8.5" class="svg-text-sub">Espera total</text>
+              <text x="60" y="129" text-anchor="middle" font-size="8" class="svg-text-sub">(ms)</text>
+
+              <rect x="114" y="78" width="92" height="64" rx="5" class="svg-card"/>
+              <rect x="114" y="78" width="92" height="4" class="svg-navy"/>
+              <text x="160" y="99" text-anchor="middle" font-size="9.5" class="svg-text-dark">Tiempo CPU</text>
+              <text x="160" y="114" text-anchor="middle" font-size="8.5" class="svg-text-sub">Procesamiento</text>
+              <text x="160" y="129" text-anchor="middle" font-size="8" class="svg-text-sub">worker_time</text>
+
+              <rect x="214" y="78" width="92" height="64" rx="5" class="svg-card"/>
+              <rect x="214" y="78" width="92" height="4" class="svg-teal"/>
+              <text x="260" y="99" text-anchor="middle" font-size="9.5" class="svg-text-dark">Lecturas IO</text>
+              <text x="260" y="114" text-anchor="middle" font-size="8.5" class="svg-text-sub">Páginas 8 KB</text>
+              <text x="260" y="129" text-anchor="middle" font-size="8" class="svg-text-sub">en caché</text>
+
+              <rect x="314" y="78" width="92" height="64" rx="5" class="svg-card"/>
+              <rect x="314" y="78" width="92" height="4" class="svg-amber"/>
+              <text x="360" y="99" text-anchor="middle" font-size="9.5" class="svg-text-dark">Frecuencia</text>
+              <text x="360" y="114" text-anchor="middle" font-size="8.5" class="svg-text-sub">execution_count</text>
+              <text x="360" y="129" text-anchor="middle" font-size="8" class="svg-text-sub">en DMV caché</text>
+            </svg>
+            <div class="visual-caption" id="l21-caption">
+              <strong>Plan real (Ctrl + M):</strong> Compare filas estimadas vs. reales y observe operadores costosos (<code>Sort</code>, <code>Hash Match</code> o <em>Scans</em> extensos) en su contexto.
+            </div>
+          </div>
+
+          <!-- 5. Ejercicio SSMS -->
+          <section class="part-block part-block--warning">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">05</span> Ejercicio práctico en SSMS</h3>
+            </div>
+            <ul class="steps-list">
+              <li class="step-item" data-step="2-1-1">
+                <input type="checkbox" class="step-check" id="chk-2-1-1" onchange="toggleStep('2-1-1', this)">
+                <label class="step-text" for="chk-2-1-1">1. Conéctese a <code>GradosTitulos</code> y confirme <code>[Tramita].[Tramite]</code> (ajuste el esquema si difiere).</label>
+              </li>
+              <li class="step-item" data-step="2-1-2">
+                <input type="checkbox" class="step-check" id="chk-2-1-2" onchange="toggleStep('2-1-2', this)">
+                <label class="step-text" for="chk-2-1-2">2. Active el Plan de ejecución real con <strong>Ctrl + M</strong>.</label>
+              </li>
+              <li class="step-item" data-step="2-1-3">
+                <input type="checkbox" class="step-check" id="chk-2-1-3" onchange="toggleStep('2-1-3', this)">
+                <label class="step-text" for="chk-2-1-3">3. Ejecute <code>COUNT_BIG(*)</code> con <code>STATISTICS IO</code> y <code>TIME</code>; registre lecturas lógicas, CPU y tiempo total.</label>
+              </li>
+              <li class="step-item" data-step="2-1-4">
+                <input type="checkbox" class="step-check" id="chk-2-1-4" onchange="toggleStep('2-1-4', this)">
+                <label class="step-text" for="chk-2-1-4">4. Identifique el operador de acceso en el plan y revise <code>sys.dm_exec_query_stats</code> si tiene permisos.</label>
+              </li>
+              <li class="step-item" data-step="2-1-5">
+                <input type="checkbox" class="step-check" id="chk-2-1-5" onchange="toggleStep('2-1-5', this)">
+                <label class="step-text" for="chk-2-1-5">5. Redacte una conclusión de 3–5 líneas con métrica relevante y siguiente paso de diagnóstico.</label>
+              </li>
+            </ul>
+            <div class="caution-strip">Precaución: No ejecute <code>DBCC FREEPROCCACHE</code> ni <code>DBCC DROPCLEANBUFFERS</code> en servidores compartidos o de producción.</div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <div class="quiz-section">
+        <div class="quiz-panel">
+          <div class="part-head">
+            <h3 class="part-title"><span class="part-num">06</span> Quiz de evaluación — Lección 2.1 (5 preguntas)</h3>
+            <span class="quiz-score-pill" id="score-2-1">0 / 5 correctas</span>
+          </div>
+          <div class="quiz-grid" id="quiz-2-1"></div>
+          <div class="quiz-footer">
+            <div class="answer-key">Clave de respuestas: <strong class="key-values">1. a · 2. b · 3. c · 4. a · 5. b</strong></div>
+            <span>Base: GradosTitulos · [Tramita].[Tramite]</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LECCIÓN 2.2                                                           -->
+    <!-- ===================================================================== -->
+    <div class="leccion" id="leccion-2-2">
+      <!-- 1. Título y Objetivo -->
+      <div class="leccion-header">
+        <div class="leccion-header-top">
+          <span class="leccion-badge">Lección 2.2</span>
+          <span class="leccion-meta">Módulo 2 · GradosTitulos · SSMS</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo utilizar SET STATISTICS IO para analizar las lecturas?</h2>
+        <div class="objetivo-box">
+          <span class="objetivo-label">1. Objetivo</span>
+          <span>Aprender a activar e interpretar <code>SET STATISTICS IO</code> en SQL Server para medir las lecturas lógicas y físicas de una consulta y usarlas como evidencia del costo de acceso a los datos.</span>
+        </div>
+      </div>
+
+      <div class="leccion-body">
+        <div class="col-stack">
+          <!-- 2. Concepto Simple -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">02</span> Concepto simple</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Estadísticas de E/S:</strong> Muestra en la pestaña <strong>Mensajes</strong> cuántas páginas de datos (de <strong>8 KB</strong>) revisó SQL Server. No modifica los datos ni optimiza la consulta por sí sola.</li>
+              <li><strong>Lecturas clave:</strong> <em>logical reads</em> (páginas leídas desde caché del búfer), <em>physical reads</em> (desde almacenamiento hacia caché), <em>read-ahead reads</em> (leídas por adelantado) y <em>scan count</em> (exploraciones iniciadas).</li>
+              <li><strong>Efecto de la caché:</strong> Una segunda ejecución suele mostrar <code>physical reads = 0</code> porque la primera ya cargó las páginas en memoria.</li>
+            </ul>
+          </section>
+
+          <!-- 3. Importancia -->
+          <section class="part-block part-block--highlight">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">03</span> Importancia en SQL Server</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Comparación objetiva:</strong> Permite contrastar dos versiones equivalentes de una consulta y confirmar cuál lee menos páginas, reduciendo la competencia por memoria y disco.</li>
+              <li><strong>Evidencia técnica:</strong> Orienta decisiones sobre índices y filtros en trámites o reportes, recordando que menos lecturas lógicas no garantizan menor duración si hay bloqueos o alta CPU.</li>
+            </ul>
+          </section>
+
+          <!-- 4. Ejemplo (GradosTitulos) -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">04</span> Ejemplo (GradosTitulos)</h3>
+            </div>
+            <div class="sql-wrap">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Medición de lecturas en Tramita.Tramite</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-2', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-2"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SELECT</span> <span class="fn">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">SET STATISTICS IO OFF</span>;
+<span class="kw">GO</span></pre>
+            </div>
+            <p class="part-note">En <strong>Resultados</strong> devuelve <code>TotalTramites</code>. En <strong>Mensajes</strong> aparece <code>Table 'Tramite'. Scan count ..., logical reads ..., physical reads ..., read-ahead reads ...</code>. Apague con <code>OFF</code> al concluir la prueba.</p>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <!-- Ilustración conceptual 2.2 -->
+          <div class="visual-card">
+            <div class="visual-head">
+              <span class="visual-kicker">Flujo E/S · Disco vs. Caché del Búfer (8 KB)</span>
+              <div class="seg-group no-print">
+                <button type="button" class="seg-btn is-active" onclick="setL22Cache('cold', this)">1.ª ejec. (Fría)</button>
+                <button type="button" class="seg-btn" onclick="setL22Cache('warm', this)">2.ª ejec. (Caliente)</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 158" width="100%" aria-hidden="true">
+              <rect x="0" y="0" width="420" height="158" rx="8" class="svg-bg"/>
+              <!-- Almacenamiento -->
+              <rect x="14" y="22" width="112" height="114" rx="6" class="svg-card"/>
+              <rect x="14" y="22" width="112" height="24" rx="6" class="svg-navy"/>
+              <text x="70" y="38" text-anchor="middle" font-size="10" class="svg-text-white">Almacenamiento</text>
+              <rect x="26" y="58" width="88" height="22" rx="4" class="svg-muted"/>
+              <text x="70" y="73" text-anchor="middle" font-size="9" class="svg-text-dark">Páginas de 8 KB</text>
+              <text x="70" y="102" text-anchor="middle" font-size="9" class="svg-text-sub" id="l22-phys-txt">physical reads &gt; 0</text>
+              <text x="70" y="118" text-anchor="middle" font-size="8.5" class="svg-text-sub" id="l22-ra-txt">read-ahead reads</text>
+
+              <!-- Flecha Disco -> Caché -->
+              <line x1="126" y1="79" x2="152" y2="79" class="svg-stroke-primary" id="l22-arrow-1"/>
+              <polygon points="152,75 160,79 152,83" class="svg-primary" id="l22-tip-1"/>
+
+              <!-- Caché del Búfer -->
+              <rect x="160" y="22" width="124" height="114" rx="6" class="svg-primary-soft"/>
+              <rect x="160" y="22" width="124" height="24" rx="6" class="svg-primary"/>
+              <text x="222" y="38" text-anchor="middle" font-size="10" class="svg-text-white">Caché del Búfer</text>
+              <rect x="172" y="56" width="46" height="24" rx="3" class="svg-card"/>
+              <text x="195" y="71" text-anchor="middle" font-size="8.5" class="svg-text-dark">8 KB</text>
+              <rect x="226" y="56" width="46" height="24" rx="3" class="svg-card"/>
+              <text x="249" y="71" text-anchor="middle" font-size="8.5" class="svg-text-dark">8 KB</text>
+              <text x="222" y="102" text-anchor="middle" font-size="9.5" class="svg-text-dark">logical reads</text>
+              <text x="222" y="118" text-anchor="middle" font-size="8.5" class="svg-text-sub">Lecturas en memoria</text>
+
+              <!-- Flecha Caché -> Motor -->
+              <line x1="284" y1="79" x2="310" y2="79" class="svg-stroke-primary"/>
+              <polygon points="310,75 318,79 310,83" class="svg-primary"/>
+
+              <!-- Motor / Resultados -->
+              <rect x="318" y="34" width="88" height="90" rx="6" class="svg-card"/>
+              <text x="362" y="64" text-anchor="middle" font-size="10" class="svg-text-dark">Motor SQL</text>
+              <text x="362" y="80" text-anchor="middle" font-size="9" class="svg-text-sub">scan count</text>
+              <rect x="330" y="92" width="64" height="20" rx="3" class="svg-teal"/>
+              <text x="362" y="106" text-anchor="middle" font-size="8.5" class="svg-text-white">Mensajes</text>
+            </svg>
+            <div class="visual-caption" id="l22-caption">
+              <strong>1.ª ejecución (caché fría):</strong> SQL Server lee páginas desde el disco (<code>physical</code> / <code>read-ahead</code>) para llevarlas a memoria y luego contabiliza <code>logical reads</code>.
+            </div>
+          </div>
+
+          <!-- 5. Ejercicio SSMS -->
+          <section class="part-block part-block--warning">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">05</span> Ejercicio práctico en SSMS</h3>
+            </div>
+            <ul class="steps-list">
+              <li class="step-item" data-step="2-2-1">
+                <input type="checkbox" class="step-check" id="chk-2-2-1" onchange="toggleStep('2-2-1', this)">
+                <label class="step-text" for="chk-2-2-1">1. Conéctese a <code>GradosTitulos</code> y confirme que existe la tabla <code>Tramita.Pago</code>.</label>
+              </li>
+              <li class="step-item" data-step="2-2-2">
+                <input type="checkbox" class="step-check" id="chk-2-2-2" onchange="toggleStep('2-2-2', this)">
+                <label class="step-text" for="chk-2-2-2">2. Ejecute <code>SET STATISTICS IO ON; SELECT COUNT_BIG(*) AS TotalPagos FROM Tramita.Pago; SET STATISTICS IO OFF;</code></label>
+              </li>
+              <li class="step-item" data-step="2-2-3">
+                <input type="checkbox" class="step-check" id="chk-2-2-3" onchange="toggleStep('2-2-3', this)">
+                <label class="step-text" for="chk-2-2-3">3. Registre <code>TotalPagos</code> y los valores <code>scan count</code>, <code>logical</code>, <code>physical</code> y <code>read-ahead reads</code>.</label>
+              </li>
+              <li class="step-item" data-step="2-2-4">
+                <input type="checkbox" class="step-check" id="chk-2-2-4" onchange="toggleStep('2-2-4', this)">
+                <label class="step-text" for="chk-2-2-4">4. Compare las lecturas lógicas frente a <code>Tramita.Tramite</code> sin concluir ineficiencia solo por tamaño.</label>
+              </li>
+              <li class="step-item" data-step="2-2-5">
+                <input type="checkbox" class="step-check" id="chk-2-2-5" onchange="toggleStep('2-2-5', this)">
+                <label class="step-text" for="chk-2-2-5">5. Ejecute el bloque por segunda vez, observe el cambio en lecturas físicas y redacte su conclusión (3–5 líneas).</label>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <div class="quiz-section">
+        <div class="quiz-panel">
+          <div class="part-head">
+            <h3 class="part-title"><span class="part-num">06</span> Quiz de evaluación — Lección 2.2 (5 preguntas)</h3>
+            <span class="quiz-score-pill" id="score-2-2">0 / 5 correctas</span>
+          </div>
+          <div class="quiz-grid" id="quiz-2-2"></div>
+          <div class="quiz-footer">
+            <div class="answer-key">Clave de respuestas: <strong class="key-values">1. a · 2. b · 3. a · 4. a · 5. a</strong></div>
+            <span>Idea clave: SET STATISTICS IO mide el trabajo de lectura; no acelera por sí sola la consulta.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LECCIÓN 2.3                                                           -->
+    <!-- ===================================================================== -->
+    <div class="leccion" id="leccion-2-3">
+      <!-- 1. Título y Objetivo -->
+      <div class="leccion-header">
+        <div class="leccion-header-top">
+          <span class="leccion-badge">Lección 2.3</span>
+          <span class="leccion-meta">Módulo 2 · GradosTitulos · SSMS</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo utilizar SET STATISTICS TIME para medir el tiempo de ejecución?</h2>
+        <div class="objetivo-box">
+          <span class="objetivo-label">1. Objetivo</span>
+          <span>Aprender a activar e interpretar <code>SET STATISTICS TIME</code> en SQL Server para medir el tiempo de CPU y el tiempo transcurrido durante la compilación y ejecución de una consulta.</span>
+        </div>
+      </div>
+
+      <div class="leccion-body">
+        <div class="col-stack">
+          <!-- 2. Concepto Simple -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">02</span> Concepto simple</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Cronómetro de sesión:</strong> Reporta en la pestaña <strong>Mensajes</strong> de SSMS la duración en milisegundos sin alterar datos ni optimizar automáticamente.</li>
+              <li><strong>Tres métricas temporales:</strong> <em>Parse and compile time</em> (análisis y optimización), <em>CPU time</em> (trabajo efectivo del procesador) y <em>elapsed time</em> (tiempo total desde el inicio hasta el fin).</li>
+              <li><strong>Pruebas comparables:</strong> Una medición aislada varía por caché, concurrencia y carga del servidor; siempre repita las pruebas bajo condiciones similares.</li>
+            </ul>
+          </section>
+
+          <!-- 3. Importancia -->
+          <section class="part-block part-block--highlight">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">03</span> Importancia en SQL Server</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Separar CPU de esperas:</strong> Un <code>CPU time</code> alto revela cálculos o uniones costosas; un <code>elapsed time</code> mucho mayor al de CPU delata esperas por E/S o bloqueos.</li>
+              <li><strong>Validación de mejoras:</strong> Permite medir antes y después de optimizar consultas de trámites, pagos y reportes en <code>GradosTitulos</code>.</li>
+            </ul>
+          </section>
+
+          <!-- 4. Ejemplo (GradosTitulos) -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">04</span> Ejemplo (GradosTitulos)</h3>
+            </div>
+            <div class="sql-wrap">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Medición de tiempos en Tramita.Tramite</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-3', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-3"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS TIME ON</span>;
+<span class="kw">SELECT</span> <span class="fn">COUNT_BIG</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite;
+<span class="kw">SET STATISTICS TIME OFF</span>;
+<span class="kw">GO</span></pre>
+            </div>
+            <p class="part-note">En <strong>Mensajes</strong> verá <code>SQL Server parse and compile time</code> (no confundir con ejecución) y <code>SQL Server Execution Times: CPU time = ... ms, elapsed time = ... ms</code>.</p>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <!-- Ilustración conceptual 2.3 -->
+          <div class="visual-card">
+            <div class="visual-head">
+              <span class="visual-kicker">Cronómetro SQL · Compilación vs. Ejecución</span>
+              <div class="seg-group no-print">
+                <button type="button" class="seg-btn is-active" onclick="setL23Scenario('compile', this)">1.ª vez</button>
+                <button type="button" class="seg-btn" onclick="setL23Scenario('cached', this)">En caché</button>
+                <button type="button" class="seg-btn" onclick="setL23Scenario('waits', this)">Con esperas</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 158" width="100%" aria-hidden="true">
+              <rect x="0" y="0" width="420" height="158" rx="8" class="svg-bg"/>
+              <!-- Fase 1: Parse and Compile -->
+              <rect x="14" y="16" width="142" height="44" rx="5" class="svg-card"/>
+              <text x="85" y="34" text-anchor="middle" font-size="10" class="svg-text-dark">Parse &amp; Compile Time</text>
+              <text x="85" y="49" text-anchor="middle" font-size="8.5" class="svg-text-sub" id="l23-compile-txt">Analizar y optimizar plan</text>
+
+              <line x1="156" y1="38" x2="174" y2="38" class="svg-stroke-primary"/>
+              <polygon points="174,34 182,38 174,42" class="svg-primary"/>
+
+              <!-- Fase 2: Execution Times -->
+              <rect x="182" y="16" width="224" height="44" rx="5" class="svg-primary-soft"/>
+              <text x="294" y="34" text-anchor="middle" font-size="10" class="svg-text-dark">SQL Server Execution Times</text>
+              <text x="294" y="49" text-anchor="middle" font-size="8.5" class="svg-text-sub" id="l23-exec-txt">CPU time + posibles esperas = Elapsed time</text>
+
+              <!-- Barras de cronómetro -->
+              <text x="16" y="84" font-size="9.5" class="svg-text-dark">CPU time (Procesador)</text>
+              <rect x="145" y="73" width="260" height="14" rx="3" class="svg-muted"/>
+              <rect x="145" y="73" width="110" height="14" rx="3" class="svg-navy" id="l23-bar-cpu"/>
+
+              <text x="16" y="109" font-size="9.5" class="svg-text-dark">Elapsed time (Total)</text>
+              <rect x="145" y="98" width="260" height="14" rx="3" class="svg-muted"/>
+              <rect x="145" y="98" width="145" height="14" rx="3" class="svg-primary" id="l23-bar-elapsed"/>
+
+              <text x="16" y="135" font-size="9.5" class="svg-text-dark">Compilación (Parse)</text>
+              <rect x="145" y="124" width="260" height="14" rx="3" class="svg-muted"/>
+              <rect x="145" y="124" width="70" height="14" rx="3" class="svg-amber" id="l23-bar-parse"/>
+            </svg>
+            <div class="visual-caption" id="l23-caption">
+              <strong>Escenario 1.ª ejecución:</strong> Incluye el tiempo de análisis y compilación inicial además del tiempo de ejecución real.
+            </div>
+          </div>
+
+          <!-- 5. Ejercicio SSMS -->
+          <section class="part-block part-block--warning">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">05</span> Ejercicio práctico en SSMS</h3>
+            </div>
+            <ul class="steps-list">
+              <li class="step-item" data-step="2-3-1">
+                <input type="checkbox" class="step-check" id="chk-2-3-1" onchange="toggleStep('2-3-1', this)">
+                <label class="step-text" for="chk-2-3-1">1. Confirme en <code>GradosTitulos</code> que existe la tabla <code>Tramita.Pago</code>.</label>
+              </li>
+              <li class="step-item" data-step="2-3-2">
+                <input type="checkbox" class="step-check" id="chk-2-3-2" onchange="toggleStep('2-3-2', this)">
+                <label class="step-text" for="chk-2-3-2">2. Ejecute <code>SET STATISTICS TIME ON; SELECT COUNT_BIG(*) AS TotalPagos FROM Tramita.Pago; SET STATISTICS TIME OFF;</code></label>
+              </li>
+              <li class="step-item" data-step="2-3-3">
+                <input type="checkbox" class="step-check" id="chk-2-3-3" onchange="toggleStep('2-3-3', this)">
+                <label class="step-text" for="chk-2-3-3">3. Anote <code>CPU time</code>, <code>elapsed time</code> y, por separado, el tiempo de análisis y compilación.</label>
+              </li>
+              <li class="step-item" data-step="2-3-4">
+                <input type="checkbox" class="step-check" id="chk-2-3-4" onchange="toggleStep('2-3-4', this)">
+                <label class="step-text" for="chk-2-3-4">4. Re-ejecute la misma consulta y compare si variaron los tiempos por efecto de la caché.</label>
+              </li>
+              <li class="step-item" data-step="2-3-5">
+                <input type="checkbox" class="step-check" id="chk-2-3-5" onchange="toggleStep('2-3-5', this)">
+                <label class="step-text" for="chk-2-3-5">5. Compare con <code>Tramita.Tramite</code> y redacte una conclusión (3–5 líneas) explicando cuál tiempo fue mayor.</label>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <div class="quiz-section">
+        <div class="quiz-panel">
+          <div class="part-head">
+            <h3 class="part-title"><span class="part-num">06</span> Quiz de evaluación — Lección 2.3 (5 preguntas)</h3>
+            <span class="quiz-score-pill" id="score-2-3">0 / 5 correctas</span>
+          </div>
+          <div class="quiz-grid" id="quiz-2-3"></div>
+          <div class="quiz-footer">
+            <div class="answer-key">Clave de respuestas: <strong class="key-values">1. a · 2. b · 3. a · 4. b · 5. a</strong></div>
+            <span>Idea clave: SET STATISTICS TIME brinda evidencia temporal; no optimiza por sí mismo.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LECCIÓN 2.4                                                           -->
+    <!-- ===================================================================== -->
+    <div class="leccion" id="leccion-2-4">
+      <!-- 1. Título y Objetivo -->
+      <div class="leccion-header">
+        <div class="leccion-header-top">
+          <span class="leccion-badge">Lección 2.4</span>
+          <span class="leccion-meta">Módulo 2 · GradosTitulos · SSMS</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo identificar consultas que realizan demasiadas lecturas lógicas?</h2>
+        <div class="objetivo-box">
+          <span class="objetivo-label">1. Objetivo</span>
+          <span>Identificar consultas que realizan demasiadas lecturas lógicas mediante las métricas de E/S de SQL Server e interpretar sus resultados para detectar oportunidades de optimización.</span>
+        </div>
+      </div>
+
+      <div class="leccion-body">
+        <div class="col-stack">
+          <!-- 2. Concepto Simple -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">02</span> Concepto simple</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Páginas de 8 KB:</strong> Las <code>logical reads</code> indican cuántas páginas de datos o índices de 8 KB leyó SQL Server desde memoria para responder la consulta.</li>
+              <li><strong>Analogía de la biblioteca:</strong> Revisar una estantería mediante catálogo (<em>Index Seek</em>) es rápido; recorrer cientos de estanterías para hallar un libro (<em>Scan</em>) multiplica el trabajo.</li>
+              <li><strong>Señal de alerta:</strong> Si la consulta devuelve pocas filas pero registra miles de lecturas lógicas, puede existir un índice ausente/inadecuado o un filtro poco selectivo.</li>
+            </ul>
+          </section>
+
+          <!-- 3. Importancia -->
+          <section class="part-block part-block--highlight">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">03</span> Importancia en SQL Server</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Eficiencia integral:</strong> Reducir lecturas innecesarias acelera reportes, disminuye el consumo de memoria y baja la carga de CPU, sobre todo en consultas frecuentes.</li>
+              <li><strong>Análisis en contexto:</strong> No existe un número universalmente "malo"; debe compararse siempre con el tamaño de la tabla, las filas devueltas y el plan de ejecución.</li>
+            </ul>
+          </section>
+
+          <!-- 4. Ejemplo (GradosTitulos) -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">04</span> Ejemplo (GradosTitulos)</h3>
+            </div>
+            <div class="sql-wrap">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Filtro por Estado en Tramita.Tramite</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-4', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-4"><span class="kw">USE</span> GradosTitulos; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>; <span class="kw">GO</span>
+<span class="kw">SELECT</span> *
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span>; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO OFF</span>; <span class="kw">GO</span></pre>
+            </div>
+            <p class="part-note">Si el filtro devuelve pocas filas pero el valor <code>logical reads</code> en <strong>Mensajes</strong> es elevado, revise índices y plan de ejecución para evitar recorridos innecesarios.</p>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <!-- Ilustración conceptual 2.4 -->
+          <div class="visual-card">
+            <div class="visual-head">
+              <span class="visual-kicker">Analogía de la biblioteca · Páginas de 8 KB</span>
+              <div class="seg-group no-print">
+                <button type="button" class="seg-btn is-active" onclick="setL24Mode('scan', this)">Sin índice (Scan)</button>
+                <button type="button" class="seg-btn" onclick="setL24Mode('seek', this)">Con índice (Seek)</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 158" width="100%" aria-hidden="true">
+              <rect x="0" y="0" width="420" height="158" rx="8" class="svg-bg"/>
+              <!-- Estantería de páginas de 8 KB -->
+              <text x="16" y="24" font-size="10" class="svg-text-dark">Páginas de datos de 8 KB en memoria (Tramita.Tramite)</text>
+              <g id="l24-pages">
+                <rect x="16" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="58" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="100" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="142" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="184" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="226" y="34" width="38" height="26" rx="3" class="svg-primary"/>
+                <rect x="268" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="310" y="34" width="38" height="26" rx="3" class="svg-amber"/>
+                <rect x="352" y="34" width="50" height="26" rx="3" class="svg-amber"/>
+              </g>
+              <text x="35" y="51" text-anchor="middle" font-size="8" class="svg-text-white">8 KB</text>
+              <text x="245" y="51" text-anchor="middle" font-size="8" class="svg-text-white">Dato</text>
+
+              <!-- Comparación de consultas del ejercicio -->
+              <rect x="16" y="76" width="188" height="68" rx="6" class="svg-card"/>
+              <text x="26" y="94" font-size="9.5" class="svg-text-dark">Consulta 1: Estado = 'PENDIENTE'</text>
+              <rect x="26" y="103" width="166" height="10" rx="2" class="svg-amber" id="l24-q1-bar"/>
+              <text x="26" y="130" font-size="8.5" class="svg-text-sub" id="l24-q1-txt">Recorre múltiples páginas (8 KB)</text>
+
+              <rect x="216" y="76" width="188" height="68" rx="6" class="svg-card"/>
+              <text x="226" y="94" font-size="9.5" class="svg-text-dark">Consulta 2: + FechaTramite &gt;= 2026</text>
+              <rect x="226" y="103" width="166" height="10" rx="2" class="svg-primary" id="l24-q2-bar"/>
+              <text x="226" y="130" font-size="8.5" class="svg-text-sub" id="l24-q2-txt">Menos filas != siempre menos IO</text>
+            </svg>
+            <div class="visual-caption" id="l24-caption">
+              <strong>Recorrido amplio (Scan):</strong> Sin un índice selectivo, incluso al filtrar por <code>Estado</code> y <code>FechaTramite</code> para devolver menos filas, SQL Server puede leer casi todas las páginas.
+            </div>
+          </div>
+
+          <!-- 5. Ejercicio SSMS -->
+          <section class="part-block part-block--warning">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">05</span> Ejercicio práctico en SSMS</h3>
+            </div>
+            <div class="sql-wrap sql-wrap--mb">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Comparativa Consulta 1 vs. Consulta 2</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-4-ex', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-4-ex"><span class="kw">SET STATISTICS IO ON</span>;
+<span class="cmt">-- Consulta 1</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite <span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span>;
+<span class="cmt">-- Consulta 2</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite <span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span> <span class="kw">AND</span> FechaTramite &gt;= <span class="str">'2026-01-01'</span>;
+<span class="kw">SET STATISTICS IO OFF</span>;</pre>
+            </div>
+            <ul class="steps-list">
+              <li class="step-item" data-step="2-4-1">
+                <input type="checkbox" class="step-check" id="chk-2-4-1" onchange="toggleStep('2-4-1', this)">
+                <label class="step-text" for="chk-2-4-1">1. Ejecute ambas consultas con <code>SET STATISTICS IO ON</code> en <code>GradosTitulos</code>.</label>
+              </li>
+              <li class="step-item" data-step="2-4-2">
+                <input type="checkbox" class="step-check" id="chk-2-4-2" onchange="toggleStep('2-4-2', this)">
+                <label class="step-text" for="chk-2-4-2">2. Compare filas devueltas, <code>logical reads</code> y plan de ejecución (<em>Scan</em> vs. <em>Seek</em>).</label>
+              </li>
+              <li class="step-item" data-step="2-4-3">
+                <input type="checkbox" class="step-check" id="chk-2-4-3" onchange="toggleStep('2-4-3', this)">
+                <label class="step-text" for="chk-2-4-3">3. Responda: ¿La consulta con menos filas realiza necesariamente menos lecturas lógicas?</label>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <div class="quiz-section">
+        <div class="quiz-panel">
+          <div class="part-head">
+            <h3 class="part-title"><span class="part-num">06</span> Quiz de evaluación — Lección 2.4 (5 preguntas)</h3>
+            <span class="quiz-score-pill" id="score-2-4">0 / 5 correctas</span>
+          </div>
+          <div class="quiz-grid" id="quiz-2-4"></div>
+          <div class="quiz-footer">
+            <div class="answer-key">Clave de respuestas: <strong class="key-values">1. b · 2. a · 3. b · 4. a · 5. b</strong></div>
+            <span>Base: GradosTitulos · Páginas de datos de 8 KB</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LECCIÓN 2.5                                                           -->
+    <!-- ===================================================================== -->
+    <div class="leccion" id="leccion-2-5">
+      <!-- 1. Título y Objetivo -->
+      <div class="leccion-header">
+        <div class="leccion-header-top">
+          <span class="leccion-badge">Lección 2.5</span>
+          <span class="leccion-meta">Módulo 2 · GradosTitulos · SSMS</span>
+        </div>
+        <h2 class="leccion-title">¿Cómo analizar el consumo de CPU y el tiempo transcurrido?</h2>
+        <div class="objetivo-box">
+          <span class="objetivo-label">1. Objetivo</span>
+          <span>Medir e interpretar el consumo de CPU y el tiempo transcurrido de una consulta en SQL Server para identificar operaciones costosas y detectar oportunidades de optimización.</span>
+        </div>
+      </div>
+
+      <div class="leccion-body">
+        <div class="col-stack">
+          <!-- 2. Concepto Simple -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">02</span> Concepto simple</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>CPU time vs. Elapsed time:</strong> <code>CPU time</code> mide el esfuerzo de procesamiento; <code>elapsed time</code> mide cuánto esperó el usuario de principio a fin.</li>
+              <li><strong>Analogía del pedido:</strong> Es el esfuerzo del trabajador al preparar el pedido (<em>CPU</em>) frente al tiempo total que aguarda el cliente hasta recibirlo (<em>elapsed</em>).</li>
+              <li><strong>Diagnóstico de brechas:</strong> Si <code>elapsed time</code> supera ampliamente a <code>CPU time</code> (ej. 120 ms vs. 50 ms), la consulta estuvo esperando E/S, bloqueos u otros recursos.</li>
+            </ul>
+          </section>
+
+          <!-- 3. Importancia -->
+          <section class="part-block part-block--highlight">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">03</span> Importancia en SQL Server</h3>
+            </div>
+            <ul class="part-list">
+              <li><strong>Cuellos de botella del servidor:</strong> Consultas con alta CPU compiten por procesador; consultas con alto tiempo transcurrido generan esperas visibles en pantallas y reportes críticos.</li>
+              <li><strong>Decisiones contextualizadas:</strong> Analizar ambos valores junto al volumen de datos, frecuencia y plan de ejecución previene caídas de rendimiento.</li>
+            </ul>
+          </section>
+
+          <!-- 4. Ejemplo (GradosTitulos) -->
+          <section class="part-block">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">04</span> Ejemplo (GradosTitulos)</h3>
+            </div>
+            <div class="sql-wrap">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · CPU y tiempo transcurrido en Tramita.Tramite</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-5', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-5"><span class="kw">USE</span> GradosTitulos; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS TIME ON</span>; <span class="kw">GO</span>
+<span class="kw">SELECT</span> *
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span>; <span class="kw">GO</span>
+<span class="kw">SET STATISTICS TIME OFF</span>; <span class="kw">GO</span></pre>
+            </div>
+            <p class="part-note">Ejemplo de lectura: <code>CPU time = 50 ms, elapsed time = 120 ms</code> indica ~50 ms de procesador y ~70 ms asociados a esperas de E/S, bloqueos u otros recursos.</p>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <!-- Ilustración conceptual 2.5 -->
+          <div class="visual-card">
+            <div class="visual-head">
+              <span class="visual-kicker">Desglose temporal · CPU vs. Esperas</span>
+              <div class="seg-group no-print">
+                <button type="button" class="seg-btn is-active" onclick="setL25Case('wait', this)">50 ms / 120 ms</button>
+                <button type="button" class="seg-btn" onclick="setL25Case('cpu', this)">CPU intensiva</button>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 158" width="100%" aria-hidden="true">
+              <rect x="0" y="0" width="420" height="158" rx="8" class="svg-bg"/>
+              <text x="16" y="24" font-size="10" class="svg-text-dark" id="l25-title">Ejemplo fuente: CPU time = 50 ms | Elapsed time = 120 ms</text>
+
+              <!-- Barra apilada 100% Elapsed -->
+              <rect x="16" y="34" width="388" height="28" rx="4" class="svg-muted"/>
+              <rect x="16" y="34" width="162" height="28" rx="4" class="svg-navy" id="l25-bar-cpu"/>
+              <rect x="178" y="34" width="226" height="28" rx="4" class="svg-amber" id="l25-bar-wait"/>
+              <text x="97" y="52" text-anchor="middle" font-size="9.5" class="svg-text-white" id="l25-lbl-cpu">CPU: 50 ms (42%)</text>
+              <text x="291" y="52" text-anchor="middle" font-size="9.5" class="svg-text-white" id="l25-lbl-wait">Esperas E/S o bloqueos: 70 ms (58%)</text>
+
+              <!-- Matriz de decisión -->
+              <rect x="16" y="78" width="188" height="66" rx="6" class="svg-card"/>
+              <rect x="16" y="78" width="188" height="4" class="svg-navy"/>
+              <text x="26" y="97" font-size="9.5" class="svg-text-dark">Si CPU time es ALTO:</text>
+              <text x="26" y="113" font-size="8.5" class="svg-text-sub">Revise plan, filtros, joins,</text>
+              <text x="26" y="127" font-size="8.5" class="svg-text-sub">funciones e índices.</text>
+
+              <rect x="216" y="78" width="188" height="66" rx="6" class="svg-card"/>
+              <rect x="216" y="78" width="188" height="4" class="svg-amber"/>
+              <text x="226" y="97" font-size="9.5" class="svg-text-dark">Si CPU bajo y Elapsed ALTO:</text>
+              <text x="226" y="113" font-size="8.5" class="svg-text-sub">Investigue esperas de E/S,</text>
+              <text x="226" y="127" font-size="8.5" class="svg-text-sub">bloqueos u otros recursos.</text>
+            </svg>
+            <div class="visual-caption" id="l25-caption">
+              <strong>Brecha de espera:</strong> La diferencia de 70 ms entre <code>elapsed time</code> y <code>CPU time</code> sugiere esperas externas más que sobrecarga de cálculo.
+            </div>
+          </div>
+
+          <!-- 5. Ejercicio SSMS -->
+          <section class="part-block part-block--warning">
+            <div class="part-head">
+              <h3 class="part-title"><span class="part-num">05</span> Ejercicio práctico en SSMS</h3>
+            </div>
+            <div class="sql-wrap sql-wrap--mb">
+              <div class="sql-toolbar">
+                <span class="sql-lang">T-SQL · Comparativa de CPU y Elapsed Time</span>
+                <button type="button" class="copy-btn no-print" onclick="copySql('sql-2-5-ex', this)">Copiar</button>
+              </div>
+              <pre class="sql-code" id="sql-2-5-ex"><span class="kw">SET STATISTICS TIME ON</span>;
+<span class="cmt">-- Consulta 1</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite <span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span>;
+<span class="cmt">-- Consulta 2</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite <span class="kw">WHERE</span> Estado = <span class="str">'PENDIENTE'</span> <span class="kw">AND</span> FechaTramite &gt;= <span class="str">'2026-01-01'</span>;
+<span class="kw">SET STATISTICS TIME OFF</span>;</pre>
+            </div>
+            <ul class="steps-list">
+              <li class="step-item" data-step="2-5-1">
+                <input type="checkbox" class="step-check" id="chk-2-5-1" onchange="toggleStep('2-5-1', this)">
+                <label class="step-text" for="chk-2-5-1">1. Ejecute ambas consultas con <code>SET STATISTICS TIME ON</code> en <code>GradosTitulos</code>.</label>
+              </li>
+              <li class="step-item" data-step="2-5-2">
+                <input type="checkbox" class="step-check" id="chk-2-5-2" onchange="toggleStep('2-5-2', this)">
+                <label class="step-text" for="chk-2-5-2">2. Registre <code>CPU time</code> y <code>elapsed time</code> de cada consulta y evalúe la diferencia.</label>
+              </li>
+              <li class="step-item" data-step="2-5-3">
+                <input type="checkbox" class="step-check" id="chk-2-5-3" onchange="toggleStep('2-5-3', this)">
+                <label class="step-text" for="chk-2-5-3">3. Determine cuál resultó más costosa y qué revisaría en el plan de ejecución para explicarlo.</label>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- 6. Quiz (5 preguntas) -->
+      <div class="quiz-section">
+        <div class="quiz-panel">
+          <div class="part-head">
+            <h3 class="part-title"><span class="part-num">06</span> Quiz de evaluación — Lección 2.5 (5 preguntas)</h3>
+            <span class="quiz-score-pill" id="score-2-5">0 / 5 correctas</span>
+          </div>
+          <div class="quiz-grid" id="quiz-2-5"></div>
+          <div class="quiz-footer">
+            <div class="answer-key">Clave de respuestas: <strong class="key-values">1. b · 2. a · 3. a · 4. b · 5. a</strong></div>
+            <span>Módulo 2 completado · Base de datos GradosTitulos</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZZES = {
+      '2-1': [
+        { q: `1. ¿Qué permite identificar SET STATISTICS TIME?`, opts: [`El tiempo de CPU y el tiempo transcurrido de la consulta.`, `La cantidad de usuarios registrados en la BD.`, `Los nombres de todas las tablas del servidor.`], ans: 0 },
+        { q: `2. ¿Qué información proporciona SET STATISTICS IO?`, opts: [`El tamaño del monitor donde se ejecuta SSMS.`, `Las lecturas y operaciones de E/S al acceder a los datos.`, `La contraseña del usuario que ejecutó la consulta.`], ans: 1 },
+        { q: `3. ¿Para qué sirve el plan de ejecución real?`, opts: [`Para modificar automáticamente todas las tablas.`, `Para crear copias de seguridad de la base de datos.`, `Para observar operaciones ejecutadas y métricas reales.`], ans: 2 },
+        { q: `4. ¿Por qué importa una consulta muy repetida aunque no sea la más lenta?`, opts: [`Porque su costo acumulado puede consumir muchos recursos.`, `Porque SQL Server siempre la elimina de la caché.`, `Porque deja de necesitar índices.`], ans: 0 },
+        { q: `5. ¿Cuál es una práctica correcta al diagnosticar una consulta lenta?`, opts: [`Suponer que cualquier Index Scan es un error.`, `Revisar tiempo, lecturas, plan y contexto de carga.`, `Crear índices en todas las columnas sin analizar.`], ans: 1 }
+      ],
+      '2-2': [
+        { q: `1. ¿Para qué sirve SET STATISTICS IO?`, opts: [`Para mostrar estadísticas de entrada/salida de las consultas.`, `Para crear automáticamente índices en todas las tablas.`, `Para cambiar el tipo de datos de las columnas.`], ans: 0 },
+        { q: `2. ¿En qué pestaña de SSMS se muestran las estadísticas IO?`, opts: [`Explorador de objetos.`, `Mensajes.`, `Diseño de consultas.`], ans: 1 },
+        { q: `3. ¿Qué representan las lecturas lógicas (logical reads)?`, opts: [`Las páginas leídas desde la caché del búfer.`, `La cantidad de usuarios conectados.`, `Los archivos de respaldo creados.`], ans: 0 },
+        { q: `4. ¿Qué representa physical reads?`, opts: [`Las páginas leídas desde almacenamiento hacia la caché.`, `Las filas que fueron eliminadas.`, `El número de índices de la tabla.`], ans: 0 },
+        { q: `5. ¿Qué instrucción desactiva las estadísticas de E/S?`, opts: [`SET STATISTICS IO OFF;`, `SET STATISTICS IO DELETE;`, `SET STATISTICS IO RESET;`], ans: 0 }
+      ],
+      '2-3': [
+        { q: `1. ¿Para qué sirve SET STATISTICS TIME?`, opts: [`Para mostrar estadísticas de tiempo de compilación y ejecución.`, `Para crear índices automáticamente.`, `Para eliminar los tiempos de espera del servidor.`], ans: 0 },
+        { q: `2. ¿Dónde se muestran las estadísticas de SET STATISTICS TIME?`, opts: [`En el Explorador de objetos.`, `En la pestaña Mensajes.`, `En el diseñador de tablas.`], ans: 1 },
+        { q: `3. ¿Qué representa CPU time?`, opts: [`El tiempo que el procesador trabajó en la consulta.`, `El tiempo que tardó el usuario en escribir el SQL.`, `El tamaño de la base de datos en memoria.`], ans: 0 },
+        { q: `4. ¿Qué representa elapsed time?`, opts: [`Solo el tiempo de compilación.`, `El tiempo total transcurrido, incluidas posibles esperas.`, `La cantidad de filas modificadas.`], ans: 1 },
+        { q: `5. ¿Qué instrucción desactiva las estadísticas de tiempo?`, opts: [`SET STATISTICS TIME OFF;`, `SET STATISTICS TIME DELETE;`, `SET STATISTICS TIME RESET;`], ans: 0 }
+      ],
+      '2-4': [
+        { q: `1. ¿Qué representa principalmente logical reads?`, opts: [`La cantidad de filas modificadas por la consulta.`, `La cantidad de páginas leídas lógicamente para ejecutarla.`, `La cantidad de usuarios conectados al servidor.`], ans: 1 },
+        { q: `2. ¿Qué comando muestra estadísticas de E/S en SSMS?`, opts: [`SET STATISTICS IO ON`, `SET SHOWPLAN XML OFF`, `SET NOCOUNT ON`], ans: 0 },
+        { q: `3. Devuelve 10 filas pero registra miles de lecturas lógicas. ¿Qué indica?`, opts: [`Que SQL Server tiene un error de sintaxis.`, `Que realiza un acceso poco eficiente a los datos.`, `Que las 10 filas ocupan miles de registros.`], ans: 1 },
+        { q: `4. ¿Por qué reducir lecturas lógicas beneficia al negocio?`, opts: [`Disminuye el trabajo de E/S y mejora el tiempo de respuesta.`, `Hace que todas las consultas devuelvan más filas.`, `Elimina automáticamente todos los índices.`], ans: 0 },
+        { q: `5. ¿Cómo interpretar mejor un número elevado de lecturas lógicas?`, opts: [`Considerarlo siempre malo sin importar el tamaño.`, `Compararlo con filas devueltas, tamaño, plan y contexto.`, `Ignorarlo porque nunca afecta al rendimiento.`], ans: 1 }
+      ],
+      '2-5': [
+        { q: `1. ¿Qué representa principalmente el valor CPU time?`, opts: [`El tiempo total que el usuario estuvo conectado.`, `El tiempo de procesamiento usado por la CPU.`, `La cantidad de filas que devuelve la consulta.`], ans: 1 },
+        { q: `2. ¿Qué comando muestra CPU time y elapsed time en Mensajes?`, opts: [`SET STATISTICS TIME ON`, `SET STATISTICS IO OFF`, `SET NOCOUNT ON`], ans: 0 },
+        { q: `3. ¿Qué representa elapsed time?`, opts: [`El tiempo total transcurrido de inicio a fin de la ejecución.`, `Únicamente el tiempo que trabajó la CPU.`, `La cantidad de páginas leídas de la memoria.`], ans: 0 },
+        { q: `4. Bajo CPU time pero alto elapsed time. ¿Qué podría investigarse?`, opts: [`Únicamente la sintaxis del SELECT.`, `Posibles esperas de E/S, bloqueos u otros recursos.`, `El nombre de la base de datos.`], ans: 1 },
+        { q: `5. ¿Por qué es útil analizar CPU y tiempo transcurrido?`, opts: [`Para identificar consultas costosas y oportunidades de mejora.`, `Para aumentar automáticamente el tamaño de las tablas.`, `Para eliminar todos los índices de la base de datos.`], ans: 0 }
+      ]
+    };
+
+    const LETTERS = ['a', 'b', 'c'];
+
+    let appState = {
+      answers: {},
+      steps: {},
+      keysHidden: false
+    };
+
+    function renderAllQuizzes() {
+      Object.keys(QUIZZES).forEach(function(lessonId) {
+        const container = document.getElementById('quiz-' + lessonId);
+        if (!container) return;
+        container.innerHTML = '';
+        QUIZZES[lessonId].forEach(function(item, qIdx) {
+          const key = lessonId + '-' + qIdx;
+          const chosen = appState.answers[key];
+          const card = document.createElement('div');
+          card.className = 'q-card';
+
+          const prompt = document.createElement('p');
+          prompt.className = 'q-prompt';
+          prompt.textContent = item.q;
+          card.appendChild(prompt);
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'q-options';
+
+          item.opts.forEach(function(optText, oIdx) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'q-opt';
+            if (chosen !== undefined) {
+              if (oIdx === item.ans && chosen === oIdx) {
+                btn.classList.add('is-correct');
+              } else if (chosen === oIdx && oIdx !== item.ans) {
+                btn.classList.add('is-wrong');
+              } else if (oIdx === item.ans) {
+                btn.classList.add('is-correct');
+              }
+            }
+            btn.onclick = function() { selectAnswer(lessonId, qIdx, oIdx); };
+
+            const ltr = document.createElement('span');
+            ltr.className = 'q-letter';
+            ltr.textContent = LETTERS[oIdx] + ')';
+
+            const txt = document.createElement('span');
+            txt.textContent = optText;
+
+            btn.appendChild(ltr);
+            btn.appendChild(txt);
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          container.appendChild(card);
+        });
+      });
+      updateScores();
+    }
+
+    function selectAnswer(lessonId, qIdx, oIdx) {
+      const key = lessonId + '-' + qIdx;
+      appState.answers[key] = oIdx;
+      renderAllQuizzes();
+      persistState();
+    }
+
+    function toggleStep(stepId, checkboxEl) {
+      appState.steps[stepId] = Boolean(checkboxEl && checkboxEl.checked);
+      const row = checkboxEl ? checkboxEl.closest('.step-item') : null;
+      if (row) {
+        row.classList.toggle('is-done', appState.steps[stepId]);
+      }
+      updateScores();
+      persistState();
+    }
+
+    function applyStepsFromState() {
+      const checks = document.querySelectorAll('.step-check');
+      checks.forEach(function(chk) {
+        const stepId = chk.id.replace('chk-', '');
+        const done = Boolean(appState.steps[stepId]);
+        chk.checked = done;
+        const row = chk.closest('.step-item');
+        if (row) row.classList.toggle('is-done', done);
+      });
+    }
+
+    function updateScores() {
+      let totalCorrect = 0;
+      Object.keys(QUIZZES).forEach(function(lessonId) {
+        let lessonCorrect = 0;
+        QUIZZES[lessonId].forEach(function(item, qIdx) {
+          if (appState.answers[lessonId + '-' + qIdx] === item.ans) {
+            lessonCorrect++;
+            totalCorrect++;
+          }
+        });
+        const pill = document.getElementById('score-' + lessonId);
+        if (pill) pill.textContent = lessonCorrect + ' / 5 correctas';
+      });
+      const globalQuiz = document.getElementById('global-quiz-score');
+      if (globalQuiz) globalQuiz.textContent = totalCorrect + ' / 25';
+
+      const totalSteps = document.querySelectorAll('.step-check').length;
+      let doneSteps = 0;
+      Object.keys(appState.steps).forEach(function(k) {
+        if (appState.steps[k]) doneSteps++;
+      });
+      const globalSteps = document.getElementById('global-steps-score');
+      if (globalSteps) globalSteps.textContent = doneSteps + ' / ' + totalSteps;
+    }
+
+    function applyKeyMask() {
+      const keys = document.querySelectorAll('.answer-key');
+      keys.forEach(function(el) {
+        el.classList.toggle('is-masked', appState.keysHidden);
+      });
+      const btn = document.getElementById('toggle-keys-btn');
+      if (btn) {
+        btn.textContent = appState.keysHidden ? 'Mostrar claves de quiz' : 'Ocultar claves de quiz';
+      }
+    }
+
+    function toggleAnswerKeys() {
+      appState.keysHidden = !appState.keysHidden;
+      applyKeyMask();
+      persistState();
+    }
+
+    function resetAllProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Confirmar reinicio';
+        setTimeout(function() {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = 'Reiniciar progreso';
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Reiniciar progreso';
+      appState = { answers: {}, steps: {}, keysHidden: false };
+      renderAllQuizzes();
+      applyStepsFromState();
+      applyKeyMask();
+      updateScores();
+      persistState();
+    }
+
+    function printInfographic() {
+      window.print();
+    }
+
+    function copySql(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !navigator.clipboard) return;
+      navigator.clipboard.writeText(pre.textContent).then(function() {
+        const prev = btn.textContent;
+        btn.textContent = 'Copiado';
+        setTimeout(function() { btn.textContent = prev; }, 1400);
+      }).catch(function() {
+        btn.textContent = 'Listo';
+      });
+    }
+
+    function activateSeg(btn) {
+      if (!btn || !btn.parentElement) return;
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(function(b) {
+        b.classList.remove('is-active');
+      });
+      btn.classList.add('is-active');
+    }
+
+    function switchL21Code(mode, btn) {
+      activateSeg(btn);
+      const ioBlock = document.getElementById('l21-code-io');
+      const dmvBlock = document.getElementById('l21-code-dmv');
+      if (!ioBlock || !dmvBlock) return;
+      if (mode === 'io') {
+        ioBlock.style.display = 'block';
+        dmvBlock.style.display = 'none';
+      } else {
+        ioBlock.style.display = 'none';
+        dmvBlock.style.display = 'block';
+      }
+    }
+
+    function setL21Focus(mode, btn) {
+      activateSeg(btn);
+      const cap = document.getElementById('l21-caption');
+      if (!cap) return;
+      if (mode === 'plan') {
+        cap.innerHTML = `<strong>Plan real (Ctrl + M):</strong> Compare filas estimadas vs. reales y observe operadores costosos (<code>Sort</code>, <code>Hash Match</code> o <em>Scans</em> extensos) en su contexto.`;
+      } else {
+        cap.innerHTML = `<strong>Señales de alerta:</strong> Tiempo promedio alto, muchas lecturas lógicas para pocas filas, desvíos entre filas estimadas/reales o ejecución muy frecuente en caché.`;
+      }
+    }
+
+    function setL22Cache(mode, btn) {
+      activateSeg(btn);
+      const phys = document.getElementById('l22-phys-txt');
+      const ra = document.getElementById('l22-ra-txt');
+      const cap = document.getElementById('l22-caption');
+      const arrow = document.getElementById('l22-arrow-1');
+      if (mode === 'cold') {
+        if (phys) phys.textContent = `physical reads > 0`;
+        if (ra) ra.textContent = `read-ahead reads`;
+        if (arrow) arrow.style.opacity = '1';
+        if (cap) cap.innerHTML = `<strong>1.ª ejecución (caché fría):</strong> SQL Server lee páginas desde el disco (<code>physical</code> / <code>read-ahead</code>) para llevarlas a memoria y luego contabiliza <code>logical reads</code>.`;
+      } else {
+        if (phys) phys.textContent = `physical reads = 0`;
+        if (ra) ra.textContent = `read-ahead = 0`;
+        if (arrow) arrow.style.opacity = '0.25';
+        if (cap) cap.innerHTML = `<strong>2.ª ejecución (caché caliente):</strong> Las páginas ya residen en la caché del búfer; <code>physical reads</code> baja a 0, pero <code>logical reads</code> sigue midiendo las páginas leídas.`;
+      }
+    }
+
+    function setL23Scenario(mode, btn) {
+      activateSeg(btn);
+      const cpu = document.getElementById('l23-bar-cpu');
+      const elp = document.getElementById('l23-bar-elapsed');
+      const prs = document.getElementById('l23-bar-parse');
+      const cap = document.getElementById('l23-caption');
+      if (mode === 'compile') {
+        if (cpu) cpu.setAttribute('width', '110');
+        if (elp) elp.setAttribute('width', '145');
+        if (prs) prs.setAttribute('width', '70');
+        if (cap) cap.innerHTML = `<strong>Escenario 1.ª ejecución:</strong> Incluye el tiempo de análisis y compilación inicial además del tiempo de ejecución real.`;
+      } else if (mode === 'cached') {
+        if (cpu) cpu.setAttribute('width', '105');
+        if (elp) elp.setAttribute('width', '112');
+        if (prs) prs.setAttribute('width', '6');
+        if (cap) cap.innerHTML = `<strong>Plan en caché:</strong> El tiempo de compilación cae casi a 0 ms; <code>CPU time</code> y <code>elapsed time</code> son muy cercanos.`;
+      } else {
+        if (cpu) cpu.setAttribute('width', '65');
+        if (elp) elp.setAttribute('width', '245');
+        if (prs) prs.setAttribute('width', '8');
+        if (cap) cap.innerHTML = `<strong>Con esperas de E/S o bloqueos:</strong> <code>elapsed time</code> supera ampliamente a <code>CPU time</code> debido a esperas externas de disco o bloqueos.`;
+      }
+    }
+
+    function setL24Mode(mode, btn) {
+      activateSeg(btn);
+      const pagesWrap = document.getElementById('l24-pages');
+      const q1Bar = document.getElementById('l24-q1-bar');
+      const q2Bar = document.getElementById('l24-q2-bar');
+      const cap = document.getElementById('l24-caption');
+      if (pagesWrap) {
+        const rects = pagesWrap.querySelectorAll('rect');
+        rects.forEach(function(r, idx) {
+          if (mode === 'scan') {
+            r.setAttribute('class', idx === 5 ? 'svg-primary' : 'svg-amber');
+          } else {
+            r.setAttribute('class', idx === 5 ? 'svg-primary' : 'svg-muted');
+          }
+        });
+      }
+      if (mode === 'scan') {
+        if (q1Bar) q1Bar.setAttribute('width', '166');
+        if (q2Bar) q2Bar.setAttribute('width', '154');
+        if (cap) cap.innerHTML = `<strong>Recorrido amplio (Scan):</strong> Sin un índice selectivo, incluso al filtrar por <code>Estado</code> y <code>FechaTramite</code> para devolver menos filas, SQL Server puede leer casi todas las páginas.`;
+      } else {
+        if (q1Bar) q1Bar.setAttribute('width', '78');
+        if (q2Bar) q2Bar.setAttribute('width', '28');
+        if (cap) cap.innerHTML = `<strong>Búsqueda dirigida (Index Seek):</strong> Un índice adecuado permite ir directo a las páginas necesarias, reduciendo drásticamente las <code>logical reads</code>.`;
+      }
+    }
+
+    function setL25Case(mode, btn) {
+      activateSeg(btn);
+      const title = document.getElementById('l25-title');
+      const barCpu = document.getElementById('l25-bar-cpu');
+      const barWait = document.getElementById('l25-bar-wait');
+      const lblCpu = document.getElementById('l25-lbl-cpu');
+      const lblWait = document.getElementById('l25-lbl-wait');
+      const cap = document.getElementById('l25-caption');
+      if (mode === 'wait') {
+        if (title) title.textContent = `Ejemplo fuente: CPU time = 50 ms | Elapsed time = 120 ms`;
+        if (barCpu) barCpu.setAttribute('width', '162');
+        if (barWait) { barWait.setAttribute('x', '178'); barWait.setAttribute('width', '226'); }
+        if (lblCpu) { lblCpu.setAttribute('x', '97'); lblCpu.textContent = `CPU: 50 ms (42%)`; }
+        if (lblWait) { lblWait.setAttribute('x', '291'); lblWait.textContent = `Esperas E/S o bloqueos: 70 ms (58%)`; }
+        if (cap) cap.innerHTML = `<strong>Brecha de espera:</strong> La diferencia de 70 ms entre <code>elapsed time</code> y <code>CPU time</code> sugiere esperas externas más que sobrecarga de cálculo.`;
+      } else {
+        if (title) title.textContent = `Caso CPU intensiva: CPU time = 110 ms | Elapsed time = 120 ms`;
+        if (barCpu) barCpu.setAttribute('width', '355');
+        if (barWait) { barWait.setAttribute('x', '371'); barWait.setAttribute('width', '33'); }
+        if (lblCpu) { lblCpu.setAttribute('x', '193'); lblCpu.textContent = `CPU: 110 ms (92%)`; }
+        if (lblWait) { lblWait.setAttribute('x', '387'); lblWait.textContent = `10ms`; }
+        if (cap) cap.innerHTML = `<strong>Carga de procesador:</strong> El tiempo transcurrido casi coincide con el consumo de CPU; revise joins, funciones sobre columnas, ordenamientos (<code>Sort</code>) o índices.`;
+      }
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Persistencia silenciosa */
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState.answers = saved.answers && typeof saved.answers === 'object' ? saved.answers : {};
+            appState.steps = saved.steps && typeof saved.steps === 'object' ? saved.steps : {};
+            appState.keysHidden = Boolean(saved.keysHidden);
+          }
+        } catch (err) {
+          /* Continuar con estado vacío */
+        }
+      }
+
+      renderAllQuizzes();
+      applyStepsFromState();
+      applyKeyMask();
+      updateScores();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 2</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MÓDULO 5: Reestructuración y optimización de consultas SQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Palette: Corporate Navy, Corporate Blue, Slate Gray & White */
+      --background: #eef2f6;
+      --surface-card: #ffffff;
+      --surface-container-low: #f6f8fb;
+      --surface-container: #edf1f7;
+      --surface-container-high: #dde4ee;
+
+      /* Ink */
+      --on-surface: #0f1f38;
+      --on-surface-variant: #42526b;
+
+      /* Rules & Borders */
+      --outline: #7c8da6;
+      --outline-variant: #cfd8e3;
+
+      /* Brand & Accents */
+      --primary: #14366e;
+      --primary-mid: #1d5bbf;
+      --on-primary: #ffffff;
+      --primary-container: #dce8fa;
+      --on-primary-container: #0f2954;
+      --secondary: #475569;
+      --tertiary: #157347;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Semantic States */
+      --positive: #157347;
+      --positive-bg: #e6f4ec;
+      --warning: #9a5b00;
+      --warning-bg: #fef6e6;
+      --error-bg: #fdecec;
+      --focus: #1d5bbf;
+
+      /* T-SQL Syntax Tokens (High Contrast Light) */
+      --code-bg: #f4f7fb;
+      --code-kw: #14366e;
+      --code-fn: #8a4b00;
+      --code-str: #157347;
+      --code-cmt: #52637a;
+
+      /* Data series */
+      --data-1: #14366e;
+      --data-2: #1d5bbf;
+      --data-3: #157347;
+      --data-4: #b42318;
+      --data-context: #7c8da6;
+
+      /* Typography */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Type Scale */
+      --display-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+      --headline-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.55rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.0625rem);
+      --body-size: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
+      --label-size: 0.75rem;
+
+      /* Radii & Shadows */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+      --shadow-card: 0 2px 8px rgb(15 31 56 / 0.06);
+      --rule: 1px solid var(--outline-variant);
+      --indicator: 3px solid var(--primary-mid);
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Main Container */
+    .infographic-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .infographic-shell * { min-width: 0; }
+
+    /* Corporate Navy Module Masthead */
+    .module-hero {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      border-bottom: 4px solid var(--primary-mid);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .hero-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .hero-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary-container);
+      font-weight: 500;
+    }
+    .hero-score-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background-color: var(--on-primary-container);
+      color: var(--on-primary);
+      border: 1px solid var(--primary-mid);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      letter-spacing: 0.04em;
+    }
+    .module-hero h1 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--on-primary);
+    }
+    .hero-subtitle {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--primary-container);
+      font-size: var(--subhead-size);
+      font-weight: 300;
+    }
+
+    /* Compact Lesson Index Strip */
+    .lesson-index {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--primary-mid);
+    }
+    .index-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background-color: var(--on-primary-container);
+      color: var(--on-primary);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .index-btn:hover {
+      background-color: var(--primary-mid);
+      border-color: var(--on-primary);
+    }
+
+    /* Lesson Card */
+    .leccion {
+      background-color: var(--surface-card);
+      border: var(--rule);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-card);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    /* Section 1: Título y Objetivo */
+    .sec-objetivo {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .sec-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+    .leccion-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .leccion h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .leccion-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      white-space: nowrap;
+    }
+    .objetivo-text {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 80ch;
+    }
+
+    /* Two-column upper grid: Concept + Importance | Visual Infographic Diagram */
+    .upper-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    .concept-stack {
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    /* Section 2 & 3 Boxes */
+    .info-panel {
+      background-color: var(--surface-container-low);
+      border: var(--rule);
+      border-left: var(--indicator);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .info-panel.is-importance {
+      border-left-color: var(--warning);
+      background-color: var(--warning-bg);
+    }
+    .info-panel.is-importance .sec-tag {
+      color: var(--warning);
+    }
+    .compact-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .compact-list li {
+      color: var(--on-surface);
+    }
+    .compact-list strong {
+      color: var(--primary);
+    }
+    .info-panel.is-importance .compact-list strong {
+      color: var(--on-surface);
+    }
+
+    /* Visual Schematic Box */
+    .diagram-panel {
+      background-color: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .diagram-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .diagram-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: var(--rule);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background-color: var(--surface-card);
+    }
+    .mode-btn {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 0.25rem 0.55rem;
+      min-height: 28px;
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn.is-active {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .diagram-svg .svg-dim {
+      opacity: 0.38;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .diagram-svg .svg-focus {
+      opacity: 1;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .diagram-caption {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+    }
+
+    /* Section 4: Ejemplo (GradosTitulos) */
+    .sec-ejemplo {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .code-comparison {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .code-box {
+      background-color: var(--code-bg);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .code-box.is-bad {
+      border-top: 3px solid var(--error);
+    }
+    .code-box.is-good {
+      border-top: 3px solid var(--positive);
+    }
+    .code-box.is-neutral {
+      border-top: 3px solid var(--primary-mid);
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--surface-container);
+      border-bottom: var(--rule);
+    }
+    .code-label {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .code-label.bad { color: var(--error); }
+    .code-label.good { color: var(--positive); }
+    .code-label.neutral { color: var(--primary); }
+    .copy-btn {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      min-height: 26px;
+      border: var(--rule);
+      border-radius: var(--rounded);
+      background-color: var(--surface-card);
+      color: var(--primary);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .copy-btn:hover {
+      background-color: var(--primary-container);
+    }
+    pre.tsql {
+      margin: 0;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.48;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--on-surface);
+    }
+    .kw { color: var(--code-kw); font-weight: 600; }
+    .fn { color: var(--code-fn); font-weight: 500; }
+    .str { color: var(--code-str); }
+    .cmt { color: var(--code-cmt); font-style: italic; }
+
+    .ejemplo-note {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      background-color: var(--surface-container-low);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--rule);
+    }
+
+    /* Section 5: Ejercicio */
+    .sec-ejercicio {
+      background-color: var(--surface-container-low);
+      border: var(--rule);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .steps-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .steps-list li {
+      color: var(--on-surface);
+    }
+    .inline-code {
+      font-family: var(--font-label);
+      font-size: 0.82em;
+      background-color: var(--surface-container);
+      color: var(--primary);
+      padding: 0.08rem 0.35rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+
+    /* Section 6: Quiz (5 preguntas) */
+    .sec-quiz {
+      border-top: 2px solid var(--primary);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .quiz-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .quiz-score {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--primary);
+      background-color: var(--primary-container);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--rounded);
+    }
+    .quiz-reset-btn {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: 0.2rem 0.55rem;
+      min-height: 28px;
+      cursor: pointer;
+    }
+    .quiz-reset-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .quiz-item {
+      background-color: var(--surface-container-low);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .quiz-q {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+    .quiz-opts {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-opt {
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      line-height: 1.35;
+      color: var(--on-surface);
+      background-color: var(--surface-card);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background-color: var(--primary-container);
+      border-color: var(--primary-mid);
+    }
+    .quiz-opt.is-correct {
+      background-color: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background-color: var(--error-bg);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .answer-key-strip {
+      background-color: var(--surface-container);
+      border: var(--rule);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .answer-key-strip strong {
+      color: var(--primary);
+    }
+
+    /* Footer */
+    .module-footer {
+      text-align: left;
+      padding: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.8rem;
+      border-top: var(--rule);
+    }
+
+    /* Responsive Breakpoints */
+    @container (max-width: 720px) {
+      .upper-grid { grid-template-columns: 1fr; }
+      .code-comparison { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .infographic-shell { padding: var(--space-sm); gap: var(--space-md); }
+      .leccion { padding: var(--space-md); }
+      .module-hero { padding: var(--space-lg) var(--space-md); }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print / PDF Formatting */
+    @media print {
+      body {
+        background-color: var(--surface-card);
+        font-size: 9.5pt;
+        line-height: 1.4;
+      }
+      .infographic-shell {
+        max-width: 100%;
+        padding: 0;
+        gap: 0.5rem;
+      }
+      .module-hero {
+        box-shadow: none;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.75rem;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .leccion {
+        page-break-after: always;
+        box-shadow: none;
+        border: 1px solid var(--outline-variant);
+        border-top: 4px solid var(--primary);
+        padding: 0.85rem 1rem;
+        gap: 0.65rem;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .leccion:last-of-type {
+        page-break-after: auto;
+      }
+      .upper-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 0.65rem;
+      }
+      .code-comparison {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      .quiz-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+      }
+      .code-box, .quiz-item, .sec-ejercicio, .info-panel, .diagram-panel {
+        break-inside: avoid;
+      }
+      .diagram-svg .svg-dim {
+        opacity: 1 !important;
+      }
+      pre.tsql {
+        font-size: 7.4pt;
+        padding: 0.45rem 0.6rem;
+      }
+      .quiz-opts {
+        gap: 0.2rem;
+      }
+      .quiz-opt {
+        min-height: auto;
+        padding: 0.2rem 0.4rem;
+        font-size: 7.6pt;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}</style>
+<style id="sin-barra">.masthead-sub,.masthead-subtitle,.module-subtitle,.hero-subtitle,.toolbar,.masthead-actions,.masthead-bar,.masthead-stats,.nav-strip,.overview-strip,.nav-grid,.hero-score-pill,.lesson-index,.kpi-strip,.index-nav,.module-status-bar,.index-strip{display:none!important}</style>
+</head>
+<body>
+  <main class="infographic-shell">
+    <!-- Corporate Header / Masthead -->
+    <header class="module-hero">
+      <div class="hero-top-row">
+        <span class="hero-kicker">SQL Server · Rendimiento &amp; SARGability · Base de datos GradosTitulos</span>
+        <span class="hero-score-pill no-print" id="global-quiz-score">Autoevaluación: 0 / 30 respondidas</span>
+      </div>
+      <h1>MÓDULO 5: Reestructuración y optimización de consultas SQL</h1>
+      <p class="hero-subtitle">Guía técnica interactiva y ejecutable en SSMS (Lecciones 5.1 a 5.6) para reducir lecturas lógicas, aprovechar índices B-Tree y transformar patrones RBAR en consultas basadas en conjuntos.</p>
+      <nav class="lesson-index no-print" aria-label="Navegación rápida por lecciones">
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-1')">5.1 Evitar SELECT *</button>
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-2')">5.2 Optimizar WHERE</button>
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-3')">5.3 Evitar funciones</button>
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-4')">5.4 Índices INCLUDE</button>
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-5')">5.5 EXISTS / NOT EXISTS</button>
+        <button type="button" class="index-btn" onclick="jumpToLesson('leccion-5-6')">5.6 Subconsultas</button>
+      </nav>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.1 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-1">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.1: ¿Por qué debemos evitar SELECT *?</h2>
+          <span class="leccion-badge">Proyección Explícita</span>
+        </div>
+        <p class="objetivo-text">Comprender por qué evitar el uso indiscriminado de <code class="inline-code">SELECT *</code> y aprender a consultar únicamente las columnas necesarias para mejorar la claridad, el mantenimiento y la eficiencia en SQL Server.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>Pedir solo las páginas necesarias:</strong> <code class="inline-code">SELECT *</code> recupera todas las columnas de la tabla o vista, igual que solicitar un expediente completo cuando solo requieres dos datos.</li>
+              <li><strong>Exploración vs. producción:</strong> No está prohibido para inspecciones puntuales en desarrollo, pero en aplicaciones, reportes y procedimientos almacenados conviene enumerar las columnas explícitamente.</li>
+              <li><strong>Verificación previa del esquema:</strong> Antes de redactar reportes sobre tablas reales, consulta <code class="inline-code">sys.columns</code> para identificar nombres exactos sin asumir columnas inexistentes.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Menor I/O, red y memoria:</strong> Evita transferir columnas extensas innecesarias en consultas ejecutadas cientos o miles de veces.</li>
+              <li><strong>Cobertura de índices:</strong> Al pedir pocas columnas, un índice no agrupado puede cubrir la consulta sin volver al índice agrupado o tabla base.</li>
+              <li><strong>Estabilidad y mantenibilidad:</strong> Agregar columnas a la tabla no rompe procesos que esperan una estructura fija, y el código documenta qué datos requiere (junto con filtros, joins e índices).</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">Esquema: Carga útil y cobertura</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar proyección">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-1', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-1', 'bad')">SELECT *</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-1', 'good')">Explícito</button>
+            </div>
+          </div>
+          <svg id="diag-5-1" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Comparación visual entre SELECT asterisco que lee todas las columnas frente a proyección explícita de dos columnas">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="29" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="var(--error)">SELECT * FROM Tramita.Tramite</text>
+              <rect x="20" y="38" width="56" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="48" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Col 1</text>
+              <rect x="82" y="38" width="56" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="110" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Col 2</text>
+              <rect x="144" y="38" width="66" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="177" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Texto largo</text>
+              <rect x="216" y="38" width="58" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="245" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Binario</text>
+              <rect x="280" y="38" width="58" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="309" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Col N...</text>
+              <text x="20" y="77" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">Mayor tráfico de red, memoria y menor opción de índice cubierto</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="121" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="var(--positive)">SELECT ColumnaReal1, ColumnaReal2</text>
+              <rect x="20" y="130" width="95" height="22" rx="2" fill="var(--primary)" stroke="var(--primary)"/>
+              <text x="67" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">ColumnaReal1</text>
+              <rect x="122" y="130" width="95" height="22" rx="2" fill="var(--primary)" stroke="var(--primary)"/>
+              <text x="169" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">ColumnaReal2</text>
+              <rect x="224" y="130" width="114" height="22" rx="2" fill="var(--surface-container)" stroke="var(--outline)" stroke-dasharray="3 2"/>
+              <text x="281" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface-variant)">Omitidas (0 bytes)</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Estable ante cambios de esquema y apta para Covering Index</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">Reemplazar <code class="inline-code">*</code> por columnas reales minimiza el payload y evita fragilidad en aplicaciones.</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-neutral">
+            <div class="code-bar">
+              <span class="code-label neutral">1. Inspección previa en catálogo (sys.columns)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SELECT</span>
+    c.column_id <span class="kw">AS</span> Orden,
+    c.name <span class="kw">AS</span> NombreColumna,
+    <span class="fn">TYPE_NAME</span>(c.user_type_id) <span class="kw">AS</span> TipoDato,
+    c.max_length <span class="kw">AS</span> Longitud,
+    c.is_nullable <span class="kw">AS</span> PermiteNulos
+<span class="kw">FROM</span> sys.columns <span class="kw">AS</span> c
+<span class="kw">WHERE</span> c.object_id = <span class="fn">OBJECT_ID</span>(<span class="str">N'Tramita.Tramite'</span>)
+<span class="kw">ORDER BY</span> c.column_id;</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">2. Comparación SELECT * vs. Proyección explícita</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="cmt">-- Exploratoria (devuelve todas las columnas):</span>
+<span class="kw">SELECT TOP</span> (20) *
+<span class="kw">FROM</span> Tramita.Tramite;
+
+<span class="cmt">-- Recomendada (sustituye marcadores por columnas de sys.columns):</span>
+<span class="kw">SELECT TOP</span> (20)
+    [ColumnaReal1],
+    [ColumnaReal2]
+<span class="kw">FROM</span> Tramita.Tramite;</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> Ambos lotes muestran hasta 20 filas de <code class="inline-code">Tramita.Tramite</code>, pero el segundo limita la lectura a los campos requeridos. Los marcadores <code class="inline-code">[ColumnaReal1]</code> y <code class="inline-code">[ColumnaReal2]</code> deben sustituirse por nombres reales obtenidos en el catálogo antes de ejecutar.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>Abre una nueva consulta en SSMS sobre la base <code class="inline-code">GradosTitulos</code> y ejecuta la consulta a <code class="inline-code">sys.columns</code> para listar las columnas reales de <code class="inline-code">Tramita.Tramite</code>.</li>
+          <li>Activa <code class="inline-code">SET STATISTICS IO ON;</code> y <code class="inline-code">SET STATISTICS TIME ON;</code> antes de la prueba.</li>
+          <li>Ejecuta <code class="inline-code">SELECT TOP (20) * FROM Tramita.Tramite;</code> y luego la versión con 2 o 3 columnas reales elegidas para un reporte.</li>
+          <li>Compara en la pestaña <strong>Mensajes</strong> las lecturas lógicas, tiempo de CPU y tiempo transcurrido (en varias ejecuciones), y repite el reto con <code class="inline-code">Tramita.Pago</code>.</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-1">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-1')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-1">
+          <div class="quiz-item" data-q="5-1-1">
+            <p class="quiz-q">1. ¿Qué hace SELECT * en una consulta SQL?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-1','a','b')">a) Devuelve únicamente la clave primaria.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-1','b','b')">b) Devuelve todas las columnas de las tablas o vistas consultadas.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-1','c','b')">c) Devuelve solo las columnas que tienen índices.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-1-2">
+            <p class="quiz-q">2. ¿Cuál es una razón para evitar SELECT * en reportes de producción?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-2','a','a')">a) Puede recuperar y transferir columnas que el reporte no necesita.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-2','b','a')">b) Impide utilizar la cláusula WHERE.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-2','c','a')">c) Elimina automáticamente los índices.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-1-3">
+            <p class="quiz-q">3. ¿Qué práctica se recomienda para una consulta de aplicación?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-3','a','b')">a) Usar siempre SELECT *.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-3','b','b')">b) Seleccionar explícitamente las columnas necesarias.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-3','c','b')">c) Omitir el nombre de la tabla.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-1-4">
+            <p class="quiz-q">4. ¿Qué riesgo existe si una tabla cambia y una aplicación depende de SELECT *?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-4','a','a')">a) El resultado puede incorporar nuevas columnas y alterar la estructura esperada.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-4','b','a')">b) SQL Server deja de aceptar consultas SELECT.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-4','c','a')">c) Todas las filas se eliminan.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-1-5">
+            <p class="quiz-q">5. ¿Qué permiten revisar SET STATISTICS IO y SET STATISTICS TIME?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-5','a','b')">a) El color de las tablas y los índices.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-5','b','b')">b) Las lecturas de E/S y métricas de tiempo de ejecución.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-1','5-1-5','c','b')">c) Los permisos de inicio de sesión.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. b &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. b</span>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.2 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-2">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.2: ¿Cómo optimizar las condiciones WHERE?</h2>
+          <span class="leccion-badge">Filtros SARGables</span>
+        </div>
+        <p class="objetivo-text">Aprender a escribir condiciones <code class="inline-code">WHERE</code> eficientes y sargables en SQL Server para filtrar menos filas, aprovechar los índices y reducir lecturas y tiempos de ejecución.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>Sargabilidad:</strong> Una condición es sargable cuando permite que el optimizador considere búsquedas eficientes por índice (como <em>Index Seek</em> o búsqueda por rango) cuando existe un índice adecuado.</li>
+              <li><strong>Rangos claros en fechas:</strong> Filtra con intervalos semiabiertos (<code class="inline-code">&gt;=</code> y <code class="inline-code">&lt;</code>) en formato <code class="inline-code">YYYYMMDD</code> y evita conversiones implícitas entre tipos de datos distintos.</li>
+              <li><strong>Patrones en LIKE:</strong> <code class="inline-code">LIKE 'ABC%'</code> puede aprovechar búsqueda por rango de prefijo; <code class="inline-code">LIKE '%ABC%'</code> con comodín inicial suele exigir examinar más entradas.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Menos lecturas lógicas y CPU:</strong> Limita las páginas de datos leídas y evita evaluar expresiones fila por fila.</li>
+              <li><strong>Reportes rápidos y escalables:</strong> Mantiene tiempos estables conforme crece la tabla, validando siempre la mejora con estadísticas, selectividad y plan de ejecución real.</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">Esquema: Rango de fechas y LIKE</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar filtro WHERE">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-2', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-2', 'bad')">No Sargable</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-2', 'good')">Sargable</button>
+            </div>
+          </div>
+          <svg id="diag-5-2" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Comparación entre filtro no sargable con YEAR o comodín inicial frente a rango semiabierto y prefijo">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="29" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--error)">WHERE YEAR([FechaReal]) = 2026  |  LIKE '%ABC%'</text>
+              <rect x="20" y="39" width="210" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="125" y="54" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--on-surface)">Examina todas las entradas (Scan)</text>
+              <rect x="238" y="39" width="102" height="22" rx="2" fill="var(--error)" stroke="var(--error)"/>
+              <text x="289" y="54" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-error)">+ Lecturas I/O</text>
+              <text x="20" y="76" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">Dificulta búsquedas por rango en el índice</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="121" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--positive)">&gt;= '20260101' AND &lt; '20270101'  |  LIKE 'ABC%'</text>
+              <rect x="20" y="131" width="110" height="22" rx="2" fill="var(--primary)" stroke="var(--primary)"/>
+              <text x="75" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">Salto al rango</text>
+              <rect x="138" y="131" width="110" height="22" rx="2" fill="var(--surface-card)" stroke="var(--positive)"/>
+              <text x="193" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--positive)">Index Seek</text>
+              <rect x="256" y="131" width="84" height="22" rx="2" fill="var(--positive)" stroke="var(--positive)"/>
+              <text x="298" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">Incluye hora</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Formato YYYYMMDD sin ambigüedad regional</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">El intervalo semiabierto captura correctamente registros con hora del último día del año.</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-bad">
+            <div class="code-bar">
+              <span class="code-label bad">❌ Menos recomendable (No sargable)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="cmt">-- Sustituye [FechaReal] por una columna date/datetime de sys.columns</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> <span class="fn">YEAR</span>([FechaReal]) = 2026;
+
+<span class="cmt">-- Comodín inicial en texto:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> [ColumnaTexto] <span class="kw">LIKE</span> <span class="str">'%ABC%'</span>;</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">✅ Recomendado (Intervalo semiabierto y prefijo)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="cmt">-- Intervalo semiabierto sargable en formato YYYYMMDD</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">AS</span> TotalTramites
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> [FechaReal] &gt;= <span class="str">'20260101'</span>
+  <span class="kw">AND</span> [FechaReal] &lt;  <span class="str">'20270101'</span>;
+
+<span class="cmt">-- Búsqueda por prefijo:</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> [ColumnaTexto] <span class="kw">LIKE</span> <span class="str">'ABC%'</span>;</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> Ambos <code class="inline-code">COUNT(*)</code> devuelven exactamente el mismo total lógico sobre <code class="inline-code">Tramita.Tramite</code>, pero el intervalo semiabierto facilita un acceso por rango si existe un índice sobre la columna de fecha. Para búsquedas de contenido textual completo evalúa <em>Full-Text Search</em>.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>En <code class="inline-code">GradosTitulos</code>, consulta <code class="inline-code">sys.columns</code> de <code class="inline-code">Tramita.Tramite</code> e identifica una columna real de tipo <code class="inline-code">date</code>, <code class="inline-code">datetime</code> o <code class="inline-code">datetime2</code>.</li>
+          <li>Reemplaza <code class="inline-code">[FechaReal]</code> en ambas consultas y confirma que ambos <code class="inline-code">COUNT(*)</code> devuelven el mismo resultado.</li>
+          <li>Activa <code class="inline-code">SET STATISTICS IO ON;</code>, <code class="inline-code">SET STATISTICS TIME ON;</code> y <strong>Incluir plan de ejecución real</strong> (<code class="inline-code">Ctrl + M</code>).</li>
+          <li>Compara lecturas lógicas, CPU, tiempo transcurrido, operadores (<em>Index Seek</em> vs <em>Index Scan</em>) y filas estimadas frente a reales.</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-2">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-2')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-2">
+          <div class="quiz-item" data-q="5-2-1">
+            <p class="quiz-q">1. ¿Cuál es el objetivo principal de optimizar una condición WHERE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-1','a','b')">a) Aumentar la cantidad de columnas devueltas.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-1','b','b')">b) Filtrar filas eficientemente y reducir trabajo innecesario.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-1','c','b')">c) Eliminar todas las restricciones de la tabla.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-2-2">
+            <p class="quiz-q">2. ¿Qué significa que una condición sea sargable?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-2','a','a')">a) Que puede facilitar el uso de índices para buscar filas, si el diseño y el optimizador lo permiten.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-2','b','a')">b) Que siempre obliga a realizar un Table Scan.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-2','c','a')">c) Que solo funciona con columnas de texto.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-2-3">
+            <p class="quiz-q">3. ¿Cuál es la alternativa más recomendable para filtrar un año en una columna de fecha?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-3','a','c')">a) WHERE YEAR(Fecha) = 2026.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-3','b','c')">b) WHERE CONVERT(VARCHAR, Fecha) LIKE '2026%'.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-3','c','c')">c) WHERE Fecha &gt;= '20260101' AND Fecha &lt; '20270101'.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-2-4">
+            <p class="quiz-q">4. ¿Qué puede ocurrir al utilizar LIKE '%ABC%'?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-4','a','b')">a) Siempre se realiza un Index Seek.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-4','b','b')">b) El comodín inicial puede impedir una búsqueda eficiente por rango en un índice convencional.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-4','c','b')">c) SQL Server elimina los registros que no coinciden.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-2-5">
+            <p class="quiz-q">5. ¿Qué herramientas ayudan a comparar el rendimiento de dos condiciones WHERE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-5','a','a')">a) SET STATISTICS IO, SET STATISTICS TIME y el plan de ejecución real.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-5','b','a')">b) CREATE LOGIN y DROP USER.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-2','5-2-5','c','a')">c) BACKUP DATABASE únicamente.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. a</span>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.3 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-3">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.3: ¿Cómo evitar funciones innecesarias sobre columnas filtradas?</h2>
+          <span class="leccion-badge">Preservar SARGability</span>
+        </div>
+        <p class="objetivo-text">Identificar y reescribir consultas que aplican funciones escalares sobre columnas en <code class="inline-code">WHERE</code> o <code class="inline-code">JOIN</code>, garantizando expresiones SARGables que habiliten <code class="inline-code">Index Seek</code> en lugar de escaneos completos.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>Índice ordenado por valores originales:</strong> El árbol B-Tree almacena los datos sin transformar; envolver la columna en <code class="inline-code">YEAR()</code>, <code class="inline-code">CONVERT()</code>, <code class="inline-code">LTRIM()</code> o <code class="inline-code">ISNULL()</code> invalida el orden del índice.</li>
+              <li><strong>Evaluación fila por fila:</strong> Al romper la SARGability, el optimizador descarta el <code class="inline-code">Index Seek</code> y recurre a un <code class="inline-code">Index Scan</code> o <code class="inline-code">Table Scan</code>.</li>
+              <li><strong>Aislar la columna:</strong> Deja la columna sola a un lado del operador (<code class="inline-code">&gt;=</code>, <code class="inline-code">&lt;</code>, <code class="inline-code">=</code>, <code class="inline-code">IS NULL</code>) y traslada el cálculo al valor constante.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Reducción &gt; 95 % de I/O:</strong> Pasar de un escaneo completo a un <code class="inline-code">Index Seek</code> reduce drásticamente páginas de 8 KB leídas, liberando el <em>Buffer Pool</em>.</li>
+              <li><strong>Menos CPU y bloqueos:</strong> Evita ejecutar funciones escalares millones de veces y previene <em>locking</em> y <em>timeouts</em> en reportes administrativos y tesorería.</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">Plan: Index Scan vs. Index Seek</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar plan de ejecución">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-3', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-3', 'bad')">Con Función</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-3', 'good')">Sin Función</button>
+            </div>
+          </div>
+          <svg id="diag-5-3" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Flujo interno del árbol B-Tree: evaluación escalar fila por fila en Index Scan frente a navegación directa Index Seek">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--error)">No SARGable: WHERE YEAR(FechaRegistro) = 2025</text>
+              <rect x="20" y="38" width="95" height="24" rx="2" fill="var(--error)" stroke="var(--error)"/>
+              <text x="67" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-error)">Index Scan</text>
+              <line x1="118" y1="50" x2="140" y2="50" stroke="var(--error)" stroke-width="1.5"/>
+              <rect x="142" y="38" width="118" height="24" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="201" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">YEAR() x N filas</text>
+              <line x1="262" y1="50" x2="282" y2="50" stroke="var(--error)" stroke-width="1.5"/>
+              <rect x="284" y="38" width="56" height="24" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="312" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--error)">Filter</text>
+              <text x="20" y="77" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">Lee todas las páginas históricas de la tabla</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="120" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--positive)">SARGable: &gt;= '2025-01-01T00:00:00' AND &lt; '2026-01-01'</text>
+              <rect x="20" y="130" width="95" height="24" rx="2" fill="var(--positive)" stroke="var(--positive)"/>
+              <text x="67" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">Index Seek</text>
+              <line x1="118" y1="142" x2="140" y2="142" stroke="var(--positive)" stroke-width="1.5"/>
+              <rect x="142" y="130" width="198" height="24" rx="2" fill="var(--surface-card)" stroke="var(--positive)"/>
+              <text x="241" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Salta directo al 01-Ene-2025 (solo páginas 2025)</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">También aplica a ISNULL(Col,'X') -&gt; Col = 'X' OR Col IS NULL</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">El rango semiabierto es más seguro que <code class="inline-code">BETWEEN</code> porque incluye horas y milisegundos del 31/12.</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-bad">
+            <div class="code-bar">
+              <span class="code-label bad">❌ Forma incorrecta (No SARGable — Index Scan)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">SET STATISTICS TIME ON</span>;
+<span class="kw">SELECT</span>
+    TramiteID,
+    CodigoExpediente,
+    FechaRegistro,
+    Estado
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> <span class="fn">YEAR</span>(FechaRegistro) = 2025;</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">✅ Forma correcta (SARGable — Index Seek)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="cmt">-- Aísla FechaRegistro y usa rango semiabierto</span>
+<span class="kw">SELECT</span>
+    TramiteID,
+    CodigoExpediente,
+    FechaRegistro,
+    Estado
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>
+  <span class="kw">AND</span> FechaRegistro &lt;  <span class="str">'2026-01-01T00:00:00'</span>;</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> Con un índice en <code class="inline-code">FechaRegistro</code>, el Escenario A ejecuta <em>Index Scan</em> evaluando <code class="inline-code">YEAR()</code> por cada registro, mientras el Escenario B salta directamente por <em>Index Seek</em> leyendo solo páginas de 2025 y reduciendo drásticamente los <em>logical reads</em> y el CPU.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>En <code class="inline-code">GradosTitulos</code>, activa Plan de ejecución real (<code class="inline-code">Ctrl + M</code>), <code class="inline-code">SET STATISTICS IO ON;</code> y <code class="inline-code">SET STATISTICS TIME ON;</code>.</li>
+          <li>Ejecuta la consulta problemática: <code class="inline-code">SELECT PagoID, TramiteID, NumeroRecibo, FechaPago, Monto FROM Tramita.Pago WHERE CONVERT(DATE, FechaPago) = '2025-05-15' AND LTRIM(RTRIM(NumeroRecibo)) = 'REC-004582';</code></li>
+          <li>Reescríbela eliminando funciones: <code class="inline-code">WHERE FechaPago &gt;= '2025-05-15T00:00:00' AND FechaPago &lt; '2025-05-16T00:00:00' AND NumeroRecibo = 'REC-004582';</code></li>
+          <li>Verifica el cambio de <em>Scan</em> a <em>Seek</em> (desaparece el cálculo escalar previo) y calcula el % de reducción de <code class="inline-code">logical reads</code> en Mensajes.</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-3">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-3')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-3">
+          <div class="quiz-item" data-q="5-3-1">
+            <p class="quiz-q">1. ¿Qué significa que una expresión en la cláusula WHERE sea SARGable?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-1','a','b')">a) Que utiliza funciones escalares complejas para garantizar la exactitud de los datos.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-1','b','b')">b) Que permite al optimizador de consultas aprovechar un índice mediante una búsqueda directa (Index Seek).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-1','c','b')">c) Que obliga a SQL Server a realizar un Table Scan para leer toda la tabla en memoria.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-3-2">
+            <p class="quiz-q">2. ¿Por qué WHERE YEAR(FechaRegistro) = 2025 degrada el rendimiento en una tabla grande con índice en FechaRegistro?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-2','a','a')">a) Porque SQL Server debe evaluar la función YEAR() fila por fila, impidiendo el uso directo del índice.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-2','b','a')">b) Porque la función YEAR() bloquea la tabla completa hasta que finaliza la lectura.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-2','c','a')">c) Porque los índices en SQL Server no soportan columnas de tipo DATE o DATETIME.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-3-3">
+            <p class="quiz-q">3. ¿Cuál es la forma SARGable de filtrar los pagos del 10 de octubre de 2025 en una columna DATETIME FechaPago?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-3','a','c')">a) WHERE CAST(FechaPago AS VARCHAR(10)) = '2025-10-10'</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-3','b','c')">b) WHERE DATEPART(DAY, FechaPago) = 10 AND DATEPART(MONTH, FechaPago) = 10</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-3','c','c')">c) WHERE FechaPago &gt;= '2025-10-10T00:00:00' AND FechaPago &lt; '2025-10-11T00:00:00'</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-3-4">
+            <p class="quiz-q">4. ¿Qué indicador de SET STATISTICS IO ON disminuye significativamente al reemplazar un filtro con función por uno SARGable?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-4','a','a')">a) El número de lecturas lógicas (logical reads).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-4','b','a')">b) El tamaño en bytes del archivo de registro de transacciones (Log).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-4','c','a')">c) La cantidad de columnas devueltas por el operador SELECT.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-3-5">
+            <p class="quiz-q">5. Para buscar registros donde una columna de texto pueda ser NULL o 'PENDIENTE', ¿cuál mantiene SARGability?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-5','a','b')">a) WHERE ISNULL(Estado, 'PENDIENTE') = 'PENDIENTE'</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-5','b','b')">b) WHERE Estado = 'PENDIENTE' OR Estado IS NULL</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-3','5-3-5','c','b')">c) WHERE COALESCE(UPPER(Estado), 'PENDIENTE') = 'PENDIENTE'</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. c &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. b</span>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.4 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-4">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.4: ¿Qué son los índices con columnas incluidas (INCLUDE)?</h2>
+          <span class="leccion-badge">Covering Index</span>
+        </div>
+        <p class="objetivo-text">Diseñar índices no agrupados con columnas incluidas (<code class="inline-code">INCLUDE</code>) para crear índices de cobertura (<em>Covering Indexes</em>) que eliminen el costoso operador <code class="inline-code">Key Lookup</code> en los planes de ejecución.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>El salto del Key Lookup:</strong> Si un índice no agrupado solo contiene la clave de filtro (<code class="inline-code">Estado</code>) y el <code class="inline-code">SELECT</code> pide columnas extras, SQL Server debe saltar a la tabla base por cada fila (<code class="inline-code">Key Lookup</code> o <code class="inline-code">RID Lookup</code> en Heaps).</li>
+              <li><strong>Datos en el nivel hoja:</strong> <code class="inline-code">INCLUDE</code> almacena columnas adicionales exclusivamente en el <em>Leaf Level</em> del índice sin convertirlas en claves de ordenamiento, creando un <em>Covering Index</em>.</li>
+              <li><strong>Claves vs. Incluidas:</strong> Las columnas clave ordenan todos los niveles del B-Tree (para <code class="inline-code">WHERE</code>, <code class="inline-code">JOIN</code>, <code class="inline-code">ORDER BY</code>); las incluidas solo entregan datos al <code class="inline-code">SELECT</code> e incluso admiten tipos amplios como <code class="inline-code">VARCHAR(MAX)</code>.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Elimina lecturas aleatorias:</strong> Si la consulta devuelve 5,000 filas, evita 5,000 saltos adicionales al índice agrupado.</li>
+              <li><strong>B-Tree compacto y estable:</strong> No infla nodos raíz ni intermedios (reduce costo en <code class="inline-code">INSERT/UPDATE/DELETE</code>) y evita que el optimizador abandone el índice por un <code class="inline-code">Clustered Index Scan</code>.</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">B-Tree: Key Lookup vs. Covering</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar índice con y sin INCLUDE">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-4', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-4', 'bad')">Sin INCLUDE</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-4', 'good')">Con INCLUDE</button>
+            </div>
+          </div>
+          <svg id="diag-5-4" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Diagrama B-Tree mostrando Key Lookup hacia el índice agrupado frente a Covering Index con INCLUDE en nivel hoja">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--error)">Índice simple: ON Tramite (Estado)</text>
+              <rect x="20" y="38" width="84" height="24" rx="2" fill="var(--surface-card)" stroke="var(--primary)"/>
+              <text x="62" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--primary)">Index Seek</text>
+              <line x1="106" y1="50" x2="128" y2="50" stroke="var(--error)" stroke-width="1.5"/>
+              <rect x="130" y="38" width="102" height="24" rx="2" fill="var(--error)" stroke="var(--error)"/>
+              <text x="181" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-error)">Key Lookup</text>
+              <line x1="234" y1="50" x2="254" y2="50" stroke="var(--error)" stroke-width="1.5"/>
+              <rect x="256" y="38" width="84" height="24" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="298" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">Nested Loops</text>
+              <text x="20" y="77" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">Salto extra a la tabla base por cada fila encontrada</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="120" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--positive)">Covering: (Estado) INCLUDE (Codigo, Fecha, Obs)</text>
+              <rect x="20" y="130" width="94" height="24" rx="2" fill="var(--positive)" stroke="var(--positive)"/>
+              <text x="67" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">Index Seek</text>
+              <line x1="116" y1="142" x2="140" y2="142" stroke="var(--positive)" stroke-width="1.5"/>
+              <rect x="142" y="130" width="198" height="24" rx="2" fill="var(--surface-card)" stroke="var(--positive)"/>
+              <text x="241" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">100 % resuelto en nivel hoja (0 Key Lookups)</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Raíz e intermedios ligeros; solo el Leaf Level guarda las incluidas</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">Equivale a anotar el año y páginas en la ficha del catálogo para no ir al estante por cada libro.</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-bad">
+            <div class="code-bar">
+              <span class="code-label bad">❌ Índice tradicional (Genera Key Lookup)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SET STATISTICS IO ON</span>;
+<span class="kw">CREATE NONCLUSTERED INDEX</span> IX_Tramite_Estado
+<span class="kw">ON</span> Tramita.Tramite (Estado);
+<span class="kw">GO</span>
+<span class="kw">SELECT</span> CodigoExpediente, FechaRegistro, Observacion
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'OBSERVADO'</span>;</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">✅ Índice de cobertura con INCLUDE (Sin Key Lookup)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">CREATE NONCLUSTERED INDEX</span> IX_Tramite_Estado_Include
+<span class="kw">ON</span> Tramita.Tramite (Estado)
+<span class="kw">INCLUDE</span> (CodigoExpediente, FechaRegistro, Observacion)
+<span class="kw">WITH</span> (DROP_EXISTING = <span class="kw">ON</span>);
+<span class="kw">GO</span>
+<span class="kw">SELECT</span> CodigoExpediente, FechaRegistro, Observacion
+<span class="kw">FROM</span> Tramita.Tramite
+<span class="kw">WHERE</span> Estado = <span class="str">'OBSERVADO'</span>;</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> Con <code class="inline-code">IX_Tramite_Estado</code> el plan muestra <em>Index Seek</em> + <em>Key Lookup (Clustered)</em> + <em>Nested Loops</em>. Tras incluir las columnas proyectadas, el <em>Key Lookup</em> desaparece y las lecturas lógicas caen al resolverse todo en las hojas del índice.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>En <code class="inline-code">GradosTitulos</code>, activa Plan real (<code class="inline-code">Ctrl + M</code>), <code class="inline-code">SET STATISTICS IO ON;</code> y <code class="inline-code">SET STATISTICS TIME ON;</code>.</li>
+          <li>Crea <code class="inline-code">IX_Pago_Concepto ON Tramita.Pago (ConceptoPago);</code> y consulta <code class="inline-code">NumeroRecibo, FechaPago, Monto</code> filtrando por <code class="inline-code">'DERECHO DE GRADO BACHILLER'</code>.</li>
+          <li>Recrea el índice agregando <code class="inline-code">INCLUDE (NumeroRecibo, FechaPago, Monto) WITH (DROP_EXISTING = ON)</code> y vuelve a ejecutar la consulta.</li>
+          <li>Confirma la desaparición del <em>Key Lookup</em>, compara el costo del subárbol y las <em>logical reads</em> en Mensajes (limpia el índice de prueba al finalizar si es necesario).</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-4">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-4')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-4">
+          <div class="quiz-item" data-q="5-4-1">
+            <p class="quiz-q">1. ¿En qué nivel del B-Tree de un índice no agrupado se almacenan las columnas de la cláusula INCLUDE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-1','a','b')">a) Únicamente en el nodo raíz (Root Level) para acelerar el ordenamiento.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-1','b','b')">b) Únicamente en el nivel hoja (Leaf Level) del índice.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-1','c','b')">c) En todos los niveles intermedios, pero no en el nivel hoja.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-4-2">
+            <p class="quiz-q">2. ¿Qué operador costoso busca eliminar un índice de cobertura creado con INCLUDE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-2','a','a')">a) Key Lookup (o RID Lookup).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-2','b','a')">b) Index Seek.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-2','c','a')">c) Sort (Distinct Sort).</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-4-3">
+            <p class="quiz-q">3. ¿Cuál es la principal diferencia entre una columna clave y una columna dentro de INCLUDE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-3','a','b')">a) Las columnas en INCLUDE permiten valores NULL y las columnas clave no.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-3','b','b')">b) Las clave ordenan el índice y sirven para búsquedas/filtros; las incluidas solo aportan datos en el SELECT.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-3','c','b')">c) Las columnas en INCLUDE se actualizan únicamente al reconstruir el índice manualmente.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-4-4">
+            <p class="quiz-q">4. ¿Por qué no conviene poner todas las columnas del SELECT como columnas clave en lugar de INCLUDE?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-4','a','b')">a) Porque SQL Server solo permite un máximo de dos columnas clave por índice.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-4','b','b')">b) Porque aumenta innecesariamente el tamaño de los niveles superiores del B-Tree y el costo en escrituras.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-4','c','b')">c) Porque las columnas clave no pueden ser devueltas en una cláusula SELECT.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-4-5">
+            <p class="quiz-q">5. Para SELECT FechaPago, Monto FROM Tramita.Pago WHERE TramiteID = 1045;, ¿cuál índice es óptimo?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-5','a','b')">a) ON Tramita.Pago (FechaPago, Monto) INCLUDE (TramiteID);</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-5','b','b')">b) ON Tramita.Pago (TramiteID) INCLUDE (FechaPago, Monto);</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-4','5-4-5','c','b')">c) ON Tramita.Pago (TramiteID, FechaPago, Monto) INCLUDE (PagoID);</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. b &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. b</span>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.5 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-5">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.5: ¿Cómo optimizar consultas utilizando EXISTS y NOT EXISTS?</h2>
+          <span class="leccion-badge">Semi Join &amp; Cortocircuito</span>
+        </div>
+        <p class="objetivo-text">Utilizar <code class="inline-code">EXISTS</code> y <code class="inline-code">NOT EXISTS</code> para verificar presencia o ausencia de registros relacionados con eficiencia, evitando duplicados de <code class="inline-code">JOIN + DISTINCT</code> y trampas con <code class="inline-code">NULL</code> de <code class="inline-code">NOT IN</code>.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>Evaluación en cortocircuito:</strong> <code class="inline-code">EXISTS</code>/<code class="inline-code">NOT EXISTS</code> devuelven un booleano y detienen la búsqueda al hallar la primera coincidencia (además, <code class="inline-code">SELECT 1</code> y <code class="inline-code">SELECT *</code> tienen igual costo dentro de <code class="inline-code">EXISTS</code>).</li>
+              <li><strong>Frente a JOIN + DISTINCT:</strong> En relaciones 1:N, <code class="inline-code">INNER JOIN</code> multiplica filas y exige <em>Sort</em> o <em>Hash Match</em> para deduplicar; <code class="inline-code">EXISTS</code> usa <em>Left Semi Join</em> y preserva la cardinalidad.</li>
+              <li><strong>Frente a NOT IN (Trampa NULL):</strong> Si <code class="inline-code">NOT IN</code> recibe un solo <code class="inline-code">NULL</code>, la lógica trivalente (<code class="inline-code">UNKNOWN</code>) retorna 0 filas; <code class="inline-code">NOT EXISTS</code> usa <em>Left Anti Semi Join</em> y es inmune a <code class="inline-code">NULL</code>.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Menor uso de TempDB y CPU:</strong> Elimina explosiones de filas intermedias y ordenamientos de <code class="inline-code">DISTINCT</code>.</li>
+              <li><strong>Integridad y menos lecturas:</strong> El cortocircuito ahorra miles de lecturas lógicas y evita que reportes financieros fallen silenciosamente por campos opcionales en <code class="inline-code">NULL</code>.</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">Lógica: NOT IN vs. NOT EXISTS</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar EXISTS vs NOT IN">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-5', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-5', 'bad')">NOT IN / JOIN</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-5', 'good')">EXISTS / NOT</button>
+            </div>
+          </div>
+          <svg id="diag-5-5" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Comparación de NOT IN con valores NULL devolviendo cero filas frente a NOT EXISTS con Left Anti Semi Join">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--error)">NOT IN (subconsulta con NULL)  |  JOIN + DISTINCT</text>
+              <rect x="20" y="38" width="142" height="24" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="91" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-surface)">ID NOT IN (10, 20, NULL)</text>
+              <line x1="164" y1="50" x2="186" y2="50" stroke="var(--error)" stroke-width="1.5"/>
+              <rect x="188" y="38" width="152" height="24" rx="2" fill="var(--error)" stroke="var(--error)"/>
+              <text x="264" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-error)">UNKNOWN -&gt; 0 filas</text>
+              <text x="20" y="77" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">INNER JOIN multiplica filas 1:N y obliga a Sort/Hash Aggregate</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="120" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--positive)">EXISTS / NOT EXISTS (SELECT 1 ...)</text>
+              <rect x="20" y="130" width="136" height="24" rx="2" fill="var(--positive)" stroke="var(--positive)"/>
+              <text x="88" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">Left Anti / Semi Join</text>
+              <line x1="158" y1="142" x2="180" y2="142" stroke="var(--positive)" stroke-width="1.5"/>
+              <rect x="182" y="130" width="158" height="24" rx="2" fill="var(--surface-card)" stroke="var(--positive)"/>
+              <text x="261" y="145" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Cortocircuito en 1.ª fila + inmune NULL</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Mantiene cardinalidad intacta sin pasos de deduplicación</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">En <code class="inline-code">EXISTS</code>, SQL Server ignora la lista de proyección (<code class="inline-code">SELECT 1</code> o <code class="inline-code">SELECT *</code>).</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-bad">
+            <div class="code-bar">
+              <span class="code-label bad">❌ Riesgoso con NOT IN (Trampa de NULL)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="cmt">-- Si existe algún TramiteID NULL en Pago, devuelve 0 filas</span>
+<span class="kw">SELECT</span>
+    t.TramiteID, t.CodigoExpediente,
+    t.FechaRegistro, t.Estado
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">WHERE</span> t.TramiteID <span class="kw">NOT IN</span> (
+    <span class="kw">SELECT</span> p.TramiteID <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+);</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">✅ Óptimo con NOT EXISTS (Left Anti Semi Join)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="cmt">-- Inmune a NULL, usa Left Anti Semi Join y cortocircuito</span>
+<span class="kw">SELECT</span>
+    t.TramiteID, t.CodigoExpediente,
+    t.FechaRegistro, t.Estado
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">WHERE NOT EXISTS</span> (
+    <span class="kw">SELECT</span> 1
+    <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+    <span class="kw">WHERE</span> p.TramiteID = t.TramiteID
+);</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> El Escenario B genera un operador <em>Left Anti Semi Join</em> (habitualmente <em>Hash Match</em> o <em>Nested Loops</em> con <em>Index Seek</em> sobre <code class="inline-code">Tramita.Pago</code>), sin comprobaciones adicionales de <code class="inline-code">NULL</code> ni pasos extra de deduplicación.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>En <code class="inline-code">GradosTitulos</code>, activa Plan real (<code class="inline-code">Ctrl + M</code>), <code class="inline-code">SET STATISTICS IO ON;</code> y <code class="inline-code">SET STATISTICS TIME ON;</code>.</li>
+          <li>Ejecuta la Consulta 1 con <code class="inline-code">SELECT DISTINCT t.TramiteID, t.CodigoExpediente, t.FechaRegistro FROM Tramita.Tramite t INNER JOIN Tramita.Pago p ON t.TramiteID = p.TramiteID;</code>.</li>
+          <li>Ejecuta debajo la Consulta 2 reemplazando el cruce por <code class="inline-code">WHERE EXISTS (SELECT 1 FROM Tramita.Pago p WHERE p.TramiteID = t.TramiteID);</code>.</li>
+          <li>Observa en el Plan cómo la Consulta 1 agrega <em>Distinct Sort</em> o <em>Hash Match (Aggregate)</em> frente al <em>Left Semi Join</em> de <code class="inline-code">EXISTS</code>, y compara CPU y costo relativo en Mensajes.</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-5">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-5')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-5">
+          <div class="quiz-item" data-q="5-5-1">
+            <p class="quiz-q">1. ¿Cómo actúa EXISTS al encontrar la primera fila coincidente en la subconsulta?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-1','a','b')">a) Continúa leyendo toda la tabla secundaria para contar cuántas coincidencias existen.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-1','b','b')">b) Detiene inmediatamente la búsqueda para esa fila (cortocircuito), devuelve TRUE y avanza.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-1','c','b')">c) Ordena alfabéticamente los resultados de la subconsulta antes de devolver TRUE.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-5-2">
+            <p class="quiz-q">2. ¿Qué ocurre si utilizamos NOT IN y la subconsulta devuelve al menos un valor NULL?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-2','a','b')">a) SQL Server ignora el NULL automáticamente y devuelve el resto de registros válidos.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-2','b','b')">b) Toda la consulta devuelve cero filas debido a la lógica trivalente (UNKNOWN).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-2','c','b')">c) SQL Server lanza un error de conversión de tipos y cancela la ejecución.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-5-3">
+            <p class="quiz-q">3. ¿Qué operador lógico utiliza SQL Server al ejecutar una consulta con NOT EXISTS?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-3','a','a')">a) Left Anti Semi Join.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-3','b','a')">b) Full Outer Join.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-3','c','a')">c) Cross Apply.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-5-4">
+            <p class="quiz-q">4. ¿Por qué suele ser mejor EXISTS que INNER JOIN + DISTINCT si no necesitamos columnas secundarias?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-4','a','b')">a) Porque INNER JOIN no puede utilizar índices no agrupados.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-4','b','b')">b) Porque EXISTS evita multiplicar filas y elimina el costo de ordenar o agrupar para deduplicar.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-4','c','b')">c) Porque EXISTS almacena los resultados permanentemente en caché de disco.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-5-5">
+            <p class="quiz-q">5. Dentro de EXISTS (SELECT ...), ¿qué diferencia de rendimiento hay entre SELECT 1 y SELECT *?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-5','a','c')">a) SELECT * es mucho más lento porque lee todas las columnas de la tabla.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-5','b','c')">b) SELECT 1 obliga a SQL Server a realizar un Table Scan.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-5','5-5-5','c','c')">c) Ninguna; SQL Server ignora la lista de proyección y solo verifica la existencia de filas.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. b &nbsp;|&nbsp; 3. a &nbsp;|&nbsp; 4. b &nbsp;|&nbsp; 5. c</span>
+        </div>
+      </section>
+    </article>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 5.6 -->
+    <!-- =================================================================== -->
+    <article class="leccion" id="leccion-5-6">
+      <div class="sec-objetivo">
+        <span class="sec-tag">🎯 Título y Objetivo</span>
+        <div class="leccion-header-row">
+          <h2>Lección 5.6: ¿Cómo optimizar subconsultas?</h2>
+          <span class="leccion-badge">CTE + JOIN &amp; OUTER APPLY</span>
+        </div>
+        <p class="objetivo-text">Detectar y refactorizar subconsultas escalares y correlacionadas costosas mediante <code class="inline-code">JOIN</code>s, <code class="inline-code">CTE</code> (<em>Common Table Expressions</em>) o <code class="inline-code">OUTER APPLY</code>, eliminando ejecuciones repetitivas fila por fila en SQL Server.</p>
+      </div>
+
+      <div class="upper-grid">
+        <div class="concept-stack">
+          <section class="info-panel">
+            <span class="sec-tag">💡 Concepto Simple</span>
+            <ul class="compact-list">
+              <li><strong>Subconsultas escalares repetitivas:</strong> Pedir 3 métricas (<code class="inline-code">SUM</code>, <code class="inline-code">COUNT</code>, <code class="inline-code">MAX</code>) de <code class="inline-code">Tramita.Pago</code> mediante 3 subconsultas en el <code class="inline-code">SELECT</code> obliga a recorrer la misma tabla varias veces por cada trámite (RBAR).</li>
+              <li><strong>Preagregación con CTE + LEFT JOIN:</strong> Resumir la tabla secundaria una sola vez en una CTE agrupada y unirla por <code class="inline-code">TramiteID</code> procesa el conjunto en bloque (<em>Set-Based</em>).</li>
+              <li><strong>OUTER APPLY TOP (1):</strong> Para obtener el registro más reciente por cada fila externa (<code class="inline-code">TOP 1 ... ORDER BY DESC</code>), sustituye eficientemente subconsultas correlacionadas en <code class="inline-code">WHERE</code> o <code class="inline-code">JOIN</code>.</li>
+            </ul>
+          </section>
+
+          <section class="info-panel is-importance">
+            <span class="sec-tag">⚠️ Importancia</span>
+            <ul class="compact-list">
+              <li><strong>Reducción multiplicativa de I/O:</strong> Reemplaza múltiples búsquedas fila por fila (<em>RBAR</em>) con <em>Hash Match</em> o <em>Merge Join</em>, reduciendo las lecturas lógicas a ~1/3 o menos.</li>
+              <li><strong>Elimina Spools en TempDB:</strong> Evita <em>Index Spool</em> / <em>Table Spool</em> que saturan <code class="inline-code">TempDB</code> y mantiene estables los tableros ejecutivos de recaudación al escalar a millones de registros.</li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="diagram-panel">
+          <div class="diagram-head">
+            <span class="diagram-title">Flujo: RBAR vs. Set-Based (CTE)</span>
+            <div class="mode-switch no-print" role="group" aria-label="Comparar subconsultas vs CTE">
+              <button type="button" class="mode-btn is-active" onclick="toggleDiagram(this, 'diag-5-6', 'both')">Ambos</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-6', 'bad')">3 Subconsultas</button>
+              <button type="button" class="mode-btn" onclick="toggleDiagram(this, 'diag-5-6', 'good')">CTE + JOIN</button>
+            </div>
+          </div>
+          <svg id="diag-5-6" class="diagram-svg" viewBox="0 0 360 190" role="img" aria-label="Comparación entre tres ramas independientes de lectura sobre Tramita.Pago frente a una sola lectura agregada en CTE">
+            <g class="diag-bad svg-focus">
+              <rect x="10" y="10" width="340" height="76" rx="4" fill="var(--error-bg)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="20" y="28" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--error)">3 Subconsultas escalares en SELECT (RBAR)</text>
+              <rect x="20" y="38" width="96" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="68" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--on-surface)">Pago: SUM()</text>
+              <rect x="124" y="38" width="96" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="172" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--on-surface)">Pago: COUNT()</text>
+              <rect x="228" y="38" width="112" height="22" rx="2" fill="var(--surface-card)" stroke="var(--error)"/>
+              <text x="284" y="53" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--on-surface)">Pago: MAX() + Spool</text>
+              <text x="20" y="77" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--error)">3 ramas separadas con Nested Loops y Spools en TempDB</text>
+            </g>
+            <g class="diag-good svg-focus">
+              <rect x="10" y="102" width="340" height="76" rx="4" fill="var(--positive-bg)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="20" y="120" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="var(--positive)">CTE ResumenPagos + LEFT JOIN (Set-Based)</text>
+              <rect x="20" y="130" width="154" height="24" rx="2" fill="var(--positive)" stroke="var(--positive)"/>
+              <text x="97" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--on-primary)">1 lectura de Tramita.Pago</text>
+              <line x1="176" y1="142" x2="196" y2="142" stroke="var(--positive)" stroke-width="1.5"/>
+              <rect x="198" y="130" width="142" height="24" rx="2" fill="var(--surface-card)" stroke="var(--positive)"/>
+              <text x="269" y="145" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--positive)">LEFT JOIN Tramite</text>
+              <text x="20" y="169" font-family="IBM Plex Sans, sans-serif" font-size="9" fill="var(--positive)">Calcula SUM, COUNT y MAX en una sola pasada (~1/3 I/O)</text>
+            </g>
+          </svg>
+          <p class="diagram-caption">Para traer solo el último registro por trámite, <code class="inline-code">OUTER APPLY (SELECT TOP 1 ...)</code> evita leer la tabla dos veces.</p>
+        </aside>
+      </div>
+
+      <section class="sec-ejemplo">
+        <span class="sec-tag">💻 Ejemplo (GradosTitulos)</span>
+        <div class="code-comparison">
+          <div class="code-box is-bad">
+            <div class="code-bar">
+              <span class="code-label bad">❌ Ineficiente (3 subconsultas escalares en SELECT)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">USE</span> GradosTitulos;
+<span class="kw">GO</span>
+<span class="kw">SELECT</span>
+    t.TramiteID, t.CodigoExpediente, t.Estado,
+    (<span class="kw">SELECT</span> <span class="fn">SUM</span>(p.Monto) <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+     <span class="kw">WHERE</span> p.TramiteID = t.TramiteID) <span class="kw">AS</span> TotalPagado,
+    (<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+     <span class="kw">WHERE</span> p.TramiteID = t.TramiteID) <span class="kw">AS</span> CantidadPagos,
+    (<span class="kw">SELECT</span> <span class="fn">MAX</span>(p.FechaPago) <span class="kw">FROM</span> Tramita.Pago <span class="kw">AS</span> p
+     <span class="kw">WHERE</span> p.TramiteID = t.TramiteID) <span class="kw">AS</span> UltimoPago
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">WHERE</span> t.FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>;</pre>
+          </div>
+
+          <div class="code-box is-good">
+            <div class="code-bar">
+              <span class="code-label good">✅ Óptimo (CTE preagrupada + LEFT JOIN)</span>
+              <button type="button" class="copy-btn no-print" onclick="copySqlBlock(this)">Copiar T-SQL</button>
+            </div>
+            <pre class="tsql"><span class="kw">WITH</span> ResumenPagos <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        TramiteID,
+        <span class="fn">SUM</span>(Monto) <span class="kw">AS</span> TotalPagado,
+        <span class="fn">COUNT</span>(*) <span class="kw">AS</span> CantidadPagos,
+        <span class="fn">MAX</span>(FechaPago) <span class="kw">AS</span> UltimoPago
+    <span class="kw">FROM</span> Tramita.Pago <span class="kw">GROUP BY</span> TramiteID
+)
+<span class="kw">SELECT</span>
+    t.TramiteID, t.CodigoExpediente, t.Estado,
+    <span class="fn">ISNULL</span>(rp.TotalPagado, 0) <span class="kw">AS</span> TotalPagado,
+    <span class="fn">ISNULL</span>(rp.CantidadPagos, 0) <span class="kw">AS</span> CantidadPagos,
+    rp.UltimoPago
+<span class="kw">FROM</span> Tramita.Tramite <span class="kw">AS</span> t
+<span class="kw">LEFT JOIN</span> ResumenPagos <span class="kw">AS</span> rp <span class="kw">ON</span> t.TramiteID = rp.TramiteID
+<span class="kw">WHERE</span> t.FechaRegistro &gt;= <span class="str">'2025-01-01T00:00:00'</span>;</pre>
+          </div>
+        </div>
+        <p class="ejemplo-note"><strong>Interpretación:</strong> El Escenario A crea tres ramas sobre <code class="inline-code">Tramita.Pago</code> con tres <em>Stream Aggregate</em> y <em>Nested Loops</em>; el Escenario B lee y agrupa <code class="inline-code">Tramita.Pago</code> una sola vez, reduciendo los <em>logical reads</em> a aproximadamente un tercio y bajando el CPU.</p>
+      </section>
+
+      <section class="sec-ejercicio">
+        <span class="sec-tag">📝 Ejercicio</span>
+        <ol class="steps-list">
+          <li>En <code class="inline-code">GradosTitulos</code>, activa Plan real (<code class="inline-code">Ctrl + M</code>), <code class="inline-code">SET STATISTICS IO ON;</code> y <code class="inline-code">SET STATISTICS TIME ON;</code> para obtener el último pago (<code class="inline-code">NumeroRecibo, FechaPago, Monto</code>) por trámite.</li>
+          <li>Ejecuta la Consulta 1 con subconsulta correlacionada (<code class="inline-code">LEFT JOIN Tramita.Pago p ON ... AND p.FechaPago = (SELECT MAX(p2.FechaPago) FROM Tramita.Pago p2 WHERE p2.TramiteID = t.TramiteID)</code>).</li>
+          <li>Ejecuta debajo la Consulta 2 optimizada: <code class="inline-code">FROM Tramita.Tramite t OUTER APPLY (SELECT TOP (1) p.NumeroRecibo, p.FechaPago, p.Monto FROM Tramita.Pago p WHERE p.TramiteID = t.TramiteID ORDER BY p.FechaPago DESC) AS ult;</code></li>
+          <li>Comprueba cómo la Consulta 1 accede dos veces a <code class="inline-code">Tramita.Pago</code> (<code class="inline-code">p</code> y <code class="inline-code">p2</code>) frente a un solo acceso con operador <em>Top</em> en <code class="inline-code">OUTER APPLY</code>, y suma los <code class="inline-code">logical reads</code>.</li>
+        </ol>
+      </section>
+
+      <section class="sec-quiz">
+        <div class="quiz-head">
+          <span class="sec-tag">🧠 Quiz (5 preguntas)</span>
+          <div class="quiz-controls no-print">
+            <span class="quiz-score" id="score-5-6">0 / 5</span>
+            <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('5-6')">Reiniciar</button>
+          </div>
+        </div>
+        <div class="quiz-grid" id="quiz-5-6">
+          <div class="quiz-item" data-q="5-6-1">
+            <p class="quiz-q">1. ¿Cuál es el problema al colocar múltiples subconsultas escalares en el SELECT apuntando a la misma tabla secundaria?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-1','a','b')">a) Que SQL Server prohíbe usar funciones de agregado dentro de una subconsulta escalar.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-1','b','b')">b) Que el motor puede realizar múltiples lecturas repetitivas sobre esa tabla por cada fila principal.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-1','c','b')">c) Que obliga a que todas las columnas de la tabla principal tengan clave primaria compuesta.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-6-2">
+            <p class="quiz-q">2. ¿Qué técnica calcula varias métricas agregadas (SUM, COUNT, MAX) en una sola pasada antes de unirla a la tabla padre?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-2','a','a')">a) Agrupar previamente en una CTE o tabla derivada y unirla mediante LEFT JOIN.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-2','b','a')">b) Convertir todos los filtros WHERE a operadores LIKE con comodines iniciales.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-2','c','a')">c) Ejecutar un UPDATE masivo antes de cada consulta SELECT.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-6-3">
+            <p class="quiz-q">3. ¿Qué operador reemplaza subconsultas correlacionadas que buscan el registro más reciente (TOP 1 ... ORDER BY)?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-3','a','b')">a) UNION ALL.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-3','b','b')">b) OUTER APPLY (o CROSS APPLY).</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-3','c','b')">c) INTERSECT.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-6-4">
+            <p class="quiz-q">4. ¿Qué operador interno suele aparecer cuando SQL Server almacena temporalmente resultados de una subconsulta repetitiva?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-4','a','a')">a) Index Spool o Table Spool.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-4','b','a')">b) Online Index Rebuild.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-4','c','a')">c) Bulk Insert.</button>
+            </div>
+          </div>
+          <div class="quiz-item" data-q="5-6-5">
+            <p class="quiz-q">5. ¿Qué enfoque de procesamiento busca SQL Server al optimizar subconsultas mediante JOINs o CTEs?</p>
+            <div class="quiz-opts">
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-5','a','b')">a) Procesamiento fila por fila (RBAR) mediante cursores implícitos.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-5','b','b')">b) Procesamiento basado en conjuntos (Set-Based) para minimizar lecturas lógicas y CPU.</button>
+              <button type="button" class="quiz-opt" onclick="selectOption(this,'5-6','5-6-5','c','b')">c) Lectura secuencial sin estadísticas de distribución.</button>
+            </div>
+          </div>
+        </div>
+        <div class="answer-key-strip">
+          <strong>Respuestas correctas:</strong>
+          <span>1. b &nbsp;|&nbsp; 2. a &nbsp;|&nbsp; 3. b &nbsp;|&nbsp; 4. a &nbsp;|&nbsp; 5. b</span>
+        </div>
+      </section>
+    </article>
+
+    <footer class="module-footer">
+      <span>Fuente: Documentos del Módulo 5 — Optimización de consultas SQL y SARGability (Lecciones 5.1 a 5.6, esquema de práctica GradosTitulos: Tramita.Tramite y Tramita.Pago).</span>
+    </footer>
+  </main>
+
+  <script>
+    const quizState = {
+      '5-1': {},
+      '5-2': {},
+      '5-3': {},
+      '5-4': {},
+      '5-5': {},
+      '5-6': {}
+    };
+
+    function jumpToLesson(id) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function toggleDiagram(btn, svgId, mode) {
+      const group = btn.parentElement;
+      if (group) {
+        const buttons = group.querySelectorAll('.mode-btn');
+        buttons.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      }
+      const svg = document.getElementById(svgId);
+      if (!svg) return;
+      const bad = svg.querySelector('.diag-bad');
+      const good = svg.querySelector('.diag-good');
+      if (!bad || !good) return;
+
+      if (mode === 'both') {
+        bad.classList.remove('svg-dim');
+        bad.classList.add('svg-focus');
+        good.classList.remove('svg-dim');
+        good.classList.add('svg-focus');
+      } else if (mode === 'bad') {
+        bad.classList.remove('svg-dim');
+        bad.classList.add('svg-focus');
+        good.classList.remove('svg-focus');
+        good.classList.add('svg-dim');
+      } else {
+        good.classList.remove('svg-dim');
+        good.classList.add('svg-focus');
+        bad.classList.remove('svg-focus');
+        bad.classList.add('svg-dim');
+      }
+    }
+
+    function copySqlBlock(btn) {
+      const box = btn.closest('.code-box');
+      if (!box) return;
+      const pre = box.querySelector('pre.tsql');
+      if (!pre) return;
+      const text = pre.innerText || pre.textContent || ``;
+
+      function markCopied() {
+        const original = btn.textContent;
+        btn.textContent = `Copiado`;
+        setTimeout(function () {
+          btn.textContent = original;
+        }, 1400);
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+          fallbackCopy(text, markCopied);
+        });
+      } else {
+        fallbackCopy(text, markCopied);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        onSuccess();
+      } catch (e) {
+        /* Clipboard blocked in sandbox */
+      }
+      document.body.removeChild(ta);
+    }
+
+    function selectOption(btn, lessonKey, qKey, chosen, correct) {
+      const item = btn.closest('.quiz-item');
+      if (!item) return;
+      const opts = item.querySelectorAll('.quiz-opt');
+      opts.forEach(function (o) {
+        o.classList.remove('is-correct', 'is-wrong');
+      });
+
+      if (chosen === correct) {
+        btn.classList.add('is-correct');
+        quizState[lessonKey][qKey] = true;
+      } else {
+        btn.classList.add('is-wrong');
+        quizState[lessonKey][qKey] = false;
+      }
+      updateScores(lessonKey);
+    }
+
+    function resetLessonQuiz(lessonKey) {
+      const container = document.getElementById(`quiz-${lessonKey}`);
+      if (!container) return;
+      const opts = container.querySelectorAll('.quiz-opt');
+      opts.forEach(function (o) {
+        o.classList.remove('is-correct', 'is-wrong');
+      });
+      quizState[lessonKey] = {};
+      updateScores(lessonKey);
+    }
+
+    function updateScores(lessonKey) {
+      const lessonEl = document.getElementById(`score-${lessonKey}`);
+      if (lessonEl) {
+        const vals = Object.values(quizState[lessonKey]);
+        const correctCount = vals.filter(Boolean).length;
+        lessonEl.textContent = `${correctCount} / 5`;
+      }
+      const globalEl = document.getElementById('global-quiz-score');
+      if (globalEl) {
+        let totalAnswered = 0;
+        let totalCorrect = 0;
+        Object.keys(quizState).forEach(function (k) {
+          const entries = Object.values(quizState[k]);
+          totalAnswered += entries.length;
+          totalCorrect += entries.filter(Boolean).length;
+        });
+        globalEl.textContent = `Autoevaluación: ${totalCorrect} aciertos (${totalAnswered} / 30 respondidas)`;
+      }
+    }
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Módulo 5</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>
