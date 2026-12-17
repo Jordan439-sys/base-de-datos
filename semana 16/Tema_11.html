@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo III — Tema 11: Validación de Datos y Seguridad en MongoDB | Protocolo Biohazard HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Base Neon Noir surfaces adapted to Bio-Lab Umbrella HUD */
+      --background: #07090b;
+      --surface-container-low: #0c1014;
+      --surface-container: #12181e;
+      --surface-container-high: #19222a;
+
+      /* Text hierarchy (WCAG AA >= 4.5:1) */
+      --on-surface: #e7eef2;
+      --on-surface-variant: #9db0ba;
+
+      /* Lines and structural grid */
+      --outline: #485b66;
+      --outline-variant: #222e36;
+
+      /* 2. Requested Bio-Lab Neon Green / Virus Red / Biohazard Amber contrasts */
+      --primary: #ff4d63;              /* Virus Red: alert, active breach, key danger */
+      --on-primary: #1a0206;
+      --primary-container: #5c0c18;
+      --on-primary-container: #ffd9de;
+
+      --secondary: #2ee88a;            /* Bio-Lab Neon Green: containment OK, HUD active */
+      --on-secondary: #031a0e;
+      --secondary-container: #0b3b24;
+      --on-secondary-container: #c8ffe3;
+
+      --tertiary: #ffd147;             /* Biohazard Amber: caution, audit, warnings */
+      --on-tertiary: #1f1700;
+      --tertiary-container: #423204;
+
+      --error: #ff4d63;
+      --on-error: #1a0206;
+
+      /* Data series */
+      --data-1: #2ee88a;
+      --data-2: #ff4d63;
+      --data-3: #ffd147;
+      --data-4: #7ad7ff;
+      --data-context: #5b6d78;
+
+      /* Typography families */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Radii: machined containment panels */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.5rem;
+
+      /* Effects */
+      --glow-text: 0 0 8px color-mix(in srgb, currentColor 55%, transparent);
+      --glow-primary: 0 0 18px color-mix(in srgb, var(--primary) 38%, transparent);
+      --glow-secondary: 0 0 18px color-mix(in srgb, var(--secondary) 32%, transparent);
+      --glow-tertiary: 0 0 16px color-mix(in srgb, var(--tertiary) 32%, transparent);
+      --neon-border-red: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
+      --neon-border-green: 1px solid color-mix(in srgb, var(--secondary) 38%, transparent);
+      --neon-border-amber: 1px solid color-mix(in srgb, var(--tertiary) 38%, transparent);
+      --neon-inset-green: inset 0 0 14px color-mix(in srgb, var(--secondary) 9%, transparent);
+      --neon-inset-red: inset 0 0 14px color-mix(in srgb, var(--primary) 10%, transparent);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );
+      --hazard-stripe: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--tertiary) 28%, transparent) 0 10px,
+        color-mix(in srgb, var(--background) 85%, transparent) 10px 20px
+      );
+      --virus-stripe: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--primary) 26%, transparent) 0 10px,
+        color-mix(in srgb, var(--background) 85%, transparent) 10px 20px
+      );
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #2ee88a;
+      --warning: #ffd147;
+      --focus: #2ee88a;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.375rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.2vw, 2.05rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.4vw, 1.325rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.09375rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+      --space-3xl: 5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Tactical HUD Header */
+    .hud-header {
+      background: var(--surface-container);
+      border: var(--neon-border-red);
+      box-shadow: var(--neon-inset-red);
+      border-radius: var(--rounded-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hazard-ribbon {
+      height: var(--space-sm);
+      background: var(--hazard-stripe);
+      border-bottom: 1px solid color-mix(in srgb, var(--tertiary) 45%, transparent);
+    }
+
+    .hazard-ribbon.is-virus {
+      background: var(--virus-stripe);
+      border-bottom: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+
+    .hud-header-inner {
+      padding: var(--space-xl) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: center;
+    }
+
+    .hud-kicker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+
+    .hud-badge.is-red {
+      border: var(--neon-border-red);
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+    }
+
+    .hud-badge.is-green {
+      border: var(--neon-border-green);
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+
+    .hud-badge.is-amber {
+      border: var(--neon-border-amber);
+      color: var(--tertiary);
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+
+    .hero-title-accent {
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+
+    .hero-lede {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      font-size: var(--body-size);
+    }
+
+    /* Survival Telemetry Console */
+    .telemetry-panel {
+      background: var(--surface-container-low);
+      border: var(--neon-border-green);
+      box-shadow: var(--neon-inset-green);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .telemetry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .telemetry-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .ecg-wrap {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .ecg-svg {
+      width: 100%;
+      height: 44px;
+      display: block;
+    }
+
+    .ecg-line {
+      fill: none;
+      stroke: var(--secondary);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .ecg-line.is-caution { stroke: var(--tertiary); }
+    .ecg-line.is-danger { stroke: var(--primary); }
+
+    .status-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      text-align: right;
+    }
+
+    .status-readout.is-caution { color: var(--tertiary); }
+    .status-readout.is-danger { color: var(--primary); }
+
+    .meter-block {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .meter-value {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--secondary);
+    }
+
+    .meter-track {
+      height: 10px;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--secondary);
+      transition: width var(--dur-long) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .telemetry-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Quick Sector Navigation */
+    .sector-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .sector-link {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      text-decoration: none;
+      color: var(--on-surface);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    .sector-link:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      transform: translateY(-2px);
+    }
+
+    .sector-link-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    .sector-link-title {
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    /* Buttons */
+    .btn-hud {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      border: var(--neon-border-green);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .btn-hud:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-hud.is-danger {
+      color: var(--primary);
+      border: var(--neon-border-red);
+    }
+
+    .btn-hud.is-danger:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-hud.is-amber {
+      color: var(--tertiary);
+      border: var(--neon-border-amber);
+    }
+
+    .btn-hud.is-amber:hover {
+      border-color: var(--tertiary);
+      box-shadow: var(--glow-tertiary);
+    }
+
+    .btn-hud.is-active {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--on-secondary-container);
+    }
+
+    /* Independent Lesson Cards (.leccion) */
+    .lessons-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+    }
+
+    .leccion {
+      background: var(--surface-container);
+      border: var(--neon-border-green);
+      box-shadow: var(--neon-inset-green);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      container-type: inline-size;
+    }
+
+    .leccion.is-alert-theme {
+      border: var(--neon-border-red);
+      box-shadow: var(--neon-inset-red);
+    }
+
+    .leccion-header {
+      padding: var(--space-lg) var(--space-xl);
+      background: var(--surface-container-low);
+      border-bottom: 1px solid var(--outline-variant);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .leccion-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .leccion-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .leccion-score-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .leccion-score-pill.is-complete {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .leccion-body {
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-xl);
+    }
+
+    /* Strictly 6 parts inside each .leccion */
+    .leccion-part {
+      display: grid;
+      gap: var(--space-md);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .leccion-part:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .part-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .part-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      border: 1px solid var(--outline-variant);
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+
+    .part-icon.is-red { color: var(--primary); }
+    .part-icon.is-amber { color: var(--tertiary); }
+
+    .part-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.06em;
+    }
+
+    .prose-block {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface);
+    }
+
+    .analogy-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .analogy-item {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .analogy-item.is-red {
+      border-left-color: var(--primary);
+    }
+
+    .analogy-item.is-amber {
+      border-left-color: var(--tertiary);
+    }
+
+    .analogy-title {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .analogy-item.is-red .analogy-title { color: var(--primary); }
+    .analogy-item.is-amber .analogy-title { color: var(--tertiary); }
+
+    .analogy-text {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Importance 2-3 column grid */
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .impact-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-top: 2px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .impact-card strong {
+      display: block;
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      margin-bottom: var(--space-xs);
+    }
+
+    .impact-card p {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+    }
+
+    /* Cyberpunk Terminal Code Block + Interactive Lab */
+    .lab-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    @container (max-width: 760px) {
+      .lab-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .terminal-box {
+      background: var(--background);
+      border: var(--neon-border-green);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      letter-spacing: 0.05em;
+    }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-copy:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .terminal-pre {
+      margin: 0;
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--secondary);
+      white-space: pre;
+    }
+
+    .code-comment { color: var(--on-surface-variant); }
+    .code-key { color: var(--tertiary); }
+    .code-danger { color: var(--primary); }
+
+    /* Interactive Biohazard Containment Simulator */
+    .sim-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .sim-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .sim-output {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      min-height: 128px;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .sim-output.is-pass {
+      border-color: var(--secondary);
+      box-shadow: var(--neon-inset-green);
+    }
+
+    .sim-output.is-fail {
+      border-color: var(--primary);
+      box-shadow: var(--neon-inset-red);
+    }
+
+    .sim-status-tag {
+      display: inline-block;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .sim-status-tag.is-pass { color: var(--secondary); }
+    .sim-status-tag.is-fail { color: var(--primary); }
+
+    /* Form Controls inside Simulators (always-visible labels above inputs) */
+    .hud-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    @container (max-width: 480px) {
+      .hud-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .hud-field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .hud-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-input, .hud-select {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+    }
+
+    .hud-select {
+      padding-right: var(--space-xl);
+    }
+
+    .hud-input:focus, .hud-select:focus {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      outline: none;
+    }
+
+    /* Practical Exercise Steps */
+    .exercise-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .exercise-step {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .step-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      background: var(--tertiary-container);
+      border: var(--neon-border-amber);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      white-space: nowrap;
+    }
+
+    .inline-cmd {
+      font-family: var(--font-label);
+      font-size: 0.85em;
+      color: var(--secondary);
+      background: var(--background);
+      padding: 0.1rem 0.35rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      word-break: break-word;
+    }
+
+    /* Quiz Section */
+    .quiz-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-question {
+      margin: 0;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt-btn:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .quiz-opt-btn.is-correct {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--on-secondary-container);
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .quiz-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.25em;
+    }
+
+    .quiz-feedback.is-correct { color: var(--secondary); }
+    .quiz-feedback.is-wrong { color: var(--primary); }
+
+    /* Small-print Answer Key at the bottom of each card */
+    .answer-key-foot {
+      margin-top: var(--space-xs);
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    .footer-credits {
+      border-top: 1px solid var(--outline-variant);
+      padding: var(--space-lg) 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive mobile adjustments */
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-sm); gap: var(--space-lg); }
+      .hud-header-inner { grid-template-columns: minmax(0, 1fr); padding: var(--space-lg) var(--space-md); }
+      .sector-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .leccion-header, .leccion-body { padding: var(--space-md); }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Required print pagination rule */
+    @media print { .leccion { page-break-after: always; } }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--on-secondary:#ffffff;--secondary-container:#e0f3ec;--on-secondary-container:#1b2621;--tertiary:#855600;--on-tertiary:#ffffff;--tertiary-container:#fcf0d2;--error:#b3261e;--on-error:#ffffff;--data-1:#0b6e5f;--data-2:#b3261e;--data-3:#855600;--data-4:#1d5f99;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );--hazard-stripe:repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--tertiary) 28%, transparent) 0 10px,
+        color-mix(in srgb, var(--background) 85%, transparent) 10px 20px
+      );--virus-stripe:repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--primary) 26%, transparent) 0 10px,
+        color-mix(in srgb, var(--background) 85%, transparent) 10px 20px
+      );--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lede,.telemetry-panel,.sector-nav{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- SURVIVAL HUD HEADER -->
+    <header class="hud-header" aria-label="Cabecera táctica del módulo">
+      <div class="hazard-ribbon" aria-hidden="true"></div>
+      <div class="hud-header-inner">
+        <div>
+          <div class="hud-kicker-row">
+            <span class="hud-badge is-red">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M12 2a7 7 0 0 1 6.06 3.5L12 12"></path>
+                <path d="M20.66 17A7 7 0 0 1 12 20.5V12"></path>
+                <path d="M3.34 17A7 7 0 0 1 5.94 5.5L12 12"></path>
+              </svg>
+              PROTOCOLO BIOHAZARD // MONGODB
+            </span>
+            <span class="hud-badge is-amber">MÓDULO III — TEMA 11</span>
+            <span class="hud-badge is-green">INVENTARIO DE EQUIPOS TECNOLÓGICOS</span>
+          </div>
+          <h1 class="hero-title">
+            Validación de datos y <span class="hero-title-accent">seguridad</span> en MongoDB
+          </h1>
+          <p class="hero-lede">
+            Manual táctico de contención para el proyecto <strong>Inventario de equipos tecnológicos</strong>.
+            Cuatro capas de defensa contra datos corruptos, escrituras indebidas, privilegios excesivos y fugas de información.
+          </p>
+        </div>
+
+        <!-- Survival Telemetry Readout -->
+        <aside class="telemetry-panel" aria-label="Monitor de estado del sistema">
+          <div class="telemetry-top">
+            <span class="telemetry-label">MONITOR VITAL // INTEGRIDAD BD</span>
+            <span class="hud-badge is-green" id="hud-sector-badge">4 SECTORES ACTIVOS</span>
+          </div>
+
+          <div class="ecg-wrap">
+            <svg class="ecg-svg" viewBox="0 0 260 44" aria-hidden="true">
+              <polyline id="ecg-polyline" class="ecg-line" points="0,24 34,24 44,24 52,10 60,38 68,4 78,34 86,24 128,24 138,24 146,12 154,36 162,6 172,32 180,24 260,24"></polyline>
+            </svg>
+            <div id="hud-condition-text" class="status-readout">FINE // VIGILANCIA</div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-header">
+              <span class="telemetry-label">BLINDAJE DE EVALUACIÓN (20 REACTIVOS)</span>
+              <span id="hud-score-value" class="meter-value">0 / 20</span>
+            </div>
+            <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="hud-progressbar">
+              <div class="meter-fill" id="hud-meter-fill"></div>
+            </div>
+          </div>
+
+          <div class="telemetry-actions">
+            <span class="telemetry-label" id="hud-saved-indicator">ESTADO SINCRONIZADO</span>
+            <button type="button" class="btn-hud is-danger" id="btn-reset-all" onclick="handleResetAll(this)">
+              <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+              Reiniciar progreso
+            </button>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- QUICK SECTOR NAVIGATION -->
+    <nav class="sector-nav" aria-label="Navegación rápida por lecciones">
+      <a class="sector-link" href="#leccion-11-1">
+        <span class="sector-link-code">SECTOR 11.1 // $JSONSCHEMA</span>
+        <span class="sector-link-title">¿Qué es la validación de esquemas?</span>
+      </a>
+      <a class="sector-link" href="#leccion-11-2">
+        <span class="sector-link-code">SECTOR 11.2 // MONGOOSE ODM</span>
+        <span class="sector-link-title">Validación de datos con Mongoose</span>
+      </a>
+      <a class="sector-link" href="#leccion-11-3">
+        <span class="sector-link-code">SECTOR 11.3 // RBAC &amp; ROLES</span>
+        <span class="sector-link-title">Usuarios, roles y permisos</span>
+      </a>
+      <a class="sector-link" href="#leccion-11-4">
+        <span class="sector-link-code">SECTOR 11.4 // DEFENSA FINAL</span>
+        <span class="sector-link-title">Buenas prácticas de seguridad</span>
+      </a>
+    </nav>
+
+    <!-- MAIN STACK OF 4 INDEPENDENT LESSON CARDS -->
+    <main class="lessons-stack">
+
+      <!-- ===============================================================
+           LECCIÓN 11.1
+      ================================================================ -->
+      <article class="leccion" id="leccion-11-1" aria-labelledby="title-11-1">
+        <div class="hazard-ribbon" aria-hidden="true"></div>
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-meta">
+              <span class="hud-badge is-green">LECCIÓN 11.1</span>
+              <span class="hud-badge is-amber">NIVEL DE CONTENCIÓN: MOTOR MONGODB</span>
+              <span class="hud-badge">$jsonSchema · collMod · enum · required · bsonType</span>
+            </div>
+            <h2 class="leccion-title" id="title-11-1">¿Qué es la validación de esquemas?</h2>
+          </div>
+          <div class="leccion-score-pill" id="pill-11-1">0 / 5 REACTIVOS</div>
+        </div>
+
+        <div class="leccion-body">
+          <!-- 1. Objetivo -->
+          <section class="leccion-part" aria-labelledby="obj-11-1">
+            <h3 class="part-heading" id="obj-11-1">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="target"></i></span>
+              <span class="part-num">1.</span> Objetivo
+            </h3>
+            <p class="prose-block">
+              Comprender qué es la validación de esquemas en MongoDB y cómo protege la estructura de los documentos mediante reglas de campos obligatorios (<code>required</code>), tipos de datos (<code>bsonType</code>) y valores permitidos (<code>enum</code>) aplicadas directamente sobre las colecciones con <code>collMod</code> y <code>$jsonSchema</code>.
+            </p>
+          </section>
+
+          <!-- 2. Explicación sencilla -->
+          <section class="leccion-part" aria-labelledby="exp-11-1">
+            <h3 class="part-heading" id="exp-11-1">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="lightbulb"></i></span>
+              <span class="part-num">2.</span> Explicación sencilla
+            </h3>
+            <p class="prose-block">
+              Que MongoDB guarde documentos flexibles no significa aceptar datos desordenados o contaminados. La validación de esquemas actúa como una cámara de descontaminación en la puerta de la colección antes de permitir cualquier escritura.
+            </p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <span class="analogy-title">El guardia en ventanilla</span>
+                <p class="analogy-text">Al entregar una ficha de préstamo o alta de equipo, el guardia verifica que no falten campos obligatorios (<code>codigo_patrimonial</code> y <code>nombre</code>), que el precio sea numérico y que el estado pertenezca a la lista permitida. Si incumple, la rechaza al instante.</p>
+              </li>
+              <li class="analogy-item is-amber">
+                <span class="analogy-title">Flexibilidad con orden</span>
+                <p class="analogy-text">Permite almacenar atributos específicos según el tipo de equipo tecnológico sin dejar pasar errores tipográficos, tipos equivocados ni campos vacíos.</p>
+              </li>
+              <li class="analogy-item is-red">
+                <span class="analogy-title">Defensa en profundidad</span>
+                <p class="analogy-text">Respalda las validaciones de la aplicación: incluso si un script o consola escribe directo en la colección, el motor de MongoDB exige el formato correcto.</p>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 3. ¿Por qué es importante? -->
+          <section class="leccion-part" aria-labelledby="imp-11-1">
+            <h3 class="part-heading" id="imp-11-1">
+              <span class="part-icon is-red" aria-hidden="true"><i data-lucide="triangle-alert"></i></span>
+              <span class="part-num">3.</span> ¿Por qué es importante?
+            </h3>
+            <div class="impact-grid">
+              <div class="impact-card">
+                <strong>Integridad en cálculos y reportes</strong>
+                <p>Evita guardar un equipo con <code>precio_compra: "gratis"</code> (texto en vez de número) o sin <code>codigo_patrimonial</code>, lo cual rompería sumas, promedios y agregaciones en el inventario.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Control estricto de estados válidos</strong>
+                <p>Restringe <code>estado</code> a valores controlados (<code>"Disponible"</code>, <code>"Prestado"</code>, <code>"En mantenimiento"</code>), impidiendo estados inventados por errores de escritura.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Última barrera de seguridad</strong>
+                <p>Si una ruta del backend olvida validar un parámetro o alguien inserta desde consola, <code>$jsonSchema</code> bloquea la mutación corrupta antes de persistirla en disco.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Ejemplo práctico -->
+          <section class="leccion-part" aria-labelledby="code-11-1">
+            <h3 class="part-heading" id="code-11-1">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="terminal"></i></span>
+              <span class="part-num">4.</span> Ejemplo práctico (Inventario de equipos tecnológicos)
+            </h3>
+            <div class="lab-split">
+              <div class="terminal-box">
+                <div class="terminal-bar">
+                  <span class="terminal-title">TERMINAL MONGOSH // equipos.$jsonSchema</span>
+                  <button type="button" class="btn-copy" onclick="copyCodeBlock('code-block-11-1', this)">Copiar</button>
+                </div>
+                <pre class="terminal-pre" id="code-block-11-1"><span class="code-comment">// Aplicar validación de esquema sobre la colección equipos</span>
+db.runCommand({
+  <span class="code-key">collMod</span>: "equipos",
+  <span class="code-key">validator</span>: {
+    <span class="code-key">$jsonSchema</span>: {
+      bsonType: "object",
+      required: ["codigo_patrimonial", "nombre", "estado"],
+      properties: {
+        codigo_patrimonial: { bsonType: "string" },
+        nombre: { bsonType: "string" },
+        precio_compra: { bsonType: ["double", "int", "long"] },
+        estado: { enum: ["Disponible", "Prestado", "En mantenimiento"] }
+      }
+    }
+  }
+});
+
+<span class="code-comment">// Intento rechazado: estado inválido y falta nombre</span>
+db.equipos.insertOne({ <span class="code-danger">codigo_patrimonial: "INV-ERR-01", estado: "Perdido"</span> });
+
+<span class="code-comment">// Inserción aceptada: cumple required, bsonType y enum</span>
+db.equipos.insertOne({
+  codigo_patrimonial: "INV-VAL-01",
+  nombre: "Osciloscopio Digital",
+  precio_compra: 2400,
+  estado: "Disponible"
+});</pre>
+              </div>
+
+              <!-- Interactive Schema Containment Gate -->
+              <div class="sim-box">
+                <div class="sim-header">
+                  <span class="sim-title">SIMULADOR DE COMPUERTA $jsonSchema</span>
+                  <span class="hud-badge is-amber">PRUEBA EN VIVO</span>
+                </div>
+                <p class="analogy-text">Envía un documento candidato hacia la colección <code>equipos</code> para comprobar la respuesta del validador:</p>
+                <div class="sim-controls">
+                  <button type="button" class="btn-hud" onclick="testSchema11_1('valid')">Documento válido</button>
+                  <button type="button" class="btn-hud is-danger" onclick="testSchema11_1('bad-enum')">Estado "Perdido"</button>
+                  <button type="button" class="btn-hud is-danger" onclick="testSchema11_1('bad-type')">Precio texto</button>
+                  <button type="button" class="btn-hud is-danger" onclick="testSchema11_1('missing-req')">Sin nombre</button>
+                </div>
+                <div class="sim-output" id="sim-out-11-1" aria-live="polite">
+                  <span class="sim-status-tag is-pass">[EN ESPERA] SELECCIONA UN PAYLOAD DE PRUEBA</span>
+                  <span>Regla activa: required[codigo_patrimonial, nombre, estado] + bsonType + enum.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Ejercicio práctico -->
+          <section class="leccion-part" aria-labelledby="ej-11-1">
+            <h3 class="part-heading" id="ej-11-1">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="flask-conical"></i></span>
+              <span class="part-num">5.</span> Ejercicio práctico (Mongosh / MongoDB Compass)
+            </h3>
+            <ol class="exercise-steps">
+              <li class="exercise-step">
+                <span class="step-badge">PASO 1</span>
+                <div>Ejecuta <code class="inline-cmd">db.equipos.find().limit(5)</code> en <strong>Mongosh</strong> para inspeccionar qué campos obligatorios, tipos de datos y valores de estado existen hoy en la colección.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 2</span>
+                <div>Detecta documentos atípicos sin estado estándar ejecutando <code class="inline-cmd">db.equipos.find({ estado: { $nin: ["Disponible", "Prestado", "En mantenimiento"] } })</code>.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 3</span>
+                <div>Aplica el <code>$jsonSchema</code> con <code>collMod</code> o desde la pestaña <em>Validation</em> de <strong>MongoDB Compass</strong> e intenta insertar un equipo sin <code>nombre</code> para confirmar el rechazo.</div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 6. Cuestionario -->
+          <section class="leccion-part" aria-labelledby="quiz-11-1">
+            <h3 class="part-heading" id="quiz-11-1">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="brain"></i></span>
+              <span class="part-num">6.</span> Cuestionario de autoevaluación
+            </h3>
+            <div class="quiz-list" id="quiz-container-11-1"></div>
+            <div class="answer-key-foot">
+              Clave de respuestas (Lección 11.1): 1: a | 2: b | 3: c | 4: a | 5: b
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- ===============================================================
+           LECCIÓN 11.2
+      ================================================================ -->
+      <article class="leccion is-alert-theme" id="leccion-11-2" aria-labelledby="title-11-2">
+        <div class="hazard-ribbon is-virus" aria-hidden="true"></div>
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-meta">
+              <span class="hud-badge is-red">LECCIÓN 11.2</span>
+              <span class="hud-badge is-amber">NIVEL DE CONTENCIÓN: CAPA DE APLICACIÓN NODE.JS</span>
+              <span class="hud-badge">Schema · model · min · required · unique · enum · trim · runValidators</span>
+            </div>
+            <h2 class="leccion-title" id="title-11-2">Validación de datos con Mongoose</h2>
+          </div>
+          <div class="leccion-score-pill" id="pill-11-2">0 / 5 REACTIVOS</div>
+        </div>
+
+        <div class="leccion-body">
+          <!-- 1. Objetivo -->
+          <section class="leccion-part" aria-labelledby="obj-11-2">
+            <h3 class="part-heading" id="obj-11-2">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="target"></i></span>
+              <span class="part-num">1.</span> Objetivo
+            </h3>
+            <p class="prose-block">
+              Definir esquemas (<code>Schema</code>) y modelos (<code>model</code>) de validación con Mongoose en Node.js para exigir campos obligatorios (<code>required</code>), rangos numéricos (<code>min</code>), limpieza de espacios (<code>trim</code>), unicidad (<code>unique</code>), listas cerradas (<code>enum</code>) y verificación en actualizaciones (<code>runValidators</code>) antes de guardar en MongoDB.
+            </p>
+          </section>
+
+          <!-- 2. Explicación sencilla -->
+          <section class="leccion-part" aria-labelledby="exp-11-2">
+            <h3 class="part-heading" id="exp-11-2">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="lightbulb"></i></span>
+              <span class="part-num">2.</span> Explicación sencilla
+            </h3>
+            <p class="prose-block">
+              En un backend Node.js, <strong>Mongoose</strong> funciona como una plantilla de formulario inteligente que revisa cada ficha de equipo antes de enviarla por la red hacia MongoDB.
+            </p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <span class="analogy-title">Casillas obligatorias y topes</span>
+                <p class="analogy-text">La ficha avisa en el acto si dejaste vacío el código patrimonial (<code>required</code>), si escribiste un precio negativo (<code>min: 0</code>), si elegiste un estado fuera de la lista (<code>enum</code>) o si el código ya existía (<code>unique</code>).</p>
+              </li>
+              <li class="analogy-item is-amber">
+                <span class="analogy-title">Esquema vs. Modelo</span>
+                <p class="analogy-text">El <strong>Schema</strong> describe la forma y reglas de cada campo; el <strong>Model</strong> es la herramienta compilada a partir del esquema para crear, consultar o actualizar documentos.</p>
+              </li>
+              <li class="analogy-item is-red">
+                <span class="analogy-title">Validar también al editar</span>
+                <p class="analogy-text">Mongoose valida automáticamente al crear documentos nuevos, pero en ediciones parciales requiere activar <code>runValidators: true</code> para impedir mutaciones inválidas.</p>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 3. ¿Por qué es importante? -->
+          <section class="leccion-part" aria-labelledby="imp-11-2">
+            <h3 class="part-heading" id="imp-11-2">
+              <span class="part-icon is-red" aria-hidden="true"><i data-lucide="triangle-alert"></i></span>
+              <span class="part-num">3.</span> ¿Por qué es importante?
+            </h3>
+            <div class="impact-grid">
+              <div class="impact-card">
+                <strong>Diagnóstico exacto para la API</strong>
+                <p>Cuando llega un formulario incompleto o fuera de rango, Mongoose identifica exactamente qué campo falló, permitiendo devolver errores claros y comprensibles al cliente.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Reglas de negocio expresivas</strong>
+                <p>Permite fijar valores predeterminados (<code>default</code>), limpiar espacios accidentales (<code>trim: true</code>), exigir mínimos como <code>dias_prestamo</code> mayor o igual a 1 y acotar estados.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Doble capa con MongoDB</strong>
+                <p>Evita viajes innecesarios a la base de datos cuando un dato es inválido en Node.js y trabaja junto con <code>$jsonSchema</code> para mantener la integridad de <code>equipos</code> y <code>prestamos</code>.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Ejemplo práctico -->
+          <section class="leccion-part" aria-labelledby="code-11-2">
+            <h3 class="part-heading" id="code-11-2">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="terminal"></i></span>
+              <span class="part-num">4.</span> Ejemplo práctico (Inventario de equipos tecnológicos)
+            </h3>
+            <div class="lab-split">
+              <div class="terminal-box">
+                <div class="terminal-bar">
+                  <span class="terminal-title">NODE.JS // models/Equipo.js</span>
+                  <button type="button" class="btn-copy" onclick="copyCodeBlock('code-block-11-2', this)">Copiar</button>
+                </div>
+                <pre class="terminal-pre" id="code-block-11-2"><span class="code-comment">// Definición de esquema con validaciones en Mongoose</span>
+const mongoose = require("mongoose");
+
+const equipoSchema = new mongoose.Schema({
+  codigo_patrimonial: {
+    type: String,
+    <span class="code-key">required</span>: true,
+    <span class="code-key">unique</span>: true,
+    <span class="code-key">trim</span>: true
+  },
+  nombre: { type: String, required: true, trim: true },
+  precio_compra: { type: Number, <span class="code-key">min</span>: 0, default: 0 },
+  estado: {
+    type: String,
+    <span class="code-key">enum</span>: ["Disponible", "Prestado", "En mantenimiento"],
+    default: "Disponible"
+  }
+});
+
+const Equipo = mongoose.<span class="code-key">model</span>("Equipo", equipoSchema);
+
+<span class="code-comment">// Exigir validación al actualizar un equipo existente</span>
+await Equipo.findOneAndUpdate(
+  { codigo_patrimonial: "INV-VAL-01" },
+  { precio_compra: 2400, estado: "Prestado" },
+  { <span class="code-key">runValidators</span>: true, new: true }
+);</pre>
+              </div>
+
+              <!-- Interactive Mongoose Validator Tester -->
+              <div class="sim-box">
+                <div class="sim-header">
+                  <span class="sim-title">INSPECTOR DE MODELO MONGOOSE</span>
+                  <span class="hud-badge is-green">TRIM + MIN + ENUM</span>
+                </div>
+                <div class="hud-form-grid">
+                  <div class="hud-field">
+                    <label for="mg-codigo">codigo_patrimonial</label>
+                    <input class="hud-input" id="mg-codigo" type="text" value="  INV-SRV-09  " oninput="runMongooseSim()">
+                  </div>
+                  <div class="hud-field">
+                    <label for="mg-nombre">nombre (required)</label>
+                    <input class="hud-input" id="mg-nombre" type="text" value="Router Cisco Lab" oninput="runMongooseSim()">
+                  </div>
+                  <div class="hud-field">
+                    <label for="mg-precio">precio_compra (min: 0)</label>
+                    <input class="hud-input" id="mg-precio" type="number" value="1850" oninput="runMongooseSim()">
+                  </div>
+                  <div class="hud-field">
+                    <label for="mg-estado">estado (enum)</label>
+                    <select class="hud-select" id="mg-estado" onchange="runMongooseSim()">
+                      <option value="Disponible">Disponible</option>
+                      <option value="Prestado">Prestado</option>
+                      <option value="En mantenimiento">En mantenimiento</option>
+                      <option value="Prestadoo">Prestadoo (error tipográfico)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="sim-output is-pass" id="sim-out-11-2" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Ejercicio práctico -->
+          <section class="leccion-part" aria-labelledby="ej-11-2">
+            <h3 class="part-heading" id="ej-11-2">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="flask-conical"></i></span>
+              <span class="part-num">5.</span> Ejercicio práctico (Mongosh / MongoDB Compass)
+            </h3>
+            <ol class="exercise-steps">
+              <li class="exercise-step">
+                <span class="step-badge">PASO 1</span>
+                <div>Audita los valores de estado existentes ejecutando <code class="inline-cmd">db.equipos.distinct("estado")</code> en <strong>Mongosh</strong> antes de definir el <code>enum</code>.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 2</span>
+                <div>Detecta precios negativos que violarían <code>min: 0</code> con <code class="inline-cmd">db.equipos.find({ precio_compra: { $lt: 0 } })</code>.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 3</span>
+                <div>Verifica presencia y limpieza de códigos patrimoniales con <code class="inline-cmd">db.equipos.find({ codigo_patrimonial: { $exists: true } }).limit(5)</code> para validar la compatibilidad con <code>unique</code> y <code>trim</code>.</div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 6. Cuestionario -->
+          <section class="leccion-part" aria-labelledby="quiz-11-2">
+            <h3 class="part-heading" id="quiz-11-2">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="brain"></i></span>
+              <span class="part-num">6.</span> Cuestionario de autoevaluación
+            </h3>
+            <div class="quiz-list" id="quiz-container-11-2"></div>
+            <div class="answer-key-foot">
+              Clave de respuestas (Lección 11.2): 1: b | 2: a | 3: c | 4: b | 5: a
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- ===============================================================
+           LECCIÓN 11.3
+      ================================================================ -->
+      <article class="leccion" id="leccion-11-3" aria-labelledby="title-11-3">
+        <div class="hazard-ribbon" aria-hidden="true"></div>
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-meta">
+              <span class="hud-badge is-green">LECCIÓN 11.3</span>
+              <span class="hud-badge is-amber">NIVEL DE CONTENCIÓN: CONTROL DE ACCESO (RBAC)</span>
+              <span class="hud-badge">Mínimo privilegio · createUser · passwordPrompt · read · readWrite · dbAdmin</span>
+            </div>
+            <h2 class="leccion-title" id="title-11-3">Usuarios, roles y permisos en MongoDB</h2>
+          </div>
+          <div class="leccion-score-pill" id="pill-11-3">0 / 5 REACTIVOS</div>
+        </div>
+
+        <div class="leccion-body">
+          <!-- 1. Objetivo -->
+          <section class="leccion-part" aria-labelledby="obj-11-3">
+            <h3 class="part-heading" id="obj-11-3">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="target"></i></span>
+              <span class="part-num">1.</span> Objetivo
+            </h3>
+            <p class="prose-block">
+              Comprender cómo operan los usuarios, roles y permisos en MongoDB bajo el principio de mínimo privilegio, creando cuentas acotadas con <code>createUser</code> y <code>passwordPrompt()</code> y asignando roles específicos como <code>read</code>, <code>readWrite</code> y <code>dbAdmin</code> sobre la base de datos del proyecto.
+            </p>
+          </section>
+
+          <!-- 2. Explicación sencilla -->
+          <section class="leccion-part" aria-labelledby="exp-11-3">
+            <h3 class="part-heading" id="exp-11-3">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="lightbulb"></i></span>
+              <span class="part-num">2.</span> Explicación sencilla
+            </h3>
+            <p class="prose-block">
+              Operar siempre con una cuenta de administrador total equivale a dejar las llaves maestras de todo el laboratorio colgadas en la recepción. Cada persona o servicio debe portar únicamente su tarjeta de acceso sectorizada.
+            </p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <span class="analogy-title">Usuario, Rol y Permisos</span>
+                <p class="analogy-text">El <strong>usuario</strong> es la credencial de la persona o aplicación; el <strong>rol</strong> es el cargo asignado (<code>read</code>, <code>readWrite</code>, <code>dbAdmin</code>); los <strong>permisos</strong> son las puertas y acciones permitidas.</p>
+              </li>
+              <li class="analogy-item is-amber">
+                <span class="analogy-title">Principio de mínimo privilegio</span>
+                <p class="analogy-text">Otorgar a cada cuenta únicamente los permisos indispensables para cumplir su función, ni uno más. Quien solo consulta reportes no necesita permiso para borrar colecciones.</p>
+              </li>
+              <li class="analogy-item is-red">
+                <span class="analogy-title">Diferencia entre roles clave</span>
+                <p class="analogy-text"><code>read</code> solo consulta; <code>readWrite</code> lee y modifica documentos; <code>dbAdmin</code> administra índices, estadísticas y esquemas sin leer ni alterar registros de negocio.</p>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 3. ¿Por qué es importante? -->
+          <section class="leccion-part" aria-labelledby="imp-11-3">
+            <h3 class="part-heading" id="imp-11-3">
+              <span class="part-icon is-red" aria-hidden="true"><i data-lucide="triangle-alert"></i></span>
+              <span class="part-num">3.</span> ¿Por qué es importante?
+            </h3>
+            <div class="impact-grid">
+              <div class="impact-card">
+                <strong>Contención de daños por brecha</strong>
+                <p>Si un servicio de reportes es comprometido o sufre un fallo en código, un rol <code>read</code> impide por completo que altere o elimine las colecciones <code>equipos</code> y <code>prestamos</code>.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Separación de responsabilidades</strong>
+                <p>Distingue entre cuentas de administración (<code>dbAdmin</code>), cuentas operativas del backend (<code>readWrite</code>) y cuentas de auditoría o tablero (<code>read</code>).</p>
+              </div>
+              <div class="impact-card">
+                <strong>Auditoría y alcance acotado</strong>
+                <p>Limita el radio de acción a la base de datos <code>sistema_inventario</code> y permite rastrear qué credencial se autenticó en cada entorno sin exponer contraseñas en texto plano.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Ejemplo práctico -->
+          <section class="leccion-part" aria-labelledby="code-11-3">
+            <h3 class="part-heading" id="code-11-3">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="terminal"></i></span>
+              <span class="part-num">4.</span> Ejemplo práctico (Inventario de equipos tecnológicos)
+            </h3>
+            <div class="lab-split">
+              <div class="terminal-box">
+                <div class="terminal-bar">
+                  <span class="terminal-title">TERMINAL MONGOSH // sistema_inventario.createUser</span>
+                  <button type="button" class="btn-copy" onclick="copyCodeBlock('code-block-11-3', this)">Copiar</button>
+                </div>
+                <pre class="terminal-pre" id="code-block-11-3"><span class="code-comment">// Seleccionar la BD del proyecto y crear usuario acotado</span>
+use sistema_inventario;
+
+db.<span class="code-key">createUser</span>({
+  user: "app_inventario_rw",
+  pwd: <span class="code-key">passwordPrompt()</span>,
+  roles: [
+    { role: "<span class="code-key">readWrite</span>", db: "sistema_inventario" }
+  ]
+});
+
+<span class="code-comment">// Cuenta separada para administración de índices y esquemas</span>
+db.createUser({
+  user: "ops_inventario_admin",
+  pwd: passwordPrompt(),
+  roles: [{ role: "<span class="code-key">dbAdmin</span>", db: "sistema_inventario" }]
+});
+
+<span class="code-comment">// Verificar cuentas configuradas en la BD actual</span>
+db.getUsers();</pre>
+              </div>
+
+              <!-- Interactive RBAC Clearance Matrix -->
+              <div class="sim-box">
+                <div class="sim-header">
+                  <span class="sim-title">CONTROL DE TARJETAS // MATRIZ RBAC</span>
+                  <span class="hud-badge is-green">MÍNIMO PRIVILEGIO</span>
+                </div>
+                <div class="hud-field">
+                  <label for="rbac-role">Seleccionar rol en sistema_inventario</label>
+                  <select class="hud-select" id="rbac-role" onchange="updateRbacMatrix()">
+                    <option value="read">read (Reportes / Auditoría)</option>
+                    <option value="readWrite">readWrite (Backend Inventario)</option>
+                    <option value="dbAdmin">dbAdmin (Esquemas e Índices)</option>
+                  </select>
+                </div>
+                <div class="sim-controls">
+                  <button type="button" class="btn-hud" onclick="testRbacOp('find')">find() equipos</button>
+                  <button type="button" class="btn-hud" onclick="testRbacOp('insert')">insertOne() equipo</button>
+                  <button type="button" class="btn-hud is-amber" onclick="testRbacOp('collMod')">collMod / createIndex</button>
+                  <button type="button" class="btn-hud is-danger" onclick="testRbacOp('dropDb')">dropDatabase() global</button>
+                </div>
+                <div class="sim-output" id="sim-out-11-3" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Ejercicio práctico -->
+          <section class="leccion-part" aria-labelledby="ej-11-3">
+            <h3 class="part-heading" id="ej-11-3">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="flask-conical"></i></span>
+              <span class="part-num">5.</span> Ejercicio práctico (Mongosh / MongoDB Compass)
+            </h3>
+            <ol class="exercise-steps">
+              <li class="exercise-step">
+                <span class="step-badge">PASO 1</span>
+                <div>Selecciona tu base de datos con <code class="inline-cmd">use sistema_inventario</code> y ejecuta <code class="inline-cmd">db.getUsers()</code> en <strong>Mongosh</strong> para auditar qué usuarios y roles existen actualmente.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 2</span>
+                <div>Verifica las colecciones críticas con <code class="inline-cmd">db.getCollectionNames()</code> y <code class="inline-cmd">db.prestamos.find().limit(3)</code> para delimitar dónde aplicar privilegios.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 3</span>
+                <div>Asigna mentalmente o prueba en un entorno local el rol integrado exacto (<code>read</code>, <code>readWrite</code> o <code>dbAdmin</code>) para un usuario de reportes de inventario que no debe modificar documentos.</div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 6. Cuestionario -->
+          <section class="leccion-part" aria-labelledby="quiz-11-3">
+            <h3 class="part-heading" id="quiz-11-3">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="brain"></i></span>
+              <span class="part-num">6.</span> Cuestionario de autoevaluación
+            </h3>
+            <div class="quiz-list" id="quiz-container-11-3"></div>
+            <div class="answer-key-foot">
+              Clave de respuestas (Lección 11.3): 1: c | 2: a | 3: b | 4: a | 5: c
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- ===============================================================
+           LECCIÓN 11.4
+      ================================================================ -->
+      <article class="leccion is-alert-theme" id="leccion-11-4" aria-labelledby="title-11-4">
+        <div class="hazard-ribbon is-virus" aria-hidden="true"></div>
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-meta">
+              <span class="hud-badge is-red">LECCIÓN 11.4</span>
+              <span class="hud-badge is-amber">NIVEL DE CONTENCIÓN: PERÍMETRO Y TRANSPORTE</span>
+              <span class="hud-badge">Inyección de operadores · .env · Proyección · IP binding · TLS · Respaldos</span>
+            </div>
+            <h2 class="leccion-title" id="title-11-4">Buenas prácticas de seguridad</h2>
+          </div>
+          <div class="leccion-score-pill" id="pill-11-4">0 / 5 REACTIVOS</div>
+        </div>
+
+        <div class="leccion-body">
+          <!-- 1. Objetivo -->
+          <section class="leccion-part" aria-labelledby="obj-11-4">
+            <h3 class="part-heading" id="obj-11-4">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="target"></i></span>
+              <span class="part-num">1.</span> Objetivo
+            </h3>
+            <p class="prose-block">
+              Aplicar las buenas prácticas esenciales de seguridad en MongoDB y en la API que lo consume: prevención de inyección de operadores en filtros, resguardo de credenciales en variables de entorno, proyección explícita de campos seguros, restricción de red (<em>IP binding</em>), cifrado TLS y copias de respaldo periódicas.
+            </p>
+          </section>
+
+          <!-- 2. Explicación sencilla -->
+          <section class="leccion-part" aria-labelledby="exp-11-4">
+            <h3 class="part-heading" id="exp-11-4">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="lightbulb"></i></span>
+              <span class="part-num">2.</span> Explicación sencilla
+            </h3>
+            <p class="prose-block">
+              La seguridad en bases de datos no depende de un solo candado, sino de múltiples anillos de contención que protegen el perímetro, las llaves, las consultas y la recuperación ante desastres.
+            </p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <span class="analogy-title">No dejar llaves bajo el tapete</span>
+                <p class="analogy-text">Nunca guardes cadenas de conexión ni contraseñas en código fuente o repositorios públicos: usa variables de entorno (<code>process.env.MONGO_URI</code>) o gestores de secretos.</p>
+              </li>
+              <li class="analogy-item is-amber">
+                <span class="analogy-title">Revisar quién llama a la puerta</span>
+                <p class="analogy-text">Si pasas datos directos del usuario sin verificar su tipo, un atacante puede enviar objetos como <code>{ "$ne": null }</code> (inyección de operadores) para alterar el filtro. Tipar cada entrada neutraliza la trampa.</p>
+              </li>
+              <li class="analogy-item is-red">
+                <span class="analogy-title">Búnker de red, TLS y respaldo</span>
+                <p class="analogy-text">Limitar IPs permitidas (<em>IP binding</em> / firewall), cifrar el tráfico con TLS y guardar respaldos periódicos asegura confidencialidad y continuidad ante fallos o borrados.</p>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 3. ¿Por qué es importante? -->
+          <section class="leccion-part" aria-labelledby="imp-11-4">
+            <h3 class="part-heading" id="imp-11-4">
+              <span class="part-icon is-red" aria-hidden="true"><i data-lucide="triangle-alert"></i></span>
+              <span class="part-num">3.</span> ¿Por qué es importante?
+            </h3>
+            <div class="impact-grid">
+              <div class="impact-card">
+                <strong>Bloqueo de filtros manipulados</strong>
+                <p>Validar que códigos patrimoniales o estados sean <code>string</code> antes de consultar evita inyecciones de operadores NoSQL y accesos no previstos a registros.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Cero fugas de datos sensibles</strong>
+                <p>Usar proyección explícita (<code>{ _id: 0, ... }</code>) y variables de entorno impide exponer identificadores internos, datos personales de prestatarios o secretos de conexión.</p>
+              </div>
+              <div class="impact-card">
+                <strong>Continuidad ante incidentes</strong>
+                <p>Combinar firewall/IP binding, cifrado TLS en tránsito y respaldos verificados permite recuperar el inventario de equipos sin paralizar el laboratorio.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Ejemplo práctico -->
+          <section class="leccion-part" aria-labelledby="code-11-4">
+            <h3 class="part-heading" id="code-11-4">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="terminal"></i></span>
+              <span class="part-num">4.</span> Ejemplo práctico (Inventario de equipos tecnológicos)
+            </h3>
+            <div class="lab-split">
+              <div class="terminal-box">
+                <div class="terminal-bar">
+                  <span class="terminal-title">SEGURIDAD EN CONSULTAS // filtro seguro + proyección</span>
+                  <button type="button" class="btn-copy" onclick="copyCodeBlock('code-block-11-4', this)">Copiar</button>
+                </div>
+                <pre class="terminal-pre" id="code-block-11-4"><span class="code-comment">// Secretos en variables de entorno + TLS obligatorio</span>
+const uri = process.env.<span class="code-key">MONGODB_URI</span>; <span class="code-comment">// incluye ?tls=true</span>
+
+<span class="code-comment">// Validar tipo antes de consultar (evita inyección de operadores)</span>
+const codigoSolicitado = "INV-LAP-042";
+if (typeof codigoSolicitado === "<span class="code-key">string</span>" &amp;&amp; codigoSolicitado.trim().length &gt; 0) {
+  db.equipos.findOne(
+    { codigo_patrimonial: codigoSolicitado.trim() },
+    { <span class="code-key">_id: 0, codigo_patrimonial: 1, nombre: 1, estado: 1, ubicacion: 1</span> }
+  );
+}
+
+<span class="code-comment">// Préstamos activos con proyección mínima segura</span>
+db.prestamos.find(
+  { estado: "Activo" },
+  { _id: 0, codigo_prestamo: 1, equipo_codigo: 1, fecha_devolucion_limite: 1 }
+);</pre>
+              </div>
+
+              <!-- Interactive Threat & Defense Inspector -->
+              <div class="sim-box">
+                <div class="sim-header">
+                  <span class="sim-title">SIMULADOR DE AMENAZAS Y DEFENSA</span>
+                  <span class="hud-badge is-red">ANÁLISIS DE ATAQUE</span>
+                </div>
+                <p class="analogy-text">Inspecciona cómo responde el sistema de inventario ante vectores comunes de ataque o fallo:</p>
+                <div class="sim-controls">
+                  <button type="button" class="btn-hud is-danger" onclick="testSecurity11_4('nosqli')">Inyección { "$ne": null }</button>
+                  <button type="button" class="btn-hud is-amber" onclick="testSecurity11_4('projection')">Proyección sin filtro</button>
+                  <button type="button" class="btn-hud" onclick="testSecurity11_4('network')">IP binding + TLS</button>
+                  <button type="button" class="btn-hud" onclick="testSecurity11_4('backup')">Respaldo periódico</button>
+                </div>
+                <div class="sim-output" id="sim-out-11-4" aria-live="polite">
+                  <span class="sim-status-tag is-pass">[LISTO] SELECCIONA UN VECTOR PARA EVALUAR SU DEFENSA</span>
+                  <span>Capas: Tipado de entrada · .env · Proyección · IP Binding · TLS · Backups.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Ejercicio práctico -->
+          <section class="leccion-part" aria-labelledby="ej-11-4">
+            <h3 class="part-heading" id="ej-11-4">
+              <span class="part-icon is-amber" aria-hidden="true"><i data-lucide="flask-conical"></i></span>
+              <span class="part-num">5.</span> Ejercicio práctico (Mongosh / MongoDB Compass)
+            </h3>
+            <ol class="exercise-steps">
+              <li class="exercise-step">
+                <span class="step-badge">PASO 1</span>
+                <div>Audita tu conexión y usuarios en <strong>Mongosh</strong> ejecutando <code class="inline-cmd">db.runCommand({ connectionStatus: 1 })</code> y <code class="inline-cmd">db.getUsers()</code> para verificar autenticación activa y privilegios acotados.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 2</span>
+                <div>Revisa campos sensibles o internos innecesarios ejecutando <code class="inline-cmd">db.prestamos.findOne()</code> y define qué proyección excluyente aplicarías en la API.</div>
+              </li>
+              <li class="exercise-step">
+                <span class="step-badge">PASO 3</span>
+                <div>Comprueba la integridad global de estados con <code class="inline-cmd">db.equipos.countDocuments({ estado: { $exists: false } })</code> para confirmar que ningún equipo carezca de estado definido.</div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 6. Cuestionario -->
+          <section class="leccion-part" aria-labelledby="quiz-11-4">
+            <h3 class="part-heading" id="quiz-11-4">
+              <span class="part-icon" aria-hidden="true"><i data-lucide="brain"></i></span>
+              <span class="part-num">6.</span> Cuestionario de autoevaluación
+            </h3>
+            <div class="quiz-list" id="quiz-container-11-4"></div>
+            <div class="answer-key-foot">
+              Clave de respuestas (Lección 11.4): 1: b | 2: c | 3: a | 4: b | 5: c
+            </div>
+          </section>
+        </div>
+      </article>
+
+    </main>
+
+    <footer class="footer-credits">
+      <span>FUENTE: BASES DE DATOS NOSQL (MONGODB) — MÓDULO III, TEMA 11 (LECCIONES 11.1–11.4)</span>
+      <span>PROYECTO DE REFERENCIA: SISTEMA DE GESTIÓN DE INVENTARIO Y PRÉSTAMOS</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // DATA BANK (Grounded in Module III Topic 11 Lessons 11.1 - 11.4)
+    // Options are distributed across a/b/c while preserving exact source wording.
+    // =========================================================================
+    const QUIZZES = {
+      '11-1': [
+        {
+          q: `1. ¿Qué es la validación de esquemas en MongoDB?`,
+          options: [
+            { id: `a`, text: `Un mecanismo que permite exigir reglas sobre la estructura, campos obligatorios, tipos de datos y valores permitidos al insertar o actualizar documentos.` },
+            { id: `b`, text: `Una herramienta para comprimir automáticamente todos los documentos de una colección.` },
+            { id: `c`, text: `Un comando que elimina los campos _id de los documentos existentes.` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `2. En un esquema de validación con $jsonSchema, ¿qué indica la lista required?`,
+          options: [
+            { id: `a`, text: `Los campos que se borran automáticamente después de 24 horas.` },
+            { id: `b`, text: `Los campos que deben estar presentes obligatoriamente en cada documento validado.` },
+            { id: `c`, text: `Los índices que deben crearse en orden descendente.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `3. Si un campo estado se define con enum: ["Disponible", "Prestado"], ¿qué ocurre si se intenta insertar un documento con estado: "Prestado_hoy"?`,
+          options: [
+            { id: `a`, text: `MongoDB cambia automáticamente el valor a null sin avisar.` },
+            { id: `b`, text: `MongoDB crea un índice único sobre el campo estado.` },
+            { id: `c`, text: `MongoDB rechaza la escritura por incumplir la regla de validación del esquema.` }
+          ],
+          correct: `c`
+        },
+        {
+          q: `4. ¿Por qué es valiosa la validación de esquemas en el Sistema de Gestión de Inventario y Préstamos?`,
+          options: [
+            { id: `a`, text: `Porque protege la integridad y consistencia de los datos (tipos numéricos, campos requeridos y estados válidos) incluso si ocurren errores en la aplicación.` },
+            { id: `b`, text: `Porque impide que se puedan realizar consultas find() o agregaciones sobre la colección.` },
+            { id: `c`, text: `Porque sustituye la necesidad de respaldar la base de datos.` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `5. ¿Qué ventaja ofrece combinar la validación en el backend con la validación de esquemas en MongoDB?`,
+          options: [
+            { id: `a`, text: `Duplica automáticamente cada documento en dos colecciones distintas.` },
+            { id: `b`, text: `Proporciona una doble capa de control: mensajes claros al usuario desde la API y garantía final de estructura en la base de datos.` },
+            { id: `c`, text: `Elimina la necesidad de usar cadenas de conexión.` }
+          ],
+          correct: `b`
+        }
+      ],
+      '11-2': [
+        {
+          q: `1. ¿Qué papel cumple un Schema en Mongoose?`,
+          options: [
+            { id: `a`, text: `Borra automáticamente las colecciones cada vez que se reinicia el servidor.` },
+            { id: `b`, text: `Define la estructura de los campos, tipos de datos, valores por defecto y reglas de validación para los documentos de un modelo.` },
+            { id: `c`, text: `Sustituye al archivo package.json del proyecto.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `2. En un esquema de Mongoose, ¿qué regla exige que un campo no quede vacío o ausente al crear un documento?`,
+          options: [
+            { id: `a`, text: `required: true` },
+            { id: `b`, text: `trim: true` },
+            { id: `c`, text: `default: false` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `3. Si en un esquema definimos dias_prestamo: { type: Number, min: 1 }, ¿qué ocurre si se intenta guardar un documento con dias_prestamo: 0?`,
+          options: [
+            { id: `a`, text: `Mongoose lo convierte automáticamente en un arreglo de textos.` },
+            { id: `b`, text: `MongoDB elimina todos los préstamos anteriores.` },
+            { id: `c`, text: `La validación de Mongoose rechaza el documento por no cumplir el valor mínimo permitido (1).` }
+          ],
+          correct: `c`
+        },
+        {
+          q: `4. ¿Por qué es útil usar enum en campos como estado dentro del esquema de préstamos o equipos?`,
+          options: [
+            { id: `a`, text: `Porque acelera la descarga de archivos estáticos en el navegador.` },
+            { id: `b`, text: `Porque garantiza que solo se acepten estados válidos y predefinidos, evitando errores tipográficos como "Prestadoo".` },
+            { id: `c`, text: `Porque oculta el campo _id en todas las consultas.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `5. ¿Qué ventaja aporta la opción trim: true en campos de texto como codigo_patrimonial?`,
+          options: [
+            { id: `a`, text: `Elimina espacios en blanco al inicio y al final del texto antes de guardarlo, reduciendo errores por espacios accidentales.` },
+            { id: `b`, text: `Convierte el texto en un número entero.` },
+            { id: `c`, text: `Cifra el texto con una clave privada.` }
+          ],
+          correct: `a`
+        }
+      ],
+      '11-3': [
+        {
+          q: `1. ¿En qué consiste el principio de mínimo privilegio al asignar roles y permisos en MongoDB?`,
+          options: [
+            { id: `a`, text: `En dar permisos de administrador total a todos los usuarios por comodidad.` },
+            { id: `b`, text: `En desactivar la autenticación para que cualquier cliente entre sin contraseña.` },
+            { id: `c`, text: `En otorgar a cada usuario o aplicación únicamente los permisos necesarios para cumplir su función, evitando accesos excesivos.` }
+          ],
+          correct: `c`
+        },
+        {
+          q: `2. En MongoDB, ¿qué define un rol asignado a un usuario?`,
+          options: [
+            { id: `a`, text: `El conjunto de privilegios o acciones permitidas sobre una o más bases de datos o recursos.` },
+            { id: `b`, text: `El tamaño máximo en megabytes de cada documento JSON.` },
+            { id: `c`, text: `El número de índices compuestos creados en la colección.` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `3. ¿Por qué es útil usar passwordPrompt() al crear un usuario desde la consola interactiva de MongoDB?`,
+          options: [
+            { id: `a`, text: `Porque borra automáticamente los usuarios anteriores de la base de datos.` },
+            { id: `b`, text: `Porque solicita la contraseña de forma interactiva en lugar de dejarla escrita en texto plano dentro del comando o historial del script.` },
+            { id: `c`, text: `Porque convierte el usuario en un rol de solo lectura en todas las bases del sistema.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `4. Si un usuario tiene asignado únicamente el rol read sobre sistema_inventario, ¿qué ocurre si intenta ejecutar db.equipos.insertOne(...) o db.prestamos.deleteOne(...)?`,
+          options: [
+            { id: `a`, text: `MongoDB deniega la operación por falta de privilegios de escritura en esa base de datos.` },
+            { id: `b`, text: `MongoDB crea una nueva colección con el documento insertado sin avisar.` },
+            { id: `c`, text: `MongoDB elimina todos los documentos de la colección como advertencia.` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `5. ¿Cómo se consultan en Mongosh los usuarios configurados en la base de datos activa?`,
+          options: [
+            { id: `a`, text: `Mediante db.getIndexes()` },
+            { id: `b`, text: `Mediante db.stats()` },
+            { id: `c`, text: `Mediante db.getUsers()` }
+          ],
+          correct: `c`
+        }
+      ],
+      '11-4': [
+        {
+          q: `1. ¿Cuál es una buena práctica fundamental respecto a cadenas de conexión, contraseñas y claves secretas de un proyecto?`,
+          options: [
+            { id: `a`, text: `Escribirlas dentro de las rutas públicas para que todos los usuarios las vean.` },
+            { id: `b`, text: `Guardarlas en variables de entorno o gestores de secretos y nunca subirlas en texto plano a repositorios públicos.` },
+            { id: `c`, text: `Usar siempre la misma contraseña maestra sin cifrado ni control de acceso.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `2. ¿Por qué conviene validar el tipo y formato de los datos de entrada antes de ejecutar una consulta o escritura en MongoDB?`,
+          options: [
+            { id: `a`, text: `Para impedir que MongoDB utilice índices en la colección.` },
+            { id: `b`, text: `Porque MongoDB no permite buscar campos de tipo texto.` },
+            { id: `c`, text: `Para evitar que entradas malformadas o manipuladas alteren la lógica de la consulta o introduzcan datos corruptos.` }
+          ],
+          correct: `c`
+        },
+        {
+          q: `3. ¿Qué ventaja de seguridad aporta proyectar únicamente los campos necesarios al devolver resultados de una consulta?`,
+          options: [
+            { id: `a`, text: `Evita exponer campos internos, identificadores sensibles o información innecesaria fuera del sistema.` },
+            { id: `b`, text: `Borra permanentemente los campos omitidos de la base de datos.` },
+            { id: `c`, text: `Desactiva la red del servidor de MongoDB.` }
+          ],
+          correct: `a`
+        },
+        {
+          q: `4. ¿Por qué es importante restringir el acceso de red (por ejemplo, mediante firewall o listas de direcciones permitidas) y exigir autenticación en MongoDB?`,
+          options: [
+            { id: `a`, text: `Porque duplica la velocidad de escritura sin usar memoria.` },
+            { id: `b`, text: `Porque reduce la superficie de exposición frente a accesos no autorizados desde redes externas o no confiables.` },
+            { id: `c`, text: `Porque convierte las colecciones en archivos de solo lectura para el administrador.` }
+          ],
+          correct: `b`
+        },
+        {
+          q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué papel cumplen los respaldos periódicos dentro de las buenas prácticas de seguridad?`,
+          options: [
+            { id: `a`, text: `Sustituyen la necesidad de validar esquemas o usar roles de usuario.` },
+            { id: `b`, text: `Eliminan la necesidad de mantener conexiones activas.` },
+            { id: `c`, text: `Permiten recuperar los datos de inventario y préstamos ante borrados accidentales, fallos de hardware o incidentes graves.` }
+          ],
+          correct: `c`
+        }
+      ]
+    };
+
+    // App persistent state
+    let appState = {
+      answers: {
+        '11-1': {},
+        '11-2': {},
+        '11-3': {},
+        '11-4': {}
+      }
+    };
+
+    // =========================================================================
+    // STATE PERSISTENCE (notebookAppApi)
+    // =========================================================================
+    async function saveAppState() {
+      const indicator = document.getElementById(`hud-saved-indicator`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+          if (indicator) indicator.textContent = `ESTADO GUARDADO`;
+        } catch (err) {
+          if (indicator) indicator.textContent = `SESIÓN LOCAL ACTIVA`;
+        }
+      }
+    }
+
+    async function loadAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.answers) {
+            appState = {
+              answers: {
+                '11-1': saved.answers['11-1'] || {},
+                '11-2': saved.answers['11-2'] || {},
+                '11-3': saved.answers['11-3'] || {},
+                '11-4': saved.answers['11-4'] || {}
+              }
+            };
+          }
+        } catch (err) {
+          // Fallback to default state
+        }
+      }
+    }
+
+    // =========================================================================
+    // QUIZ RENDER & INTERACTION
+    // =========================================================================
+    function renderAllQuizzes() {
+      const lessonKeys = [`11-1`, `11-2`, `11-3`, `11-4`];
+      for (let k = 0; k < lessonKeys.length; k++) {
+        const lessonId = lessonKeys[k];
+        const container = document.getElementById(`quiz-container-` + lessonId);
+        if (!container) continue;
+
+        container.innerHTML = ``;
+        const questions = QUIZZES[lessonId];
+
+        for (let i = 0; i < questions.length; i++) {
+          const item = questions[i];
+          const chosen = appState.answers[lessonId][i] || null;
+
+          const card = document.createElement(`div`);
+          card.className = `quiz-item`;
+
+          const qEl = document.createElement(`p`);
+          qEl.className = `quiz-question`;
+          qEl.textContent = item.q;
+          card.appendChild(qEl);
+
+          const optsWrap = document.createElement(`div`);
+          optsWrap.className = `quiz-options`;
+
+          for (let j = 0; j < item.options.length; j++) {
+            const opt = item.options[j];
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            btn.className = `quiz-opt-btn`;
+
+            if (chosen === opt.id) {
+              btn.classList.add(chosen === item.correct ? `is-correct` : `is-wrong`);
+            }
+
+            btn.setAttribute(`onclick`, `selectQuizOption('` + lessonId + `', ` + i + `, '` + opt.id + `')`);
+
+            const letterSpan = document.createElement(`span`);
+            letterSpan.className = `quiz-opt-letter`;
+            letterSpan.textContent = opt.id + `)`;
+
+            const textSpan = document.createElement(`span`);
+            textSpan.textContent = opt.text;
+
+            btn.appendChild(letterSpan);
+            btn.appendChild(textSpan);
+            optsWrap.appendChild(btn);
+          }
+
+          card.appendChild(optsWrap);
+
+          const fb = document.createElement(`div`);
+          fb.className = `quiz-feedback`;
+          if (chosen) {
+            if (chosen === item.correct) {
+              fb.classList.add(`is-correct`);
+              fb.textContent = `[CONTENCIÓN VERIFICADA] Respuesta correcta.`;
+            } else {
+              fb.classList.add(`is-wrong`);
+              fb.textContent = `[BRECHA DETECTADA] Opción incorrecta. Intenta otra verificación.`;
+            }
+          }
+          card.appendChild(fb);
+          container.appendChild(card);
+        }
+      }
+      updateHudScores();
+    }
+
+    function selectQuizOption(lessonId, qIndex, optionId) {
+      if (!appState.answers[lessonId]) {
+        appState.answers[lessonId] = {};
+      }
+      appState.answers[lessonId][qIndex] = optionId;
+      renderAllQuizzes();
+      saveAppState();
+    }
+
+    function updateHudScores() {
+      const lessonKeys = [`11-1`, `11-2`, `11-3`, `11-4`];
+      let totalCorrect = 0;
+      let totalAnswered = 0;
+
+      for (let k = 0; k < lessonKeys.length; k++) {
+        const lid = lessonKeys[k];
+        const qs = QUIZZES[lid];
+        let lessonCorrect = 0;
+
+        for (let i = 0; i < qs.length; i++) {
+          const ans = appState.answers[lid][i];
+          if (ans) {
+            totalAnswered++;
+            if (ans === qs[i].correct) {
+              lessonCorrect++;
+              totalCorrect++;
+            }
+          }
+        }
+
+        const pill = document.getElementById(`pill-` + lid);
+        if (pill) {
+          pill.textContent = lessonCorrect + ` / 5 REACTIVOS`;
+          pill.classList.toggle(`is-complete`, lessonCorrect === 5);
+        }
+      }
+
+      const scoreEl = document.getElementById(`hud-score-value`);
+      const fillEl = document.getElementById(`hud-meter-fill`);
+      const barEl = document.getElementById(`hud-progressbar`);
+      const condEl = document.getElementById(`hud-condition-text`);
+      const ecgEl = document.getElementById(`ecg-polyline`);
+
+      if (scoreEl) scoreEl.textContent = totalCorrect + ` / 20`;
+      if (fillEl) fillEl.style.width = ((totalCorrect / 20) * 100) + `%`;
+      if (barEl) barEl.setAttribute(`aria-valuenow`, String(totalCorrect));
+
+      if (condEl && ecgEl) {
+        ecgEl.classList.remove(`is-caution`, `is-danger`);
+        condEl.classList.remove(`is-caution`, `is-danger`);
+
+        if (totalAnswered > 0 && totalCorrect < totalAnswered * 0.5) {
+          condEl.textContent = `DANGER // BRECHA ACTIVA`;
+          condEl.classList.add(`is-danger`);
+          ecgEl.classList.add(`is-danger`);
+        } else if (totalCorrect >= 15) {
+          condEl.textContent = `FINE // BLINDAJE ÓPTIMO`;
+        } else if (totalAnswered > 0) {
+          condEl.textContent = `CAUTION // EN AUDITORÍA`;
+          condEl.classList.add(`is-caution`);
+          ecgEl.classList.add(`is-caution`);
+        } else {
+          condEl.textContent = `FINE // VIGILANCIA`;
+        }
+      }
+    }
+
+    // Inline two-step reset (no confirm())
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar progreso`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar progreso`;
+      appState.answers = { '11-1': {}, '11-2': {}, '11-3': {}, '11-4': {} };
+      renderAllQuizzes();
+      saveAppState();
+    }
+
+    // =========================================================================
+    // INTERACTIVE SIMULATORS (One inside each lesson's section 4)
+    // =========================================================================
+
+    // 11.1 $jsonSchema Containment Gate
+    function testSchema11_1(mode) {
+      const out = document.getElementById(`sim-out-11-1`);
+      if (!out) return;
+      out.classList.remove(`is-pass`, `is-fail`);
+
+      if (mode === `valid`) {
+        out.classList.add(`is-pass`);
+        out.innerHTML = `<span class="sim-status-tag is-pass">[ACCESO CONCEDIDO // acknowledged: true]</span>` +
+          `<span>Payload: { codigo_patrimonial: "INV-VAL-01", nombre: "Osciloscopio Digital", precio_compra: 2400, estado: "Disponible" }</span>` +
+          `<span>Resultado: Cumple required, bsonType y enum en colección equipos.</span>`;
+      } else if (mode === `bad-enum`) {
+        out.classList.add(`is-fail`);
+        out.innerHTML = `<span class="sim-status-tag is-fail">[CONTENCIÓN ACTIVADA // MongoServerError 121]</span>` +
+          `<span>Payload: { codigo_patrimonial: "INV-ERR-01", nombre: "Multímetro", estado: "Perdido" }</span>` +
+          `<span>Motivo: "Perdido" no existe en enum ["Disponible", "Prestado", "En mantenimiento"].</span>`;
+      } else if (mode === `bad-type`) {
+        out.classList.add(`is-fail`);
+        out.innerHTML = `<span class="sim-status-tag is-fail">[CONTENCIÓN ACTIVADA // MongoServerError 121]</span>` +
+          `<span>Payload: { codigo_patrimonial: "INV-ERR-02", nombre: "Switch 24P", precio_compra: "gratis", estado: "Disponible" }</span>` +
+          `<span>Motivo: precio_compra es string; $jsonSchema exige ["double", "int", "long"].</span>`;
+      } else {
+        out.classList.add(`is-fail`);
+        out.innerHTML = `<span class="sim-status-tag is-fail">[CONTENCIÓN ACTIVADA // MongoServerError 121]</span>` +
+          `<span>Payload: { codigo_patrimonial: "INV-ERR-03", estado: "Disponible" }</span>` +
+          `<span>Motivo: Falta campo obligatorio "nombre" definido en required.</span>`;
+      }
+    }
+
+    // 11.2 Mongoose Schema Inspector
+    function runMongooseSim() {
+      const codEl = document.getElementById(`mg-codigo`);
+      const nomEl = document.getElementById(`mg-nombre`);
+      const preEl = document.getElementById(`mg-precio`);
+      const estEl = document.getElementById(`mg-estado`);
+      const out = document.getElementById(`sim-out-11-2`);
+      if (!codEl || !nomEl || !preEl || !estEl || !out) return;
+
+      const codigoTrim = codEl.value.trim();
+      const nombreTrim = nomEl.value.trim();
+      const precioNum = Number(preEl.value);
+      const estadoVal = estEl.value;
+      const errors = [];
+
+      if (!codigoTrim) errors.push(`codigo_patrimonial: Path requerido (required: true).`);
+      if (!nombreTrim) errors.push(`nombre: Path requerido (required: true).`);
+      if (Number.isNaN(precioNum) || precioNum < 0) errors.push(`precio_compra (${preEl.value}): menor que el mínimo permitido (min: 0).`);
+      if ([`Disponible`, `Prestado`, `En mantenimiento`].indexOf(estadoVal) === -1) {
+        errors.push(`estado ("${estadoVal}"): no es un valor válido del enum.`);
+      }
+
+      out.classList.remove(`is-pass`, `is-fail`);
+      out.innerHTML = ``;
+
+      const status = document.createElement(`span`);
+      if (errors.length === 0) {
+        out.classList.add(`is-pass`);
+        status.className = `sim-status-tag is-pass`;
+        status.textContent = `[MONGOOSE VALIDATION PASSED]`;
+        out.appendChild(status);
+
+        const line1 = document.createElement(`span`);
+        line1.textContent = `trim: true limpió codigo_patrimonial -> "${codigoTrim}"`;
+        const line2 = document.createElement(`span`);
+        line2.textContent = `Documento listo para Equipo.save() / update con runValidators: true.`;
+        out.appendChild(line1);
+        out.appendChild(line2);
+      } else {
+        out.classList.add(`is-fail`);
+        status.className = `sim-status-tag is-fail`;
+        status.textContent = `[ValidationError: Equipo validation failed]`;
+        out.appendChild(status);
+
+        for (let i = 0; i < errors.length; i++) {
+          const errLine = document.createElement(`span`);
+          errLine.textContent = `• ` + errors[i];
+          out.appendChild(errLine);
+        }
+      }
+    }
+
+    // 11.3 RBAC Matrix
+    function updateRbacMatrix() {
+      testRbacOp(`find`);
+    }
+
+    function testRbacOp(op) {
+      const roleEl = document.getElementById(`rbac-role`);
+      const out = document.getElementById(`sim-out-11-3`);
+      if (!roleEl || !out) return;
+
+      const role = roleEl.value;
+      const matrix = {
+        read: {
+          find: { ok: true, msg: `AUTORIZADO: El rol "read" permite consultar equipos y generar reportes.` },
+          insert: { ok: false, msg: `DENEGADO (NotAuthorized): "read" no permite insertOne() ni modificaciones.` },
+          collMod: { ok: false, msg: `DENEGADO (NotAuthorized): "read" no puede alterar esquemas ni índices.` },
+          dropDb: { ok: false, msg: `DENEGADO (NotAuthorized): Principio de mínimo privilegio bloquea borrado global.` }
+        },
+        readWrite: {
+          find: { ok: true, msg: `AUTORIZADO: "readWrite" permite lectura operativa en sistema_inventario.` },
+          insert: { ok: true, msg: `AUTORIZADO: "readWrite" permite insertar y actualizar en equipos y prestamos.` },
+          collMod: { ok: false, msg: `DENEGADO (NotAuthorized): Alterar validadores ($jsonSchema) requiere "dbAdmin".` },
+          dropDb: { ok: false, msg: `DENEGADO (NotAuthorized): La cuenta de aplicación no puede eliminar la BD.` }
+        },
+        dbAdmin: {
+          find: { ok: false, msg: `DENEGADO (NotAuthorized): "dbAdmin" administra la BD pero NO lee documentos de negocio.` },
+          insert: { ok: false, msg: `DENEGADO (NotAuthorized): "dbAdmin" no tiene permiso de escritura sobre colecciones.` },
+          collMod: { ok: true, msg: `AUTORIZADO: "dbAdmin" ejecuta collMod, createIndex y db.stats() en sistema_inventario.` },
+          dropDb: { ok: false, msg: `BLOQUEADO POR POLÍTICA: Requiere separación administrativa y respaldo previo.` }
+        }
+      };
+
+      const res = matrix[role][op];
+      out.classList.remove(`is-pass`, `is-fail`);
+      out.classList.add(res.ok ? `is-pass` : `is-fail`);
+      out.innerHTML = ``;
+
+      const tag = document.createElement(`span`);
+      tag.className = `sim-status-tag ` + (res.ok ? `is-pass` : `is-fail`);
+      tag.textContent = (res.ok ? `[PERMITIDO // ROL: ` : `[BLOQUEADO // ROL: `) + role + `]`;
+
+      const detail = document.createElement(`span`);
+      detail.textContent = res.msg;
+
+      out.appendChild(tag);
+      out.appendChild(detail);
+    }
+
+    // 11.4 Security Threat & Defense Inspector
+    function testSecurity11_4(vector) {
+      const out = document.getElementById(`sim-out-11-4`);
+      if (!out) return;
+      out.classList.remove(`is-pass`, `is-fail`);
+
+      if (vector === `nosqli`) {
+        out.classList.add(`is-fail`);
+        out.innerHTML = `<span class="sim-status-tag is-fail">[AMENAZA: INYECCIÓN DE OPERADOR EN FILTRO]</span>` +
+          `<span>Entrada atacante: req.query.codigo = { "$ne": null }</span>` +
+          `<span>Defensa aplicada: typeof codigo === "string" rechaza objetos y neutraliza el operador $ne.</span>`;
+      } else if (vector === `projection`) {
+        out.classList.add(`is-pass`);
+        out.innerHTML = `<span class="sim-status-tag is-pass">[DEFENSA: PROYECCIÓN EXPLÍCITA SEGURA]</span>` +
+          `<span>Consulta: { _id: 0, codigo_prestamo: 1, equipo_codigo: 1, fecha_devolucion_limite: 1 }</span>` +
+          `<span>Efecto: Oculta _id internos, notas administrativas y datos personales innecesarios.</span>`;
+      } else if (vector === `network`) {
+        out.classList.add(`is-pass`);
+        out.innerHTML = `<span class="sim-status-tag is-pass">[DEFENSA: IP BINDING + TLS/CIFRADO]</span>` +
+          `<span>Regla: bindIp restringido a la subred del backend + conexiones cifradas TLS + .env para URI.</span>` +
+          `<span>Efecto: Impide conexiones externas no autorizadas e interceptación de credenciales en red.</span>`;
+      } else {
+        out.classList.add(`is-pass`);
+        out.innerHTML = `<span class="sim-status-tag is-pass">[DEFENSA: RESPALDOS PERIÓDICOS VERIFICADOS]</span>` +
+          `<span>Acción: Copias programadas (mongodump / snapshots cifrados) fuera del nodo primario.</span>` +
+          `<span>Efecto: Garantiza continuidad operativa ante borrados accidentales o fallos de hardware.</span>`;
+      }
+    }
+
+    // Copy code helper
+    function copyCodeBlock(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || ``;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = `Copiado`;
+          setTimeout(function () { btn.textContent = `Copiar`; }, 1800);
+        }).catch(function () {
+          btn.textContent = `Listo`;
+        });
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener(`DOMContentLoaded`, async function () {
+      await loadAppState();
+      renderAllQuizzes();
+      runMongooseSim();
+      updateRbacMatrix();
+
+      if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 11</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

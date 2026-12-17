@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo II · Tema 7: Fundamentos de Agregación en MongoDB</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1 & 2. Valorant Tactical HUD Palette (Rojo / Negro / Gris / Blanco) */
+      --background: #0b1118;
+      --surface-container-low: #101922;
+      --surface-container: #16212c;
+      --surface-container-high: #1f2d3b;
+
+      --on-surface: #ece8e1;
+      --on-surface-pure: #ffffff;
+      --on-surface-variant: #9aa6b2;
+
+      --outline: #4a5968;
+      --outline-variant: #253342;
+
+      --primary: #ff4655;
+      --primary-bright: #ff626f;
+      --on-primary: #0b1118;
+      --primary-container: #5c121b;
+      --on-primary-container: #ffe4e6;
+      --secondary: #ece8e1;
+      --tertiary: #f5a623;
+      --error: #ff626f;
+      --on-error: #0b1118;
+
+      --data-1: #ff4655;
+      --data-2: #ece8e1;
+      --data-3: #f5a623;
+      --data-4: #10d494;
+      --data-context: #667584;
+
+      --font-headline: 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.25rem;
+
+      --glow-text: 0 0 8px color-mix(in srgb, var(--primary) 50%, transparent);
+      --glow-primary: 0 0 18px color-mix(in srgb, var(--primary) 35%, transparent);
+      --glow-positive: 0 0 14px color-mix(in srgb, var(--positive) 30%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 60%, transparent);
+      --neon-inset: inset 0 0 14px color-mix(in srgb, var(--primary) 8%, transparent);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );
+      --hud-grid: linear-gradient(
+          to right,
+          color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+          transparent 1px
+        );
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #10d494;
+      --positive-bg: #0c2e26;
+      --warning: #f5a623;
+      --warning-bg: #2e210b;
+      --error-bg: #3b131b;
+      --focus: #ff4655;
+
+      /* Type scale - Narrative */
+      --display-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Code token colors */
+      --syntax-kw: #ff626f;
+      --syntax-str: #10d494;
+      --syntax-num: #f5a623;
+      --syntax-comment: #7d8b99;
+      --syntax-field: #ece8e1;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1220px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* Tactical HUD Utilities */
+    .hud-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--primary-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .hud-kicker-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      display: inline-block;
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    }
+
+    .chamfer-box {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 16px) 0,
+        100% 16px,
+        100% 100%,
+        16px 100%,
+        0 calc(100% - 16px)
+      );
+    }
+
+    .chamfer-sm {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 10px) 0,
+        100% 10px,
+        100% 100%,
+        10px 100%,
+        0 calc(100% - 10px)
+      );
+    }
+
+    /* Hero Briefing Header */
+    .hero-hud {
+      position: relative;
+      background-color: var(--surface-container-low);
+      background-image: var(--hud-grid);
+      background-size: 32px 32px;
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+      gap: var(--space-xl);
+      align-items: stretch;
+    }
+
+    .hero-hud::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--primary);
+    }
+
+    .hero-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .hero-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      color: var(--on-surface-pure);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    .hero-title .accent-word {
+      color: var(--primary-bright);
+      text-shadow: var(--glow-text);
+    }
+
+    .hero-lede {
+      color: var(--on-surface);
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      max-width: 62ch;
+      margin: 0 0 var(--space-lg) 0;
+    }
+
+    .hero-nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .hud-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .hud-nav-link:hover {
+      border-color: var(--primary);
+      background-color: var(--surface-container-high);
+      box-shadow: var(--glow-primary);
+    }
+
+    .hud-nav-link .nav-code {
+      color: var(--primary-bright);
+      font-weight: 700;
+    }
+
+    /* Hero Telemetry Right Panel */
+    .telemetry-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      position: relative;
+    }
+
+    .telemetry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .reticle-icon {
+      color: var(--primary);
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .telemetry-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .metric-tile.is-neutral {
+      border-left-color: var(--outline);
+    }
+
+    .metric-tile.is-positive {
+      border-left-color: var(--positive);
+    }
+
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--on-surface-pure);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin-top: var(--space-xs);
+      display: block;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .telemetry-foot {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Interactive Pipeline Assembly Simulator */
+    .simulator-section {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-md);
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      color: var(--on-surface-pure);
+      margin: var(--space-xs) 0 0 0;
+      line-height: 1.1;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn-hud {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border-radius: var(--rounded);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-hud:hover {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-hud.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-hud-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+    }
+
+    .btn-hud-primary:hover {
+      background: var(--primary-bright);
+      color: var(--on-primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Conveyor Belt Pipeline Flow */
+    .pipeline-conveyor {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+      align-items: stretch;
+    }
+
+    .stage-node {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      color: var(--on-surface);
+      position: relative;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    .stage-node:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .stage-node.is-enabled {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, var(--surface-container-low));
+    }
+
+    .stage-node.is-locked {
+      cursor: default;
+      border-color: var(--outline);
+    }
+
+    .stage-node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .stage-code {
+      font-family: var(--font-label);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface-pure);
+    }
+
+    .stage-node.is-enabled .stage-code {
+      color: var(--primary-bright);
+    }
+
+    .stage-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px 6px;
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+
+    .stage-node.is-enabled .stage-status {
+      border-color: var(--primary);
+      color: var(--primary-bright);
+    }
+
+    .stage-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .stage-count {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      font-weight: 700;
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-xs);
+    }
+
+    .sim-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    /* Terminal Code Blocks */
+    .terminal-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .terminal-bar {
+      background: var(--surface-container-high);
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      letter-spacing: 0.06em;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .terminal-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    .terminal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn-term {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-term:hover {
+      border-color: var(--primary);
+      color: var(--primary-bright);
+    }
+
+    .btn-term.is-run {
+      border-color: var(--primary);
+      color: var(--primary-bright);
+    }
+
+    .btn-term.is-success {
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+
+    pre.code-block {
+      margin: 0;
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      flex: 1;
+    }
+
+    .tok-kw { color: var(--syntax-kw); font-weight: 700; }
+    .tok-str { color: var(--syntax-str); }
+    .tok-num { color: var(--syntax-num); }
+    .tok-cmt { color: var(--syntax-comment); font-style: italic; }
+    .tok-fld { color: var(--syntax-field); }
+
+    .output-pane {
+      background: var(--background);
+      border-top: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--positive);
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .output-label {
+      display: block;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: var(--space-xs);
+      font-size: var(--label-size);
+    }
+
+    /* Lesson Modules */
+    .lesson-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: 2px solid var(--outline-variant);
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border-left: 4px solid var(--primary);
+      border-top: 1px solid var(--outline-variant);
+      border-right: 1px solid var(--outline-variant);
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+    }
+
+    .lesson-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--on-primary);
+      background: var(--primary);
+      padding: var(--space-xs) var(--space-sm);
+      display: inline-block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--on-surface-pure);
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .lesson-score-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .lesson-score-pill.is-complete {
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+
+    /* Bento Grids inside each Lesson */
+    .bento-top {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .hud-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .hud-panel.is-accent {
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+    }
+
+    .part-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--on-surface-pure);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .part-body p {
+      margin: 0 0 var(--space-md) 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .part-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .analogy-callout {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      margin: var(--space-sm) 0;
+    }
+
+    .analogy-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary-bright);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .concept-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .concept-list li {
+      color: var(--on-surface);
+    }
+
+    .inline-code {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: 0.1em 0.35em;
+      color: var(--on-surface-pure);
+    }
+
+    /* Importance 3-column tactical grid */
+    .importance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .importance-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-top: 2px solid var(--warning);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .importance-card-title {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--on-surface-pure);
+      margin: 0;
+    }
+
+    .importance-card p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* Terminal + Explanation Dual Layout */
+    .code-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .code-explain-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .context-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      padding: var(--space-xs) var(--space-sm);
+      display: inline-block;
+      align-self: flex-start;
+    }
+
+    /* Interactive Practical Exercise */
+    .exercise-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .env-switch-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .env-tabs {
+      display: inline-flex;
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+    }
+
+    .env-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: transparent;
+      border: none;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .env-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .env-tip {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .step-checklist {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-item:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .step-item.is-checked {
+      border-color: var(--positive);
+      background: color-mix(in srgb, var(--positive) 8%, var(--surface-container-low));
+    }
+
+    .step-checkbox {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      margin-top: 2px;
+      accent-color: var(--positive);
+      cursor: pointer;
+    }
+
+    .step-text {
+      color: var(--on-surface);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* Quiz Section */
+    .quiz-panel {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-question-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-q-title {
+      font-weight: 600;
+      color: var(--on-surface-pure);
+      margin: 0;
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .quiz-q-num {
+      font-family: var(--font-label);
+      color: var(--primary-bright);
+      font-weight: 700;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-option-btn {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-option-btn:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .quiz-option-btn.is-correct {
+      border-color: var(--positive);
+      background: var(--positive-bg);
+      color: var(--on-surface-pure);
+    }
+
+    .quiz-option-btn.is-wrong {
+      border-color: var(--error);
+      background: var(--error-bg);
+      color: var(--on-surface-pure);
+    }
+
+    .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--primary-bright);
+      min-width: 1.5rem;
+    }
+
+    .quiz-option-btn.is-correct .opt-letter {
+      color: var(--positive);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.25em;
+    }
+
+    .quiz-feedback.is-ok { color: var(--positive); }
+    .quiz-feedback.is-err { color: var(--error); }
+
+    /* Small print answer key strictly as requested */
+    .answer-key-small {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      border-top: 1px dashed var(--outline-variant);
+      padding-top: var(--space-sm);
+      letter-spacing: 0.04em;
+    }
+
+    /* Footer */
+    .tactical-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding: var(--space-lg) 0 var(--space-2xl) 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Scroll reveal */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Rules */
+    @media (max-width: 960px) {
+      .hero-hud {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-conveyor {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sim-split,
+      .bento-top,
+      .code-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero-hud,
+      .simulator-section,
+      .hud-panel,
+      .exercise-panel,
+      .quiz-panel {
+        padding: var(--space-md);
+      }
+      .pipeline-conveyor {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-item {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-pure:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--primary-bright:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#855600;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--data-1:#b3261e;--data-2:#855600;--data-3:#855600;--data-4:#0b6e5f;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );--hud-grid:linear-gradient(
+          to right,
+          color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+          transparent 1px
+        );--positive:#0b6e5f;--positive-bg:#0b6e5f;--warning:#855600;--warning-bg:#855600;--error-bg:#b3261e;--focus:#0b6e5f;--syntax-kw:#c3a6ff;--syntax-str:#9fe0b4;--syntax-num:#ffd27a;--syntax-comment:#aaa5c0;--syntax-field:#eeeaf8;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lede,.hero-nav-strip,.telemetry-panel{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+
+  <main class="page-grid">
+
+    <!-- HERO BRIEFING HEADER -->
+    <header class="hero-hud chamfer-box">
+      <div>
+        <div class="hero-meta-bar">
+          <span class="hud-kicker">
+            <span class="hud-kicker-dot" aria-hidden="true"></span>
+            MÓDULO II // TEMA 7 · PROTOCOLO DE AGREGACIÓN
+          </span>
+          <span class="hero-tag">MONGODB NOSQL · INVENTARIO DE EQUIPOS TECNOLÓGICOS</span>
+        </div>
+
+        <h1 class="hero-title">
+          Fundamentos de <span class="accent-word">Agregación</span> en MongoDB
+        </h1>
+
+        <p class="hero-lede">
+          Guía táctica interactiva para dominar el <strong>Aggregation Pipeline</strong>: encadena etapas secuenciales (<span class="inline-code">$match</span>, <span class="inline-code">$group</span>, <span class="inline-code">$project</span>) directamente en el motor del servidor sobre la colección <span class="inline-code">equipos</span> y <span class="inline-code">prestamos</span>.
+        </p>
+
+        <nav class="hero-nav-strip" aria-label="Navegación de lecciones">
+          <a class="hud-nav-link chamfer-sm" href="#simulador"><span class="nav-code">00</span> Simulador en Vivo</a>
+          <a class="hud-nav-link chamfer-sm" href="#leccion-7-1"><span class="nav-code">7.1</span> Pipeline</a>
+          <a class="hud-nav-link chamfer-sm" href="#leccion-7-2"><span class="nav-code">7.2</span> $match</a>
+          <a class="hud-nav-link chamfer-sm" href="#leccion-7-3"><span class="nav-code">7.3</span> $group</a>
+          <a class="hud-nav-link chamfer-sm" href="#leccion-7-4"><span class="nav-code">7.4</span> $project</a>
+        </nav>
+      </div>
+
+      <aside class="telemetry-panel chamfer-sm" aria-label="Telemetría de progreso">
+        <div class="telemetry-header">
+          <span class="hud-kicker">TELEMETRÍA DE SESIÓN</span>
+          <svg class="reticle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+            <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+          </svg>
+        </div>
+
+        <div class="telemetry-metrics">
+          <div class="metric-tile">
+            <span class="metric-label">Cuestionarios</span>
+            <span class="metric-value" id="global-quiz-score">0 / 20</span>
+          </div>
+          <div class="metric-tile is-positive">
+            <span class="metric-label">Pasos Prácticos</span>
+            <span class="metric-value" id="global-steps-count">0 / 12</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="telemetry-foot">
+            <span>DOMINIO DEL MÓDULO</span>
+            <span id="global-pct-label">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="global-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="telemetry-foot">
+          <span>DATASET: 8 EQUIPOS</span>
+          <button type="button" class="btn-term" id="btn-reset-progress" onclick="handleResetProgress(this)">
+            Reiniciar progreso
+          </button>
+        </div>
+      </aside>
+    </header>
+
+    <!-- INTERACTIVE PIPELINE SIMULATOR -->
+    <section id="simulador" class="simulator-section reveal-item">
+      <div class="section-top-bar">
+        <div>
+          <span class="hud-kicker"><span class="hud-kicker-dot" aria-hidden="true"></span> SIMULADOR TÁCTICO INTERACTIVO</span>
+          <h2 class="section-heading">Línea de Ensamblaje · Colección <span class="inline-code">equipos</span></h2>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Escenarios del simulador">
+          <button type="button" class="btn-hud is-active" id="preset-71" onclick="selectSimPreset('71')">7.1 Disponibles por Categoría</button>
+          <button type="button" class="btn-hud" id="preset-72" onclick="selectSimPreset('72')">7.2 Operativos &gt; S/ 1500</button>
+          <button type="button" class="btn-hud" id="preset-73" onclick="selectSimPreset('73')">7.3 Valorización Global</button>
+          <button type="button" class="btn-hud" id="preset-74" onclick="selectSimPreset('74')">7.4 Ficha con IGV (18%)</button>
+        </div>
+      </div>
+
+      <p class="part-body" style="margin:0; color: var(--on-surface-variant);">
+        Activa o desactiva las estaciones del pipeline para observar cómo los <strong>8 documentos iniciales</strong> del inventario tecnológico se filtran, agrupan, remodelan y ordenan paso a paso en la memoria del servidor.
+      </p>
+
+      <div class="pipeline-conveyor" id="sim-conveyor">
+        <div class="stage-node is-locked is-enabled">
+          <div class="stage-node-head">
+            <span class="stage-code">ENTRADA</span>
+            <span class="stage-status">ORIGEN</span>
+          </div>
+          <p class="stage-desc">Colección <span class="inline-code">db.equipos</span> completa en disco.</p>
+          <div class="stage-count" id="sim-count-in">8 docs</div>
+        </div>
+
+        <button type="button" class="stage-node is-enabled" id="node-match" onclick="toggleSimStage('match')">
+          <div class="stage-node-head">
+            <span class="stage-code">$match</span>
+            <span class="stage-status" id="status-match">ACTIVO</span>
+          </div>
+          <p class="stage-desc" id="desc-match">Filtra equipos disponibles antes de calcular.</p>
+          <div class="stage-count" id="sim-count-match">5 docs</div>
+        </button>
+
+        <button type="button" class="stage-node is-enabled" id="node-group" onclick="toggleSimStage('group')">
+          <div class="stage-node-head">
+            <span class="stage-code">$group</span>
+            <span class="stage-status" id="status-group">ACTIVO</span>
+          </div>
+          <p class="stage-desc" id="desc-group">Agrupa por categoría y acumula totales.</p>
+          <div class="stage-count" id="sim-count-group">3 grupos</div>
+        </button>
+
+        <button type="button" class="stage-node" id="node-project" onclick="toggleSimStage('project')">
+          <div class="stage-node-head">
+            <span class="stage-code">$project</span>
+            <span class="stage-status" id="status-project">INACTIVO</span>
+          </div>
+          <p class="stage-desc" id="desc-project">Remodela campos y calcula IGV al vuelo.</p>
+          <div class="stage-count" id="sim-count-project">Sin remodelar</div>
+        </button>
+
+        <button type="button" class="stage-node is-enabled" id="node-sort" onclick="toggleSimStage('sort')">
+          <div class="stage-node-head">
+            <span class="stage-code">$sort</span>
+            <span class="stage-status" id="status-sort">ACTIVO</span>
+          </div>
+          <p class="stage-desc" id="desc-sort">Ordena los resultados de mayor a menor.</p>
+          <div class="stage-count" id="sim-count-sort">Ordenado (-1)</div>
+        </button>
+      </div>
+
+      <div class="sim-split">
+        <div class="terminal-card">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> PIPELINE CONSTRUIDO (MONGOSH)</span>
+            <button type="button" class="btn-term" onclick="copyTextFromId('sim-code-view', this)">
+              <i data-lucide="copy" width="14" height="14"></i> Copiar
+            </button>
+          </div>
+          <pre class="code-block" id="sim-code-view"></pre>
+        </div>
+
+        <div class="terminal-card">
+          <div class="terminal-bar">
+            <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> SALIDA EN TIEMPO REAL</span>
+            <span class="hero-tag" id="sim-output-summary">3 DOCUMENTOS RESULTANTES</span>
+          </div>
+          <pre class="code-block" id="sim-output-view" style="color: var(--positive);"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.1 -->
+    <!-- =================================================================== -->
+    <section id="leccion-7-1" class="lesson-section reveal-item">
+      <div class="lesson-header chamfer-sm">
+        <div>
+          <span class="lesson-badge">LECCIÓN 7.1</span>
+          <h2 class="lesson-title">¿Qué es un Pipeline de agregación?</h2>
+        </div>
+        <div class="lesson-score-pill" id="pill-71">CUESTIONARIO: 0 / 5</div>
+      </div>
+
+      <div class="bento-top">
+        <article class="hud-panel is-accent">
+          <h3 class="part-heading">🎯 Objetivo</h3>
+          <div class="part-body">
+            <p>
+              Comprender la arquitectura secuencial del Framework de Agregación (<em>Aggregation Pipeline</em>) de MongoDB, siendo capaz de encadenar etapas de procesamiento de datos para transformar, agrupar y resumir colecciones directamente en el servidor.
+            </p>
+          </div>
+        </article>
+
+        <article class="hud-panel">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              Mientras que <span class="inline-code">find()</span> busca y trae documentos tal como están guardados, un <strong>Pipeline de agregación</strong> (tubería de procesamiento) sirve para <strong>procesar, calcular y resumir</strong> información paso a paso hasta obtener un reporte ejecutivo.
+            </p>
+            <div class="analogy-callout">
+              <span class="analogy-label">Analogía: Línea de ensamblaje de una fábrica</span>
+              <p>
+                Imagina una cinta transportadora con estaciones secuenciales donde entran miles de formularios en bruto:
+                <strong>Estación 1 (<span class="inline-code">$match</span>)</strong> separa solo los del año actual;
+                <strong>Estación 2 (<span class="inline-code">$group</span>)</strong> agrupa por categoría y suma totales;
+                <strong>Estación 3 (<span class="inline-code">$sort</span>)</strong> ordena los totales de mayor a menor para el gerente.
+              </p>
+            </div>
+            <ul class="concept-list">
+              <li><strong>Estructura de arreglo (<span class="inline-code">[ etapa1, etapa2, ... ]</span>):</strong> El método <span class="inline-code">aggregate()</span> recibe un arreglo de etapas. La salida de una etapa es la entrada automática de la siguiente.</li>
+              <li><strong>Procesamiento en memoria del servidor:</strong> Todo el cálculo ocurre dentro del motor de MongoDB en C++, entregando solo el resumen final sin alterar los documentos originales en disco.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+        <div class="importance-grid">
+          <div class="importance-card">
+            <h4 class="importance-card-title">Cero sobrecarga en el cliente</h4>
+            <p>Evita descargar 50,000 préstamos al backend en Node.js o Python para contarlos con bucles <span class="inline-code">for</span>, protegiendo la red y la memoria del servidor web.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">KPIs en tiempo real</h4>
+            <p>Calcula al instante cuántos equipos disponibles hay por categoría, qué laboratorio solicita más préstamos o el valor del inventario activo en una sola petición.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Seguridad y privacidad</h4>
+            <p>Resume y anonimiza métricas mediante agrupación y proyección dentro de la base de datos sin exponer datos personales de los solicitantes.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">💻 Ejemplo práctico en MongoDB</h3>
+        <div class="code-split">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> MONGOSH // db.equipos.aggregate</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term is-run" onclick="runLessonExample('71')">
+                  <i data-lucide="play" width="14" height="14"></i> Simular salida
+                </button>
+                <button type="button" class="btn-term" onclick="copyTextFromId('code-71', this)">
+                  <i data-lucide="copy" width="14" height="14"></i> Copiar
+                </button>
+              </div>
+            </div>
+            <pre class="code-block" id="code-71"><span class="tok-fld">db.equipos.aggregate</span>([
+  <span class="tok-cmt">// Etapa 1 ($match): Filtrar únicamente los equipos disponibles</span>
+  { <span class="tok-kw">$match</span>: { estado: <span class="tok-str">"Disponible"</span> } },
+  <span class="tok-cmt">// Etapa 2 ($group): Agrupar por categoría, contar unidades y sumar su costo</span>
+  { <span class="tok-kw">$group</span>: {
+      _id: <span class="tok-str">"$categoria"</span>,
+      total_unidades: { <span class="tok-kw">$sum</span>: <span class="tok-num">1</span> },
+      valor_inventario: { <span class="tok-kw">$sum</span>: <span class="tok-str">"$precio_compra"</span> }
+  }},
+  <span class="tok-cmt">// Etapa 3 ($sort): Ordenar las categorías con mayor cantidad de unidades primero</span>
+  { <span class="tok-kw">$sort</span>: { total_unidades: <span class="tok-num">-1</span> } }
+]);</pre>
+            <div class="output-pane" id="output-71" hidden>
+              <span class="output-label">Resultado ejecutado sobre inventario de equipos tecnológicos:</span>
+              <pre style="margin:0; font-family:inherit; white-space:pre-wrap;" id="output-text-71"></pre>
+            </div>
+          </div>
+
+          <div class="code-explain-box">
+            <div>
+              <span class="context-chip">Contexto: Inventario de equipos tecnológicos</span>
+              <p style="margin-top: var(--space-md);">
+                <strong>¿Qué hace este comando?</strong> Primero, <span class="inline-code">$match</span> reduce el flujo dejando pasar solo los equipos con <span class="inline-code">estado: "Disponible"</span>.
+              </p>
+              <p>
+                Segundo, <span class="inline-code">$group</span> colapsa esos documentos en un resumen por cada <span class="inline-code">categoria</span> usando <span class="inline-code">$sum: 1</span> para contar unidades y <span class="inline-code">$sum: "$precio_compra"</span> para sumar montos.
+              </p>
+              <p style="margin-bottom:0;">
+                Finalmente, <span class="inline-code">$sort</span> ordena el reporte resultante de mayor a menor disponibilidad.
+              </p>
+            </div>
+            <button type="button" class="btn-hud btn-hud-primary chamfer-sm" onclick="runLessonExample('71')">
+              <i data-lucide="terminal" width="16" height="16"></i> Probar en consola simulada
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="exercise-panel">
+        <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+        <div class="env-switch-row">
+          <p style="margin:0; color: var(--on-surface-variant);">
+            Construye un pipeline sobre la colección <span class="inline-code">prestamos</span> marcando cada paso completado:
+          </p>
+          <div class="env-tabs" role="group" aria-label="Entorno de práctica 7.1">
+            <button type="button" class="env-btn is-active" id="env-71-compass" onclick="setEnvTip('71', 'compass')">MongoDB Compass</button>
+            <button type="button" class="env-btn" id="env-71-mongosh" onclick="setEnvTip('71', 'mongosh')">Terminal Mongosh</button>
+          </div>
+        </div>
+        <div class="env-tip" id="tip-71">
+          En MongoDB Compass: abre la colección <strong>prestamos</strong>, entra a la pestaña <strong>Aggregations</strong> y usa <strong>+ Add Stage</strong> para ver en vivo la salida de cada etapa.
+        </div>
+        <div class="step-checklist">
+          <label class="step-item" id="step-wrap-71-1">
+            <input type="checkbox" class="step-checkbox" id="step-71-1" onchange="toggleStep('71-1')">
+            <span class="step-text"><strong>Etapa 1 (Filtrado):</strong> Utiliza <span class="inline-code">$match</span> para seleccionar únicamente los préstamos cuyo campo <span class="inline-code">estado</span> sea igual a <span class="inline-code">"Activo"</span>.</span>
+          </label>
+          <label class="step-item" id="step-wrap-71-2">
+            <input type="checkbox" class="step-checkbox" id="step-71-2" onchange="toggleStep('71-2')">
+            <span class="step-text"><strong>Etapa 2 (Agrupación y conteo):</strong> Utiliza <span class="inline-code">$group</span> con <span class="inline-code">_id: "$solicitante_carrera"</span> (o <span class="inline-code">"$usuario_id"</span>) y crea un acumulador <span class="inline-code">prestamos_activos: { $sum: 1 }</span>.</span>
+          </label>
+          <label class="step-item" id="step-wrap-71-3">
+            <input type="checkbox" class="step-checkbox" id="step-71-3" onchange="toggleStep('71-3')">
+            <span class="step-text"><strong>Etapa 3 (Ordenamiento):</strong> Añade una etapa <span class="inline-code">$sort</span> para mostrar primero a quienes tienen mayor número de préstamos activos (<span class="inline-code">{ prestamos_activos: -1 }</span>).</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="part-heading" style="border-bottom:none; padding-bottom:0;">🧠 Cuestionario</h3>
+          <span class="hero-tag" id="quiz-status-71">RESPONDE LAS 5 PREGUNTAS</span>
+        </div>
+        <div class="quiz-grid" id="quiz-container-71"></div>
+        <div class="answer-key-small">
+          Clave de respuestas: 1: b | 2: b | 3: a | 4: b | 5: a
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.2 -->
+    <!-- =================================================================== -->
+    <section id="leccion-7-2" class="lesson-section reveal-item">
+      <div class="lesson-header chamfer-sm">
+        <div>
+          <span class="lesson-badge">LECCIÓN 7.2</span>
+          <h2 class="lesson-title">Etapa <span style="color: var(--primary-bright);">$match</span></h2>
+        </div>
+        <div class="lesson-score-pill" id="pill-72">CUESTIONARIO: 0 / 5</div>
+      </div>
+
+      <div class="bento-top">
+        <article class="hud-panel is-accent">
+          <h3 class="part-heading">🎯 Objetivo</h3>
+          <div class="part-body">
+            <p>
+              Aprender a utilizar la etapa <span class="inline-code">$match</span> dentro de un pipeline de agregación para filtrar documentos según criterios específicos, reduciendo el volumen de datos procesados y aprovechando los índices desde el inicio de la consulta.
+            </p>
+          </div>
+        </article>
+
+        <article class="hud-panel">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              La etapa <span class="inline-code">$match</span> funciona exactamente igual que el filtro de una consulta <span class="inline-code">find()</span>, pero ubicada dentro de la línea de ensamblaje de un pipeline.
+            </p>
+            <div class="analogy-callout">
+              <span class="analogy-label">Analogía: El colador o filtro de control de calidad</span>
+              <p>
+                Recibes un camión con 10,000 formularios mezclados de todos los años. Antes de sumar montos o calcular estadísticas, colocas un <strong>colador (<span class="inline-code">$match</span>)</strong> en la primera mesa que solo deja pasar los formularios válidos de este mes y descarta inmediatamente el resto.
+              </p>
+            </div>
+            <ul class="concept-list">
+              <li><strong>Sintaxis familiar:</strong> Utiliza los mismos operadores de comparación y lógicos de <span class="inline-code">find()</span>: <span class="inline-code">$eq</span>, <span class="inline-code">$gt</span>, <span class="inline-code">$lt</span>, <span class="inline-code">$in</span>, <span class="inline-code">$and</span> o <span class="inline-code">$or</span>.</li>
+              <li><strong>Doble uso en el pipeline:</strong> Puedes colocar un <span class="inline-code">$match</span> al <strong>principio</strong> para filtrar documentos originales (aprovechando índices) y otro más <strong>adelante</strong> después de <span class="inline-code">$group</span> para filtrar resultados ya calculados.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+        <div class="importance-grid">
+          <div class="importance-card">
+            <h4 class="importance-card-title">Ahorro masivo de RAM y CPU</h4>
+            <p>Con 200,000 préstamos históricos, filtrar al inicio para quedarse solo con los 150 préstamos vencidos del semestre evita agrupar y ordenar datos irrelevantes.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Aprovechamiento de índices</h4>
+            <p>Cuando <span class="inline-code">$match</span> es la primera etapa, el motor utiliza índices (<span class="inline-code">IXSCAN</span>) para localizar documentos en milisegundos sin leer toda la colección del disco.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Alcance por roles y sedes</h4>
+            <p>Asegura que los reportes estadísticos para un coordinador de laboratorio incluyan únicamente los equipos y préstamos de su propio pabellón o facultad.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">💻 Ejemplo práctico en MongoDB</h3>
+        <div class="code-split">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> MONGOSH // FILTRO OPERATIVO + MARCA</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term is-run" onclick="runLessonExample('72')">
+                  <i data-lucide="play" width="14" height="14"></i> Simular salida
+                </button>
+                <button type="button" class="btn-term" onclick="copyTextFromId('code-72', this)">
+                  <i data-lucide="copy" width="14" height="14"></i> Copiar
+                </button>
+              </div>
+            </div>
+            <pre class="code-block" id="code-72"><span class="tok-fld">db.equipos.aggregate</span>([
+  <span class="tok-cmt">// Etapa 1 ($match): Filtra por estado permitido y costo mayor a 1500</span>
+  {
+    <span class="tok-kw">$match</span>: {
+      estado: { <span class="tok-kw">$in</span>: [<span class="tok-str">"Disponible"</span>, <span class="tok-str">"Prestado"</span>] },
+      precio_compra: { <span class="tok-kw">$gt</span>: <span class="tok-num">1500</span> }
+    }
+  },
+  <span class="tok-cmt">// Etapa 2 ($group): Agrupa los documentos filtrados por marca</span>
+  {
+    <span class="tok-kw">$group</span>: {
+      _id: <span class="tok-str">"$marca"</span>,
+      cantidad_equipos: { <span class="tok-kw">$sum</span>: <span class="tok-num">1</span> }
+    }
+  }
+]);</pre>
+            <div class="output-pane" id="output-72" hidden>
+              <span class="output-label">Resultado ejecutado sobre inventario de equipos tecnológicos:</span>
+              <pre style="margin:0; font-family:inherit; white-space:pre-wrap;" id="output-text-72"></pre>
+            </div>
+          </div>
+
+          <div class="code-explain-box">
+            <div>
+              <span class="context-chip">Contexto: Inventario de equipos tecnológicos</span>
+              <p style="margin-top: var(--space-md);">
+                <strong>¿Qué hace este comando?</strong> La etapa <span class="inline-code">$match</span> actúa como filtro de entrada usando <span class="inline-code">$in</span> (<span class="inline-code">"Disponible"</span> o <span class="inline-code">"Prestado"</span>) y <span class="inline-code">$gt: 1500</span>.
+              </p>
+              <p style="margin-bottom:0;">
+                Descarta todos los equipos dados de baja, en mantenimiento o de bajo costo; solo los que superan este filtro pasan a <span class="inline-code">$group</span> para contabilizarse por marca.
+              </p>
+            </div>
+            <button type="button" class="btn-hud btn-hud-primary chamfer-sm" onclick="runLessonExample('72')">
+              <i data-lucide="terminal" width="16" height="16"></i> Probar en consola simulada
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="exercise-panel">
+        <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+        <div class="env-switch-row">
+          <p style="margin:0; color: var(--on-surface-variant);">
+            Construye un pipeline de tres etapas sobre la colección <span class="inline-code">prestamos</span>:
+          </p>
+          <div class="env-tabs" role="group" aria-label="Entorno de práctica 7.2">
+            <button type="button" class="env-btn is-active" id="env-72-compass" onclick="setEnvTip('72', 'compass')">MongoDB Compass</button>
+            <button type="button" class="env-btn" id="env-72-mongosh" onclick="setEnvTip('72', 'mongosh')">Terminal Mongosh</button>
+          </div>
+        </div>
+        <div class="env-tip" id="tip-72">
+          En MongoDB Compass: agrega dos etapas <span class="inline-code">$match</span> separadas (una antes y otra después de <span class="inline-code">$group</span>) para comparar cuántos documentos sobreviven en cada paso.
+        </div>
+        <div class="step-checklist">
+          <label class="step-item" id="step-wrap-72-1">
+            <input type="checkbox" class="step-checkbox" id="step-72-1" onchange="toggleStep('72-1')">
+            <span class="step-text"><strong>Paso 1 (Filtro inicial con <span class="inline-code">$match</span>):</strong> Selecciona únicamente los préstamos cuyo <span class="inline-code">estado</span> sea <span class="inline-code">"Vencido"</span> y <span class="inline-code">dias_retraso</span> sea mayor o igual a 3 (<span class="inline-code">{ $gte: 3 }</span>).</span>
+          </label>
+          <label class="step-item" id="step-wrap-72-2">
+            <input type="checkbox" class="step-checkbox" id="step-72-2" onchange="toggleStep('72-2')">
+            <span class="step-text"><strong>Paso 2 (Conteo por usuario):</strong> Agrega una segunda etapa <span class="inline-code">$group</span> con <span class="inline-code">_id: "$solicitante_nombre"</span> y calcula <span class="inline-code">total_incidencias: { $sum: 1 }</span>.</span>
+          </label>
+          <label class="step-item" id="step-wrap-72-3">
+            <input type="checkbox" class="step-checkbox" id="step-72-3" onchange="toggleStep('72-3')">
+            <span class="step-text"><strong>Paso 3 (Segundo filtro <span class="inline-code">$match</span> post-agrupación):</strong> Añade una tercera etapa <span class="inline-code">$match</span> al final que filtre únicamente a los reincidentes con <span class="inline-code">total_incidencias: { $gt: 1 }</span>.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="part-heading" style="border-bottom:none; padding-bottom:0;">🧠 Cuestionario</h3>
+          <span class="hero-tag" id="quiz-status-72">RESPONDE LAS 5 PREGUNTAS</span>
+        </div>
+        <div class="quiz-grid" id="quiz-container-72"></div>
+        <div class="answer-key-small">
+          Clave de respuestas: 1: b | 2: a | 3: b | 4: b | 5: b
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.3 -->
+    <!-- =================================================================== -->
+    <section id="leccion-7-3" class="lesson-section reveal-item">
+      <div class="lesson-header chamfer-sm">
+        <div>
+          <span class="lesson-badge">LECCIÓN 7.3</span>
+          <h2 class="lesson-title">Etapa <span style="color: var(--primary-bright);">$group</span></h2>
+        </div>
+        <div class="lesson-score-pill" id="pill-73">CUESTIONARIO: 0 / 5</div>
+      </div>
+
+      <div class="bento-top">
+        <article class="hud-panel is-accent">
+          <h3 class="part-heading">🎯 Objetivo</h3>
+          <div class="part-body">
+            <p>
+              Aprender a agrupar documentos mediante la etapa <span class="inline-code">$group</span> utilizando una clave de agrupación (<span class="inline-code">_id</span>) y operadores acumuladores (<span class="inline-code">$sum</span>, <span class="inline-code">$avg</span>, <span class="inline-code">$min</span>, <span class="inline-code">$max</span>, <span class="inline-code">$push</span>) para generar resúmenes estadísticos consolidados.
+            </p>
+          </div>
+        </article>
+
+        <article class="hud-panel">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              La etapa <span class="inline-code">$group</span> es el corazón analítico de MongoDB: toma cientos o miles de documentos individuales y los fusiona en pequeños resúmenes según una característica común.
+            </p>
+            <div class="analogy-callout">
+              <span class="analogy-label">Analogía: Clasificar recibos en sobres</span>
+              <p>
+                Tienes 500 boletas mezcladas. Tomas sobres vacíos y escribes en la portada cada categoría: <em>"Laptops"</em>, <em>"Proyectores"</em>, <em>"Cables"</em> (ese rótulo es el campo obligatorio <span class="inline-code">_id</span>). Al terminar, anotas en la portada cuántos papeles hay adentro (<span class="inline-code">$sum</span>), el total y el más caro (<span class="inline-code">$max</span>).
+              </p>
+            </div>
+            <ul class="concept-list">
+              <li><strong>Campo obligatorio <span class="inline-code">_id</span>:</strong> Define <em>por qué criterio</em> agrupas (ej. <span class="inline-code">_id: "$categoria"</span>). Con <span class="inline-code">_id: null</span>, todos los documentos entran en un único sobre global.</li>
+              <li><strong>Acumuladores clave:</strong> <span class="inline-code">$sum</span> (suma o cuenta con <span class="inline-code">1</span>), <span class="inline-code">$avg</span> (promedio), <span class="inline-code">$max</span> / <span class="inline-code">$min</span> (extremos) y <span class="inline-code">$push</span> (recolecta valores en un arreglo).</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+        <div class="importance-grid">
+          <div class="importance-card">
+            <h4 class="importance-card-title">Valorización del patrimonio</h4>
+            <p>Calcula en milisegundos cuánto dinero está invertido por categoría o laboratorio (costos promedio, máximos y totales) sin extraer miles de registros a la web.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Control de demanda y rotación</h4>
+            <p>Al agrupar <span class="inline-code">prestamos</span> por código o carrera, identifica qué equipos sufren mayor desgaste y cuáles tienen baja demanda para redistribuir presupuesto.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Protección de datos sensibles</h4>
+            <p>Consolida estadísticas globales por carrera o estado para los paneles administrativos sin exponer nombres ni datos personales de los solicitantes.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">💻 Ejemplo práctico en MongoDB</h3>
+        <div class="code-split">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> MONGOSH // REPORTE FINANCIERO POR CATEGORÍA</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term is-run" onclick="runLessonExample('73')">
+                  <i data-lucide="play" width="14" height="14"></i> Simular salida
+                </button>
+                <button type="button" class="btn-term" onclick="copyTextFromId('code-73', this)">
+                  <i data-lucide="copy" width="14" height="14"></i> Copiar
+                </button>
+              </div>
+            </div>
+            <pre class="code-block" id="code-73"><span class="tok-fld">db.equipos.aggregate</span>([
+  {
+    <span class="tok-kw">$group</span>: {
+      _id: <span class="tok-str">"$categoria"</span>, <span class="tok-cmt">// Criterio de agrupación (rótulo de cada grupo)</span>
+      total_equipos: { <span class="tok-kw">$sum</span>: <span class="tok-num">1</span> },
+      inversion_total: { <span class="tok-kw">$sum</span>: <span class="tok-str">"$precio_compra"</span> },
+      precio_promedio: { <span class="tok-kw">$avg</span>: <span class="tok-str">"$precio_compra"</span> },
+      equipo_mas_caro: { <span class="tok-kw">$max</span>: <span class="tok-str">"$precio_compra"</span> },
+      codigos_registrados: { <span class="tok-kw">$push</span>: <span class="tok-str">"$codigo_patrimonial"</span> }
+    }
+  },
+  {
+    <span class="tok-kw">$sort</span>: { inversion_total: <span class="tok-num">-1</span> }
+  }
+]);</pre>
+            <div class="output-pane" id="output-73" hidden>
+              <span class="output-label">Resultado ejecutado sobre inventario de equipos tecnológicos:</span>
+              <pre style="margin:0; font-family:inherit; white-space:pre-wrap;" id="output-text-73"></pre>
+            </div>
+          </div>
+
+          <div class="code-explain-box">
+            <div>
+              <span class="context-chip">Contexto: Inventario de equipos tecnológicos</span>
+              <p style="margin-top: var(--space-md);">
+                <strong>¿Qué hace este comando?</strong> Agrupa todos los documentos de <span class="inline-code">equipos</span> según su <span class="inline-code">categoria</span> (<span class="inline-code">_id: "$categoria"</span>).
+              </p>
+              <p style="margin-bottom:0;">
+                Para cada grupo resultante, calcula cinco métricas simultáneas mediante acumuladores (<span class="inline-code">$sum</span>, <span class="inline-code">$avg</span>, <span class="inline-code">$max</span> y <span class="inline-code">$push</span>) y ordena el reporte de mayor a menor inversión total.
+              </p>
+            </div>
+            <button type="button" class="btn-hud btn-hud-primary chamfer-sm" onclick="runLessonExample('73')">
+              <i data-lucide="terminal" width="16" height="16"></i> Probar en consola simulada
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="exercise-panel">
+        <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+        <div class="env-switch-row">
+          <p style="margin:0; color: var(--on-surface-variant);">
+            Ejecuta un análisis estadístico sobre la colección <span class="inline-code">prestamos</span> de tu inventario:
+          </p>
+          <div class="env-tabs" role="group" aria-label="Entorno de práctica 7.3">
+            <button type="button" class="env-btn is-active" id="env-73-compass" onclick="setEnvTip('73', 'compass')">MongoDB Compass</button>
+            <button type="button" class="env-btn" id="env-73-mongosh" onclick="setEnvTip('73', 'mongosh')">Terminal Mongosh</button>
+          </div>
+        </div>
+        <div class="env-tip" id="tip-73">
+          En MongoDB Compass: prueba primero con <span class="inline-code">_id: "$estado"</span> y luego cambia temporalmente a <span class="inline-code">_id: null</span> en la vista previa para observar cómo todos los grupos colapsan en un solo documento global.
+        </div>
+        <div class="step-checklist">
+          <label class="step-item" id="step-wrap-73-1">
+            <input type="checkbox" class="step-checkbox" id="step-73-1" onchange="toggleStep('73-1')">
+            <span class="step-text"><strong>Paso 1 (Agrupación por estado):</strong> Crea una etapa <span class="inline-code">$group</span> utilizando <span class="inline-code">_id: "$estado"</span> para agrupar los préstamos según su situación (<span class="inline-code">"Activo"</span>, <span class="inline-code">"Devuelto"</span>, <span class="inline-code">"Vencido"</span>).</span>
+          </label>
+          <label class="step-item" id="step-wrap-73-2">
+            <input type="checkbox" class="step-checkbox" id="step-73-2" onchange="toggleStep('73-2')">
+            <span class="step-text"><strong>Paso 2 (Cálculo de indicadores):</strong> Dentro del mismo <span class="inline-code">$group</span>, agrega <span class="inline-code">cantidad_prestamos: { $sum: 1 }</span> y <span class="inline-code">promedio_dias_retraso: { $avg: "$dias_retraso" }</span>.</span>
+          </label>
+          <label class="step-item" id="step-wrap-73-3">
+            <input type="checkbox" class="step-checkbox" id="step-73-3" onchange="toggleStep('73-3')">
+            <span class="step-text"><strong>Paso 3 (Total general con <span class="inline-code">_id: null</span>):</strong> Escribe una segunda consulta aparte con <span class="inline-code">$group</span> usando <span class="inline-code">_id: null</span> y <span class="inline-code">total_historico: { $sum: 1 }</span> para el conteo global.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="part-heading" style="border-bottom:none; padding-bottom:0;">🧠 Cuestionario</h3>
+          <span class="hero-tag" id="quiz-status-73">RESPONDE LAS 5 PREGUNTAS</span>
+        </div>
+        <div class="quiz-grid" id="quiz-container-73"></div>
+        <div class="answer-key-small">
+          Clave de respuestas: 1: b | 2: a | 3: b | 4: b | 5: a
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 7.4 -->
+    <!-- =================================================================== -->
+    <section id="leccion-7-4" class="lesson-section reveal-item">
+      <div class="lesson-header chamfer-sm">
+        <div>
+          <span class="lesson-badge">LECCIÓN 7.4</span>
+          <h2 class="lesson-title">Etapa <span style="color: var(--primary-bright);">$project</span></h2>
+        </div>
+        <div class="lesson-score-pill" id="pill-74">CUESTIONARIO: 0 / 5</div>
+      </div>
+
+      <div class="bento-top">
+        <article class="hud-panel is-accent">
+          <h3 class="part-heading">🎯 Objetivo</h3>
+          <div class="part-body">
+            <p>
+              Aprender a remodelar y transformar documentos dentro de un pipeline de agregación mediante la etapa <span class="inline-code">$project</span>, siendo capaz de incluir, excluir, renombrar campos y crear nuevos campos calculados o derivados al vuelo.
+            </p>
+          </div>
+        </article>
+
+        <article class="hud-panel">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              Mientras que la proyección de <span class="inline-code">find()</span> solo elige o tapa campos existentes, <span class="inline-code">$project</span> en un pipeline es como un <strong>sastre o diseñador de formularios</strong> que da una forma completamente nueva a cada documento.
+            </p>
+            <div class="analogy-callout">
+              <span class="analogy-label">Analogía: Rediseñar una ficha</span>
+              <p>
+                Tienes un formulario antiguo con <span class="inline-code">precio_sin_igv</span> y <span class="inline-code">nombre_equipo</span>. Con <span class="inline-code">$project</span> fabricas una ficha nueva donde el campo se llame <span class="inline-code">equipo</span>, ocultas <span class="inline-code">_id</span> y creas <span class="inline-code">precio_con_impuesto</span> calculado automáticamente.
+              </p>
+            </div>
+            <ul class="concept-list">
+              <li><strong>Incluir o excluir:</strong> Usa <span class="inline-code">1</span> para mostrar o <span class="inline-code">0</span> para ocultar (<span class="inline-code">_id</span> aparece por defecto salvo que indiques <span class="inline-code">_id: 0</span>).</li>
+              <li><strong>Renombrar y calcular:</strong> Apunta con <span class="inline-code">$</span> para renombrar (<span class="inline-code">codigo: "$codigo_patrimonial"</span>), extrae subcampos y opera con expresiones (<span class="inline-code">$multiply</span>, <span class="inline-code">$subtract</span>, <span class="inline-code">$round</span>).</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+        <div class="importance-grid">
+          <div class="importance-card">
+            <h4 class="importance-card-title">Menos tráfico y vista lista</h4>
+            <p>En lugar de enviar 25 campos crudos al frontend, entrega la estructura exacta que necesita la pantalla o reporte, ahorrando ancho de banda y código repetitivo.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Cálculos estandarizados</h4>
+            <p>Calcula al instante valores derivados (precio con IGV, depreciación acumulada o días de préstamo) con coherencia total en toda la aplicación.</p>
+          </div>
+          <div class="importance-card">
+            <h4 class="importance-card-title">Protección de campos internos</h4>
+            <p>Garantiza que campos de control interno, rutas de red o datos privados no viajen accidentalmente fuera del pipeline hacia vistas públicas.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="hud-panel">
+        <h3 class="part-heading">💻 Ejemplo práctico en MongoDB</h3>
+        <div class="code-split">
+          <div class="terminal-card">
+            <div class="terminal-bar">
+              <span class="terminal-title"><span class="terminal-dot" aria-hidden="true"></span> MONGOSH // VISTA REMODELADA CON IGV</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term is-run" onclick="runLessonExample('74')">
+                  <i data-lucide="play" width="14" height="14"></i> Simular salida
+                </button>
+                <button type="button" class="btn-term" onclick="copyTextFromId('code-74', this)">
+                  <i data-lucide="copy" width="14" height="14"></i> Copiar
+                </button>
+              </div>
+            </div>
+            <pre class="code-block" id="code-74"><span class="tok-fld">db.equipos.aggregate</span>([
+  { <span class="tok-kw">$match</span>: { estado: <span class="tok-str">"Disponible"</span> } },
+  {
+    <span class="tok-kw">$project</span>: {
+      _id: <span class="tok-num">0</span>,
+      codigo: <span class="tok-str">"$codigo_patrimonial"</span>,
+      equipo: <span class="tok-str">"$nombre"</span>,
+      marca: <span class="tok-num">1</span>,
+      laboratorio: <span class="tok-str">"$ubicacion.ambiente"</span>,
+      precio_base: <span class="tok-str">"$precio_compra"</span>,
+      precio_con_igv: { <span class="tok-kw">$round</span>: [{ <span class="tok-kw">$multiply</span>: [<span class="tok-str">"$precio_compra"</span>, <span class="tok-num">1.18</span>] }, <span class="tok-num">2</span>] }
+    }
+  }
+]);</pre>
+            <div class="output-pane" id="output-74" hidden>
+              <span class="output-label">Resultado ejecutado sobre inventario de equipos tecnológicos:</span>
+              <pre style="margin:0; font-family:inherit; white-space:pre-wrap;" id="output-text-74"></pre>
+            </div>
+          </div>
+
+          <div class="code-explain-box">
+            <div>
+              <span class="context-chip">Contexto: Inventario de equipos tecnológicos</span>
+              <p style="margin-top: var(--space-md);">
+                <strong>¿Qué hace este comando?</strong> Primero filtra los equipos disponibles con <span class="inline-code">$match</span>.
+              </p>
+              <p style="margin-bottom:0;">
+                Luego, <span class="inline-code">$project</span> oculta <span class="inline-code">_id</span>, renombra <span class="inline-code">codigo_patrimonial</span> y <span class="inline-code">nombre</span>, extrae <span class="inline-code">ubicacion.ambiente</span> al nivel superior como <span class="inline-code">laboratorio</span> y calcula <span class="inline-code">precio_con_igv</span> multiplicando por <span class="inline-code">1.18</span> y redondeando a dos decimales con <span class="inline-code">$round</span>.
+              </p>
+            </div>
+            <button type="button" class="btn-hud btn-hud-primary chamfer-sm" onclick="runLessonExample('74')">
+              <i data-lucide="terminal" width="16" height="16"></i> Probar en consola simulada
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="exercise-panel">
+        <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+        <div class="env-switch-row">
+          <p style="margin:0; color: var(--on-surface-variant);">
+            Crea un pipeline de remodelado de documentos sobre la colección <span class="inline-code">prestamos</span>:
+          </p>
+          <div class="env-tabs" role="group" aria-label="Entorno de práctica 7.4">
+            <button type="button" class="env-btn is-active" id="env-74-compass" onclick="setEnvTip('74', 'compass')">MongoDB Compass</button>
+            <button type="button" class="env-btn" id="env-74-mongosh" onclick="setEnvTip('74', 'mongosh')">Terminal Mongosh</button>
+          </div>
+        </div>
+        <div class="env-tip" id="tip-74">
+          En MongoDB Compass: al añadir la etapa <span class="inline-code">$project</span>, revisa en el panel derecho cómo desaparecen automáticamente los campos no declarados junto con <span class="inline-code">_id</span>.
+        </div>
+        <div class="step-checklist">
+          <label class="step-item" id="step-wrap-74-1">
+            <input type="checkbox" class="step-checkbox" id="step-74-1" onchange="toggleStep('74-1')">
+            <span class="step-text"><strong>Paso 1 (Selección y renombrado):</strong> Construye un <span class="inline-code">$project</span> que oculte <span class="inline-code">_id: 0</span>, muestre <span class="inline-code">estado</span> y renombre <span class="inline-code">codigo_prestamo</span> como <span class="inline-code">nro_ficha</span> y <span class="inline-code">solicitante_nombre</span> como <span class="inline-code">prestatario</span>.</span>
+          </label>
+          <label class="step-item" id="step-wrap-74-2">
+            <input type="checkbox" class="step-checkbox" id="step-74-2" onchange="toggleStep('74-2')">
+            <span class="step-text"><strong>Paso 2 (Campo derivado):</strong> Agrega dentro del mismo <span class="inline-code">$project</span> el campo calculado <span class="inline-code">dias_con_penalidad</span> multiplicando <span class="inline-code">$dias_retraso</span> por 2 (<span class="inline-code">{ $multiply: ["$dias_retraso", 2] }</span>).</span>
+          </label>
+          <label class="step-item" id="step-wrap-74-3">
+            <input type="checkbox" class="step-checkbox" id="step-74-3" onchange="toggleStep('74-3')">
+            <span class="step-text"><strong>Paso 3 (Verificación):</strong> Ejecuta el comando y comprueba que cada documento devuelto tenga únicamente los campos remodelados sin los nombres originales crudos.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="part-heading" style="border-bottom:none; padding-bottom:0;">🧠 Cuestionario</h3>
+          <span class="hero-tag" id="quiz-status-74">RESPONDE LAS 5 PREGUNTAS</span>
+        </div>
+        <div class="quiz-grid" id="quiz-container-74"></div>
+        <div class="answer-key-small">
+          Clave de respuestas: 1: b | 2: a | 3: b | 4: b | 5: a
+        </div>
+      </article>
+    </section>
+
+    <footer class="tactical-footer">
+      <span>BASES DE DATOS NOSQL (MONGODB) · MÓDULO II — TEMA 7 (LECCIONES 7.1–7.4)</span>
+      <span>FUENTES: GUÍA DE ESTUDIO UNIVERSITARIA · SISTEMA DE GESTIÓN DE INVENTARIO Y PRÉSTAMOS</span>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =====================================================================
+       SAMPLE INVENTORY DATASET ("Inventario de equipos tecnológicos")
+       ===================================================================== */
+    const EQUIPOS_DATA = [
+      {
+        codigo_patrimonial: `EQ-LAP-001`,
+        nombre: `Laptop ThinkPad T14 Gen 4`,
+        categoria: `Laptops`,
+        marca: `Lenovo`,
+        estado: `Disponible`,
+        precio_compra: 4200,
+        ubicacion: { ambiente: `Lab. Redes A` }
+      },
+      {
+        codigo_patrimonial: `EQ-LAP-002`,
+        nombre: `Laptop ProBook 450 G10`,
+        categoria: `Laptops`,
+        marca: `HP`,
+        estado: `Prestado`,
+        precio_compra: 3500,
+        ubicacion: { ambiente: `Lab. Software B` }
+      },
+      {
+        codigo_patrimonial: `EQ-LAP-003`,
+        nombre: `Laptop Latitude 5440`,
+        categoria: `Laptops`,
+        marca: `Dell`,
+        estado: `Disponible`,
+        precio_compra: 3850,
+        ubicacion: { ambiente: `Lab. Redes A` }
+      },
+      {
+        codigo_patrimonial: `EQ-PRO-001`,
+        nombre: `Proyector Láser EB-L200SW`,
+        categoria: `Proyectores`,
+        marca: `Epson`,
+        estado: `Disponible`,
+        precio_compra: 2800,
+        ubicacion: { ambiente: `Auditorio Central` }
+      },
+      {
+        codigo_patrimonial: `EQ-PRO-002`,
+        nombre: `Proyector Full HD MH560`,
+        categoria: `Proyectores`,
+        marca: `BenQ`,
+        estado: `Mantenimiento`,
+        precio_compra: 2150,
+        ubicacion: { ambiente: `Taller Soporte` }
+      },
+      {
+        codigo_patrimonial: `EQ-RED-001`,
+        nombre: `Router Empresarial ISR 4321`,
+        categoria: `Redes`,
+        marca: `Cisco`,
+        estado: `Disponible`,
+        precio_compra: 5400,
+        ubicacion: { ambiente: `Lab. Telecom` }
+      },
+      {
+        codigo_patrimonial: `EQ-RED-002`,
+        nombre: `Switch Gestionable 24P`,
+        categoria: `Redes`,
+        marca: `Cisco`,
+        estado: `Prestado`,
+        precio_compra: 1950,
+        ubicacion: { ambiente: `Lab. Telecom` }
+      },
+      {
+        codigo_patrimonial: `EQ-CAB-001`,
+        nombre: `Kit Cables HDMI + Adaptadores`,
+        categoria: `Accesorios`,
+        marca: `Ugreen`,
+        estado: `Disponible`,
+        precio_compra: 280,
+        ubicacion: { ambiente: `Almacén TI` }
+      }
+    ];
+
+    /* =====================================================================
+       QUIZ DATA (5 preguntas por lección, fieles a las fuentes PDF)
+       ===================================================================== */
+    const QUIZZES = {
+      '71': [
+        {
+          q: `¿Qué estructura de datos recibe como argumento principal el método db.coleccion.aggregate(...) en MongoDB?`,
+          opts: [
+            `Un objeto simple con condiciones de igualdad.`,
+            `Un arreglo ( [ ... ] ) ordenado de etapas secuenciales de procesamiento.`,
+            `Una cadena de texto con sintaxis SQL tradicional.`
+          ],
+          ans: 1
+        },
+        {
+          q: `En un pipeline de agregación, ¿qué ocurre con los documentos que resultan de la primera etapa?`,
+          opts: [
+            `Se guardan permanentemente sobrescribiendo la colección original.`,
+            `Pasan directamente como datos de entrada hacia la segunda etapa del pipeline.`,
+            `Se eliminan de la memoria RAM antes de pasar a la siguiente instrucción.`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Por qué es recomendable colocar la etapa $match al principio de un pipeline de agregación?`,
+          opts: [
+            `Porque reduce rápidamente la cantidad de documentos que deben procesar las etapas siguientes y puede aprovechar los índices existentes.`,
+            `Porque MongoDB prohíbe usar $match después de una etapa $group.`,
+            `Porque $match ordena alfabéticamente todos los campos del documento.`
+          ],
+          ans: 0
+        },
+        {
+          q: `Dentro de una etapa $group, ¿qué expresión se utiliza para contar cuántos documentos pertenecen a cada grupo?`,
+          opts: [
+            `{ $count: "$all" }`,
+            `{ $sum: 1 }`,
+            `{ $total: true }`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Qué símbolo se antepone al nombre de un campo (por ejemplo, "$categoria") dentro de una expresión de agregación para indicar que queremos leer su valor?`,
+          opts: [
+            `El símbolo de dólar ( $ )`,
+            `El símbolo de arroba ( @ )`,
+            `El símbolo de numeral ( # )`
+          ],
+          ans: 0
+        }
+      ],
+      '72': [
+        {
+          q: `¿Cuál es la función principal de la etapa $match en un pipeline de agregación?`,
+          opts: [
+            `Agrupar documentos y calcular promedios o sumas totales.`,
+            `Filtrar la secuencia de documentos para dejar pasar únicamente aquellos que cumplen ciertas condiciones.`,
+            `Cambiar el nombre de los campos de todos los documentos.`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Por qué es una buena práctica colocar la etapa $match lo más cerca posible del inicio del pipeline?`,
+          opts: [
+            `Porque reduce la cantidad de datos que procesan las etapas posteriores y permite utilizar los índices de la colección.`,
+            `Porque MongoDB genera un error de sintaxis si $match no está en la posición cero.`,
+            `Porque $match elimina permanentemente los documentos que no coinciden.`
+          ],
+          ans: 0
+        },
+        {
+          q: `¿Qué operadores de consulta se pueden utilizar dentro de una etapa $match?`,
+          opts: [
+            `Únicamente el operador de igualdad exacta.`,
+            `Los mismos operadores estándar de consulta de find() (como $gt, $in, $and, $or, $regex).`,
+            `Únicamente acumuladores matemáticos como $sum y $avg.`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Es posible utilizar más de una etapa $match dentro de un mismo pipeline de agregación?`,
+          opts: [
+            `No, MongoDB permite máximo un $match por pipeline.`,
+            `Sí, por ejemplo, uno al inicio para filtrar documentos originales y otro después de $group para filtrar los totales calculados.`,
+            `Sí, pero únicamente si están escritos exactamente con las mismas condiciones.`
+          ],
+          ans: 1
+        },
+        {
+          q: `En el Sistema de Inventario, si escribes { $match: { categoria: "Proyector", estado: "Disponible" } }, ¿cómo evalúa MongoDB ambas condiciones?`,
+          opts: [
+            `Como un OR lógico (basta con que cumpla una de las dos).`,
+            `Como un AND lógico implícito (debe cumplir ambas condiciones simultáneamente).`,
+            `Ignora la segunda condición y filtra solo por categoría.`
+          ],
+          ans: 1
+        }
+      ],
+      '73': [
+        {
+          q: `¿Qué campo es estrictamente obligatorio definir dentro de toda etapa $group en MongoDB?`,
+          opts: [
+            `$match`,
+            `_id (que define la clave o criterio por el cual se agruparán los documentos)`,
+            `total`
+          ],
+          ans: 1
+        },
+        {
+          q: `Si deseas calcular un resumen global de toda la colección sin dividir los documentos en subgrupos, ¿qué valor debes asignar a _id en $group?`,
+          opts: [
+            `_id: null`,
+            `_id: "*"`,
+            `_id: 0`
+          ],
+          ans: 0
+        },
+        {
+          q: `¿Qué operador acumulador debes utilizar dentro de $group para obtener el promedio numérico de un campo?`,
+          opts: [
+            `$mean`,
+            `$avg`,
+            `$sum`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Cuál es la diferencia entre escribir { $sum: 1 } y { $sum: "$precio_compra" } dentro de una etapa $group?`,
+          opts: [
+            `Ambos hacen exactamente lo mismo: contar documentos.`,
+            `{ $sum: 1 } cuenta cuántos documentos hay en el grupo, mientras que { $sum: "$precio_compra" } suma los valores numéricos del campo precio_compra.`,
+            `{ $sum: 1 } suma solo el primer documento de cada categoría.`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Qué operador acumulador permite recolectar todos los valores de un campo de cada grupo dentro de un arreglo?`,
+          opts: [
+            `$push`,
+            `$max`,
+            `$count`
+          ],
+          ans: 0
+        }
+      ],
+      '74': [
+        {
+          q: `¿Cuál es una capacidad de la etapa $project que NO tiene la proyección simple de find()?`,
+          opts: [
+            `Ocultar el campo _id.`,
+            `Crear nuevos campos calculados o transformados y renombrar campos existentes al vuelo.`,
+            `Seleccionar campos de texto de un documento.`
+          ],
+          ans: 1
+        },
+        {
+          q: `En una etapa $project, ¿cómo se renombra el campo codigo_patrimonial para que aparezca en el resultado como codigo_activo?`,
+          opts: [
+            `codigo_activo: "$codigo_patrimonial"`,
+            `codigo_patrimonial: "codigo_activo"`,
+            `rename("codigo_patrimonial", "codigo_activo")`
+          ],
+          ans: 0
+        },
+        {
+          q: `Si dentro de $project incluyes _id: 0 y especificas únicamente los campos que deseas mostrar con 1 o expresiones, ¿qué pasa con los demás campos del documento?`,
+          opts: [
+            `Se muestran todos automáticamente de todas formas.`,
+            `Se excluyen del resultado; solo aparecerán los campos explícitamente definidos en $project.`,
+            `Se borran permanentemente de la colección en disco.`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Qué operador de expresión dentro de $project permite multiplicar el valor de un campo numérico por un factor?`,
+          opts: [
+            `$times`,
+            `$multiply`,
+            `$prod`
+          ],
+          ans: 1
+        },
+        {
+          q: `¿Por qué resulta ventajoso usar $project antes de enviar datos desde el backend hacia la interfaz de usuario en el Sistema de Inventario?`,
+          opts: [
+            `Porque entrega la estructura exacta de campos y valores calculados que necesita la vista, reduciendo datos innecesarios y lógica repetida.`,
+            `Porque crea automáticamente índices únicos en toda la base de datos.`,
+            `Porque impide que se puedan realizar consultas find() en el futuro.`
+          ],
+          ans: 0
+        }
+      ]
+    };
+
+    const ENV_TIPS = {
+      '71': {
+        compass: `En MongoDB Compass: abre la colección prestamos, entra a la pestaña Aggregations y usa "+ Add Stage" para ver en vivo la salida de cada etapa.`,
+        mongosh: `En Terminal Mongosh: ejecuta db.prestamos.aggregate([ { $match: { estado: "Activo" } }, { $group: { _id: "$solicitante_carrera", prestamos_activos: { $sum: 1 } } }, { $sort: { prestamos_activos: -1 } } ])`
+      },
+      '72': {
+        compass: `En MongoDB Compass: agrega dos etapas $match separadas (una antes y otra después de $group) para comparar cuántos documentos sobreviven en cada paso.`,
+        mongosh: `En Terminal Mongosh: ejecuta db.prestamos.aggregate([ { $match: { estado: "Vencido", dias_retraso: { $gte: 3 } } }, { $group: { _id: "$solicitante_nombre", total_incidencias: { $sum: 1 } } }, { $match: { total_incidencias: { $gt: 1 } } } ])`
+      },
+      '73': {
+        compass: `En MongoDB Compass: prueba primero con _id: "$estado" y luego cambia temporalmente a _id: null en la vista previa para observar cómo todos los grupos colapsan en un solo documento global.`,
+        mongosh: `En Terminal Mongosh: ejecuta db.prestamos.aggregate([ { $group: { _id: "$estado", cantidad_prestamos: { $sum: 1 }, promedio_dias_retraso: { $avg: "$dias_retraso" } } } ]) y luego prueba otra con _id: null.`
+      },
+      '74': {
+        compass: `En MongoDB Compass: al añadir la etapa $project, revisa en el panel derecho cómo desaparecen automáticamente los campos no declarados junto con _id.`,
+        mongosh: `En Terminal Mongosh: ejecuta db.prestamos.aggregate([ { $project: { _id: 0, estado: 1, nro_ficha: "$codigo_prestamo", prestatario: "$solicitante_nombre", dias_con_penalidad: { $multiply: ["$dias_retraso", 2] } } } ])`
+      }
+    };
+
+    /* =====================================================================
+       APP STATE
+       ===================================================================== */
+    let appState = {
+      quizAnswers: {},
+      checkedSteps: {},
+      simPreset: `71`,
+      simStages: {
+        match: true,
+        group: true,
+        project: false,
+        sort: true
+      }
+    };
+
+    /* =====================================================================
+       PERSISTENCE HELPERS (notebookAppApi)
+       ===================================================================== */
+    async function saveState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Silently ignore in preview environments without persistence backend */
+        }
+      }
+    }
+
+    async function loadState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const loaded = await window.notebookAppApi.getAppState();
+          if (loaded && typeof loaded === 'object') {
+            if (loaded.quizAnswers) appState.quizAnswers = loaded.quizAnswers;
+            if (loaded.checkedSteps) appState.checkedSteps = loaded.checkedSteps;
+            if (loaded.simPreset) appState.simPreset = loaded.simPreset;
+            if (loaded.simStages) appState.simStages = loaded.simStages;
+          }
+        } catch (err) {
+          /* Ignore load fallback */
+        }
+      }
+    }
+
+    /* =====================================================================
+       SIMULATOR LOGIC (Operates on real EQUIPOS_DATA)
+       ===================================================================== */
+    function selectSimPreset(preset) {
+      appState.simPreset = preset;
+      if (preset === '71') {
+        appState.simStages = { match: true, group: true, project: false, sort: true };
+      } else if (preset === '72') {
+        appState.simStages = { match: true, group: true, project: false, sort: false };
+      } else if (preset === '73') {
+        appState.simStages = { match: false, group: true, project: false, sort: true };
+      } else if (preset === '74') {
+        appState.simStages = { match: true, group: false, project: true, sort: false };
+      }
+      renderSimulator();
+      saveState();
+    }
+
+    function toggleSimStage(stageKey) {
+      appState.simStages[stageKey] = !appState.simStages[stageKey];
+      renderSimulator();
+      saveState();
+    }
+
+    function computePipelineForPreset(preset, stages) {
+      let docs = EQUIPOS_DATA.map(function (d) { return Object.assign({}, d); });
+      const codeStages = [];
+      let countMatch = docs.length;
+      let countGroup = docs.length;
+      let countProject = docs.length;
+
+      // Update stage node descriptions per preset
+      const meta = {
+        '71': {
+          matchDesc: `estado: "Disponible"`,
+          groupDesc: `_id: "$categoria" ($sum unidades y monto)`,
+          projectDesc: `Renombra _id a categoria y formatea salida`,
+          sortDesc: `total_unidades: -1`
+        },
+        '72': {
+          matchDesc: `estado in ["Disponible","Prestado"] y precio > 1500`,
+          groupDesc: `_id: "$marca" ($sum cantidad_equipos)`,
+          projectDesc: `Muestra marca y total_equipos`,
+          sortDesc: `cantidad_equipos: -1`
+        },
+        '73': {
+          matchDesc: `estado: "Disponible"`,
+          groupDesc: `_id: "$categoria" ($sum, $avg, $max, $push)`,
+          projectDesc: `Oculta codigos_registrados para vista ejecutiva`,
+          sortDesc: `inversion_total: -1`
+        },
+        '74': {
+          matchDesc: `estado: "Disponible"`,
+          groupDesc: `_id: "$laboratorio" (agrupación opcional)`,
+          projectDesc: `Renombra campos, extrae ubicacion y calcula IGV`,
+          sortDesc: `precio_con_igv: -1`
+        }
+      }[preset];
+
+      if (stages.match) {
+        if (preset === '72') {
+          docs = docs.filter(function (d) {
+            return (d.estado === `Disponible` || d.estado === `Prestado`) && d.precio_compra > 1500;
+          });
+          codeStages.push(
+            `  { $match: {\n      estado: { $in: ["Disponible", "Prestado"] },\n      precio_compra: { $gt: 1500 }\n  }}`
+          );
+        } else {
+          docs = docs.filter(function (d) { return d.estado === `Disponible`; });
+          codeStages.push(`  { $match: { estado: "Disponible" } }`);
+        }
+      }
+      countMatch = docs.length;
+
+      let isGrouped = false;
+      if (stages.group) {
+        isGrouped = true;
+        const groups = {};
+        if (preset === '72') {
+          docs.forEach(function (d) {
+            if (!groups[d.marca]) groups[d.marca] = { _id: d.marca, cantidad_equipos: 0 };
+            groups[d.marca].cantidad_equipos += 1;
+          });
+          docs = Object.values(groups);
+          codeStages.push(
+            `  { $group: {\n      _id: "$marca",\n      cantidad_equipos: { $sum: 1 }\n  }}`
+          );
+        } else if (preset === '73') {
+          docs.forEach(function (d) {
+            if (!groups[d.categoria]) {
+              groups[d.categoria] = {
+                _id: d.categoria,
+                total_equipos: 0,
+                inversion_total: 0,
+                precio_promedio: 0,
+                equipo_mas_caro: 0,
+                codigos_registrados: []
+              };
+            }
+            const g = groups[d.categoria];
+            g.total_equipos += 1;
+            g.inversion_total += d.precio_compra;
+            g.equipo_mas_caro = Math.max(g.equipo_mas_caro, d.precio_compra);
+            g.codigos_registrados.push(d.codigo_patrimonial);
+          });
+          docs = Object.values(groups).map(function (g) {
+            g.precio_promedio = Math.round((g.inversion_total / g.total_equipos) * 100) / 100;
+            return g;
+          });
+          codeStages.push(
+            `  { $group: {\n      _id: "$categoria",\n      total_equipos: { $sum: 1 },\n      inversion_total: { $sum: "$precio_compra" },\n      precio_promedio: { $avg: "$precio_compra" },\n      equipo_mas_caro: { $max: "$precio_compra" },\n      codigos_registrados: { $push: "$codigo_patrimonial" }\n  }}`
+          );
+        } else {
+          docs.forEach(function (d) {
+            if (!groups[d.categoria]) {
+              groups[d.categoria] = { _id: d.categoria, total_unidades: 0, valor_inventario: 0 };
+            }
+            groups[d.categoria].total_unidades += 1;
+            groups[d.categoria].valor_inventario += d.precio_compra;
+          });
+          docs = Object.values(groups);
+          codeStages.push(
+            `  { $group: {\n      _id: "$categoria",\n      total_unidades: { $sum: 1 },\n      valor_inventario: { $sum: "$precio_compra" }\n  }}`
+          );
+        }
+      }
+      countGroup = docs.length;
+
+      if (stages.project) {
+        if (isGrouped) {
+          docs = docs.map(function (d) {
+            const copy = Object.assign({}, d);
+            copy.grupo = copy._id;
+            delete copy._id;
+            delete copy.codigos_registrados;
+            return copy;
+          });
+          codeStages.push(`  { $project: { _id: 0, grupo: "$_id", total_unidades: 1, valor_inventario: 1, inversion_total: 1, cantidad_equipos: 1 } }`);
+        } else {
+          docs = docs.map(function (d) {
+            return {
+              codigo: d.codigo_patrimonial,
+              equipo: d.nombre,
+              marca: d.marca,
+              laboratorio: d.ubicacion.ambiente,
+              precio_base: d.precio_compra,
+              precio_con_igv: Math.round(d.precio_compra * 1.18 * 100) / 100
+            };
+          });
+          codeStages.push(
+            `  { $project: {\n      _id: 0,\n      codigo: "$codigo_patrimonial",\n      equipo: "$nombre",\n      marca: 1,\n      laboratorio: "$ubicacion.ambiente",\n      precio_base: "$precio_compra",\n      precio_con_igv: { $round: [{ $multiply: ["$precio_compra", 1.18] }, 2] }\n  }}`
+          );
+        }
+      }
+      countProject = docs.length;
+
+      if (stages.sort) {
+        if (isGrouped) {
+          const sortKey = preset === '73' ? `inversion_total` : (preset === '72' ? `cantidad_equipos` : `total_unidades`);
+          docs.sort(function (a, b) { return (b[sortKey] || 0) - (a[sortKey] || 0); });
+          codeStages.push(`  { $sort: { ${sortKey}: -1 } }`);
+        } else if (stages.project) {
+          docs.sort(function (a, b) { return b.precio_con_igv - a.precio_con_igv; });
+          codeStages.push(`  { $sort: { precio_con_igv: -1 } }`);
+        } else {
+          docs.sort(function (a, b) { return b.precio_compra - a.precio_compra; });
+          codeStages.push(`  { $sort: { precio_compra: -1 } }`);
+        }
+      }
+
+      const fullCode = codeStages.length
+        ? `db.equipos.aggregate([\n${codeStages.join(`,\n`)}\n]);`
+        : `db.equipos.aggregate([]); // Sin etapas activas: devuelve toda la colección`;
+
+      return {
+        docs: docs,
+        code: fullCode,
+        meta: meta,
+        countMatch: countMatch,
+        countGroup: countGroup,
+        countProject: countProject,
+        isGrouped: isGrouped
+      };
+    }
+
+    function renderSimulator() {
+      const preset = appState.simPreset;
+      const stages = appState.simStages;
+
+      // Update preset button active states
+      [`71`, `72`, `73`, `74`].forEach(function (p) {
+        const btn = document.getElementById(`preset-${p}`);
+        if (btn) btn.classList.toggle(`is-active`, p === preset);
+      });
+
+      const res = computePipelineForPreset(preset, stages);
+
+      // Update stage nodes UI
+      [`match`, `group`, `project`, `sort`].forEach(function (st) {
+        const node = document.getElementById(`node-${st}`);
+        const statusEl = document.getElementById(`status-${st}`);
+        const descEl = document.getElementById(`desc-${st}`);
+        const active = !!stages[st];
+        if (node) node.classList.toggle(`is-enabled`, active);
+        if (statusEl) statusEl.textContent = active ? `ACTIVO` : `INACTIVO`;
+        if (descEl && res.meta[`${st}Desc`]) descEl.textContent = res.meta[`${st}Desc`];
+      });
+
+      const cMatch = document.getElementById(`sim-count-match`);
+      const cGroup = document.getElementById(`sim-count-group`);
+      const cProj = document.getElementById(`sim-count-project`);
+      const cSort = document.getElementById(`sim-count-sort`);
+
+      if (cMatch) cMatch.textContent = stages.match ? `${res.countMatch} docs pasan` : `Omitido (8 docs)`;
+      if (cGroup) cGroup.textContent = stages.group ? `${res.countGroup} grupos` : `Omitido (${res.countMatch} docs)`;
+      if (cProj) cProj.textContent = stages.project ? `${res.countProject} fichas` : `Sin remodelar`;
+      if (cSort) cSort.textContent = stages.sort ? `Ordenado (-1)` : `Orden original`;
+
+      const codeView = document.getElementById(`sim-code-view`);
+      const outView = document.getElementById(`sim-output-view`);
+      const outSum = document.getElementById(`sim-output-summary`);
+
+      if (codeView) codeView.textContent = res.code;
+      if (outView) outView.textContent = JSON.stringify(res.docs, null, 2);
+      if (outSum) outSum.textContent = `${res.docs.length} DOCUMENTO${res.docs.length === 1 ? '' : 'S'} RESULTANTE${res.docs.length === 1 ? '' : 'S'}`;
+    }
+
+    /* =====================================================================
+       LESSON TERMINAL EXAMPLES (Run live on EQUIPOS_DATA)
+       ===================================================================== */
+    function runLessonExample(lessonId) {
+      const pane = document.getElementById(`output-${lessonId}`);
+      const textEl = document.getElementById(`output-text-${lessonId}`);
+      if (!pane || !textEl) return;
+
+      let resultDocs = [];
+      if (lessonId === '71') {
+        resultDocs = computePipelineForPreset('71', { match: true, group: true, project: false, sort: true }).docs;
+      } else if (lessonId === '72') {
+        resultDocs = computePipelineForPreset('72', { match: true, group: true, project: false, sort: false }).docs;
+      } else if (lessonId === '73') {
+        resultDocs = computePipelineForPreset('73', { match: false, group: true, project: false, sort: true }).docs;
+      } else if (lessonId === '74') {
+        resultDocs = computePipelineForPreset('74', { match: true, group: false, project: true, sort: false }).docs;
+      }
+
+      textEl.textContent = JSON.stringify(resultDocs, null, 2);
+      pane.hidden = false;
+    }
+
+    function copyTextFromId(elementId, btn) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = el.textContent || ``;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          flashCopyButton(btn);
+        }).catch(function () {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+
+    function fallbackCopy(text, btn) {
+      const ta = document.createElement(`textarea`);
+      ta.value = text;
+      ta.style.position = `fixed`;
+      ta.style.opacity = `0`;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand(`copy`); } catch (e) {}
+      document.body.removeChild(ta);
+      flashCopyButton(btn);
+    }
+
+    function flashCopyButton(btn) {
+      if (!btn) return;
+      const orig = btn.innerHTML;
+      btn.classList.add(`is-success`);
+      btn.textContent = `✓ Copiado`;
+      setTimeout(function () {
+        btn.classList.remove(`is-success`);
+        btn.innerHTML = orig;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }, 1400);
+    }
+
+    /* =====================================================================
+       EXERCISE ENV TIPS & CHECKLIST
+       ===================================================================== */
+    function setEnvTip(lessonId, env) {
+      const btnC = document.getElementById(`env-${lessonId}-compass`);
+      const btnM = document.getElementById(`env-${lessonId}-mongosh`);
+      const tipEl = document.getElementById(`tip-${lessonId}`);
+      if (btnC) btnC.classList.toggle(`is-active`, env === `compass`);
+      if (btnM) btnM.classList.toggle(`is-active`, env === `mongosh`);
+      if (tipEl && ENV_TIPS[lessonId] && ENV_TIPS[lessonId][env]) {
+        tipEl.textContent = ENV_TIPS[lessonId][env];
+      }
+    }
+
+    function toggleStep(stepKey) {
+      const cb = document.getElementById(`step-${stepKey}`);
+      const wrap = document.getElementById(`step-wrap-${stepKey}`);
+      if (!cb) return;
+      appState.checkedSteps[stepKey] = cb.checked;
+      if (wrap) wrap.classList.toggle(`is-checked`, cb.checked);
+      updateGlobalTelemetry();
+      saveState();
+    }
+
+    /* =====================================================================
+       QUIZ RENDERING & INTERACTION
+       ===================================================================== */
+    function renderAllQuizzes() {
+      [`71`, `72`, `73`, `74`].forEach(function (lessonId) {
+        const container = document.getElementById(`quiz-container-${lessonId}`);
+        if (!container) return;
+        const questions = QUIZZES[lessonId];
+        const letters = [`a`, `b`, `c`];
+
+        container.innerHTML = questions.map(function (item, qIdx) {
+          const qKey = `${lessonId}-${qIdx}`;
+          const chosen = appState.quizAnswers[qKey];
+          const hasChosen = typeof chosen === `number`;
+
+          const optionsHtml = item.opts.map(function (optText, optIdx) {
+            let cls = `quiz-option-btn`;
+            if (hasChosen) {
+              if (optIdx === item.ans) cls += ` is-correct`;
+              else if (optIdx === chosen) cls += ` is-wrong`;
+            }
+            return `<button type="button" class="${cls}" onclick="answerQuiz('${lessonId}', ${qIdx}, ${optIdx})">
+              <span class="opt-letter">${letters[optIdx]})</span>
+              <span>${optText}</span>
+            </button>`;
+          }).join(``);
+
+          let feedbackHtml = `<div class="quiz-feedback" id="fb-${qKey}"></div>`;
+          if (hasChosen) {
+            if (chosen === item.ans) {
+              feedbackHtml = `<div class="quiz-feedback is-ok" id="fb-${qKey}">[CORRECTO] Respuesta validada.</div>`;
+            } else {
+              feedbackHtml = `<div class="quiz-feedback is-err" id="fb-${qKey}">[INCORRECTO] La opción correcta es la ${letters[item.ans]}).</div>`;
+            }
+          }
+
+          return `<div class="quiz-question-card">
+            <p class="quiz-q-title"><span class="quiz-q-num">0${qIdx + 1}.</span><span>${item.q}</span></p>
+            <div class="quiz-options">${optionsHtml}</div>
+            ${feedbackHtml}
+          </div>`;
+        }).join(``);
+
+        updateLessonQuizPill(lessonId);
+      });
+    }
+
+    function answerQuiz(lessonId, qIdx, optIdx) {
+      const qKey = `${lessonId}-${qIdx}`;
+      appState.quizAnswers[qKey] = optIdx;
+      renderAllQuizzes();
+      updateGlobalTelemetry();
+      saveState();
+    }
+
+    function updateLessonQuizPill(lessonId) {
+      const pill = document.getElementById(`pill-${lessonId}`);
+      const status = document.getElementById(`quiz-status-${lessonId}`);
+      const questions = QUIZZES[lessonId];
+      let correct = 0;
+      let answered = 0;
+
+      questions.forEach(function (item, idx) {
+        const chosen = appState.quizAnswers[`${lessonId}-${idx}`];
+        if (typeof chosen === `number`) {
+          answered += 1;
+          if (chosen === item.ans) correct += 1;
+        }
+      });
+
+      if (pill) {
+        pill.textContent = `CUESTIONARIO: ${correct} / ${questions.length}`;
+        pill.classList.toggle(`is-complete`, answered === questions.length && correct === questions.length);
+      }
+      if (status) {
+        status.textContent = answered === questions.length
+          ? `COMPLETADO (${correct}/5 ACIERTOS)`
+          : `${answered} DE 5 RESPONDIDAS`;
+      }
+    }
+
+    function updateGlobalTelemetry() {
+      let totalCorrect = 0;
+      let totalAnswered = 0;
+      [`71`, `72`, `73`, `74`].forEach(function (lessonId) {
+        QUIZZES[lessonId].forEach(function (item, idx) {
+          const chosen = appState.quizAnswers[`${lessonId}-${idx}`];
+          if (typeof chosen === `number`) {
+            totalAnswered += 1;
+            if (chosen === item.ans) totalCorrect += 1;
+          }
+        });
+      });
+
+      const stepKeys = [
+        `71-1`, `71-2`, `71-3`,
+        `72-1`, `72-2`, `72-3`,
+        `73-1`, `73-2`, `73-3`,
+        `74-1`, `74-2`, `74-3`
+      ];
+      let stepsDone = 0;
+      stepKeys.forEach(function (k) {
+        const cb = document.getElementById(`step-${k}`);
+        const wrap = document.getElementById(`step-wrap-${k}`);
+        const isDone = !!appState.checkedSteps[k];
+        if (cb) cb.checked = isDone;
+        if (wrap) wrap.classList.toggle(`is-checked`, isDone);
+        if (isDone) stepsDone += 1;
+      });
+
+      const scoreEl = document.getElementById(`global-quiz-score`);
+      const stepsEl = document.getElementById(`global-steps-count`);
+      const pctLabel = document.getElementById(`global-pct-label`);
+      const fillEl = document.getElementById(`global-progress-fill`);
+
+      const totalTasks = 20 + 12;
+      const doneTasks = totalAnswered + stepsDone;
+      const pct = Math.round((doneTasks / totalTasks) * 100);
+
+      if (scoreEl) scoreEl.textContent = `${totalCorrect} / 20`;
+      if (stepsEl) stepsEl.textContent = `${stepsDone} / 12`;
+      if (pctLabel) pctLabel.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+    }
+
+    function handleResetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        btn.classList.add(`is-run`);
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar progreso`;
+            btn.classList.remove(`is-run`);
+          }
+        }, 3500);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar progreso`;
+      btn.classList.remove(`is-run`);
+
+      appState.quizAnswers = {};
+      appState.checkedSteps = {};
+      renderAllQuizzes();
+      updateGlobalTelemetry();
+      saveState();
+    }
+
+    /* =====================================================================
+       SCROLL REVEAL OBSERVER
+       ===================================================================== */
+    function initScrollReveal() {
+      const items = document.querySelectorAll(`.reveal-item`);
+      if (!(`IntersectionObserver` in window)) {
+        items.forEach(function (el) { el.classList.add(`is-visible`); });
+        return;
+      }
+      const obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      items.forEach(function (el) { obs.observe(el); });
+    }
+
+    /* =====================================================================
+       BOOTSTRAP
+       ===================================================================== */
+    async function initApp() {
+      await loadState();
+      renderSimulator();
+      renderAllQuizzes();
+      updateGlobalTelemetry();
+      initScrollReveal();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 07</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

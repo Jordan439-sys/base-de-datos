@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo II · Tema 5: Diseño de Esquemas de Datos en MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;500;600;700;800&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: hierarchy by lightness, darkest at the base */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      /* Text */
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      /* Lines */
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      /* Valorant-inspired tactical neon accents on Neon Noir dark ground */
+      --primary: #ff4655;
+      --on-primary: #1a0005;
+      --primary-container: #9e1c2b;
+      --on-primary-container: #ffe4e6;
+      --secondary: #00ffcc;
+      --on-secondary: #001f19;
+      --tertiary: #ffe04a;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      /* Data series */
+      --data-1: #ff4655;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Semantic tokens */
+      --positive: #00ffcc;
+      --warning: #ffe04a;
+      --focus: #00ffcc;
+
+      /* Code terminal tokens */
+      --code-bg: #08080f;
+      --code-header: #10101c;
+      --code-key: #00ffcc;
+      --code-str: #ffe04a;
+      --code-num: #ff4655;
+      --code-fn: #b388ff;
+      --code-comment: #857d99;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.35rem + 3.4vw, 4rem);
+      --headline-size: clamp(1.6rem, 1.18rem + 1.7vw, 2.3rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Shape: machined tactical panels */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+      --tactical-cut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      --tactical-cut-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+
+      /* Style effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 42%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 32%, transparent);
+      --cyan-border-lit: 1px solid color-mix(in srgb, var(--secondary) 55%, transparent);
+      --tertiary-border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 9%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1220px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography helpers */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0 0 var(--space-sm) 0;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .kicker-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      display: inline-block;
+      transform: rotate(45deg);
+    }
+
+    .hero-header {
+      position: relative;
+      padding: var(--space-xl) var(--space-lg);
+      background: var(--surface-container-low);
+      border: var(--neon-border);
+      clip-path: var(--tactical-cut);
+      overflow: hidden;
+    }
+    .hero-bg-grid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.16;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+      max-width: 18ch;
+    }
+    .hero-title-accent {
+      color: var(--primary);
+    }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0 0 var(--space-xl) 0;
+      line-height: 1.5;
+    }
+
+    /* HUD Telemetry row */
+    .hud-telemetry {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .hud-tile {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .hud-tile.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+    .hud-tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .hud-tile-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 700;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      line-height: 1.1;
+    }
+    .hud-tile.is-cyan .hud-tile-value {
+      color: var(--secondary);
+    }
+    .hud-tile-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Tactical Jump Navigation */
+    .tactical-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .nav-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .nav-chip:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .nav-chip-num {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn-neon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-neon:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-neon.is-cyan {
+      color: var(--secondary);
+      border: var(--cyan-border-lit);
+    }
+    .btn-neon.is-cyan:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-neon[data-armed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Lesson Section Spine */
+    .lesson-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: 2px solid var(--outline-variant);
+    }
+    .lesson-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-lg);
+      background: var(--surface-container-low);
+      border-left: 4px solid var(--primary);
+      border-top: 1px solid var(--outline-variant);
+      border-right: 1px solid var(--outline-variant);
+      border-bottom: 1px solid var(--outline-variant);
+      clip-path: var(--tactical-cut);
+    }
+    .lesson-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      margin-bottom: var(--space-xs);
+    }
+    .lesson-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .lesson-status-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-md);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      color: var(--secondary);
+      background: var(--surface-container);
+    }
+
+    /* Asymmetric Grid Rows inside each Lesson */
+    .lesson-row-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: var(--space-lg);
+    }
+    .lesson-row-mid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: var(--space-lg);
+    }
+    .lesson-row-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+    }
+
+    /* Tactical Cards */
+    .neon-panel {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .neon-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+    .neon-panel.is-warning {
+      border: var(--tertiary-border);
+      box-shadow: inset 0 0 12px color-mix(in srgb, var(--tertiary) 8%, transparent);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .card-head-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .icon-badge {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-container-high);
+      border: var(--neon-border-lit);
+      color: var(--primary);
+      clip-path: var(--tactical-cut-sm);
+      flex-shrink: 0;
+    }
+    .icon-badge.is-cyan {
+      border: var(--cyan-border-lit);
+      color: var(--secondary);
+    }
+    .icon-badge.is-tertiary {
+      border: var(--tertiary-border);
+      color: var(--tertiary);
+    }
+    .card-code-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .card-body p {
+      margin: 0 0 var(--space-md) 0;
+      max-width: 65ch;
+    }
+    .card-body p:last-child {
+      margin-bottom: 0;
+    }
+    .card-body ul {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .card-body li {
+      color: var(--on-surface);
+    }
+    .card-body strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .inline-code {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      color: var(--secondary);
+      background: var(--surface-container-low);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+
+    .golden-rule {
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--secondary);
+      font-size: 0.96em;
+    }
+    .golden-rule-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Terminal Code Block */
+    .terminal-box {
+      background: var(--code-bg);
+      border: var(--cyan-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+    .terminal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--code-header);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .terminal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .btn-term {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .btn-term:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .terminal-pre {
+      margin: 0;
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: var(--on-surface);
+      white-space: pre;
+    }
+    .tok-comment { color: var(--code-comment); }
+    .tok-fn { color: var(--code-fn); }
+    .tok-key { color: var(--code-key); }
+    .tok-str { color: var(--code-str); }
+    .tok-num { color: var(--code-num); }
+
+    .terminal-output {
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border-top: 1px dashed var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      color: var(--secondary);
+      display: none;
+    }
+    .terminal-output.is-open {
+      display: block;
+    }
+
+    /* Interactive Lab Panels */
+    .lab-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .lab-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0;
+    }
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .toggle-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .toggle-btn.is-active {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Data Table (SQL vs Mongo / 5.4 Comparison) */
+    .tactical-table-wrap {
+      overflow-x: auto;
+    }
+    .tactical-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .tactical-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      border-bottom: 1px solid var(--outline);
+    }
+    .tactical-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .tactical-table tr:nth-child(even) td {
+      background: var(--surface-container);
+    }
+    .null-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--error);
+      border: 1px solid var(--error);
+      padding: 0.1em 0.4em;
+      border-radius: var(--rounded);
+    }
+
+    .poly-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .poly-doc {
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .poly-doc-title {
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: var(--space-xs);
+      text-transform: uppercase;
+    }
+
+    /* 5.2 Dot Notation Interactive Tree */
+    .dot-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .dot-buttons {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .dot-field-btn {
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .dot-field-btn:hover, .dot-field-btn.is-active {
+      border-color: var(--secondary);
+      background: var(--surface-container-high);
+      color: var(--secondary);
+    }
+    .dot-result-box {
+      background: var(--code-bg);
+      border: var(--neon-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* 5.3 Reference Graph */
+    .ref-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .ref-svg {
+      width: 100%;
+      height: auto;
+      min-height: 210px;
+      display: block;
+      background: var(--code-bg);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+    }
+
+    /* 5.4 Decision Simulator */
+    .sim-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .sim-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .sim-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .sim-select {
+      min-height: 44px;
+      padding: var(--space-sm) 2.2rem var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-bottom: 2px solid var(--secondary);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .sim-verdict {
+      background: var(--surface-container);
+      border: var(--neon-border-lit);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .meter-track {
+      height: 10px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--secondary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .meter-fill.is-danger {
+      background: var(--primary);
+    }
+
+    /* Exercise Checklist */
+    .exercise-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .exercise-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .exercise-item:hover {
+      border-color: var(--secondary);
+    }
+    .exercise-item.is-done {
+      border-color: var(--secondary);
+      background: var(--surface-container-high);
+    }
+    .exercise-check {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--secondary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .exercise-text {
+      font-size: 0.95rem;
+    }
+    .exercise-step-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Quiz Styling */
+    .quiz-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .quiz-q {
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-q-title {
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+      font-size: 0.96rem;
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      border-color: var(--positive);
+      background: color-mix(in srgb, var(--positive) 12%, var(--surface-container));
+      color: var(--on-surface);
+    }
+    .quiz-opt.is-wrong {
+      border-color: var(--error);
+      background: color-mix(in srgb, var(--error) 14%, var(--surface-container));
+      color: var(--on-surface);
+    }
+    .quiz-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.2em;
+    }
+    .quiz-feedback.is-ok { color: var(--positive); }
+    .quiz-feedback.is-err { color: var(--error); }
+
+    .answer-key-small {
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    /* Footer */
+    .page-footer {
+      padding: var(--space-lg) 0 var(--space-xl) 0;
+      border-top: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Reveal animation */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .lesson-row-top,
+      .lesson-row-mid,
+      .lesson-row-bottom,
+      .dot-grid,
+      .ref-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-xl);
+      }
+      .hero-header,
+      .neon-panel,
+      .lab-panel,
+      .lesson-banner {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-item {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--on-secondary:#ffffff;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#6d45a8;--data-context:#45554d;--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;--code-bg:#1e1b2e;--code-header:#2c2842;--code-key:#c3a6ff;--code-str:#9fe0b4;--code-num:#ffd27a;--code-fn:#ffd27a;--code-comment:#aaa5c0;--scanlines:repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lede,.hud-telemetry{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO & TACTICAL HUD HEADER -->
+    <header class="hero-header">
+      <svg class="hero-bg-grid" viewBox="0 0 800 320" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="tacGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--outline)" stroke-width="0.7" />
+          </pattern>
+        </defs>
+        <rect width="800" height="320" fill="url(#tacGrid)" />
+        <line x1="0" y1="280" x2="800" y2="60" stroke="var(--primary)" stroke-width="1.2" />
+        <circle cx="710" cy="70" r="48" fill="none" stroke="var(--secondary)" stroke-width="1" />
+      </svg>
+
+      <div class="hero-content">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Módulo II · Tema 5 · Bases de Datos NoSQL (MongoDB)</p>
+        <h1 class="hero-title">Diseño de <span class="hero-title-accent">Esquemas</span> de Datos</h1>
+        <p class="hero-lede">Infografía táctica e interactiva de las Lecciones 5.1 a 5.4 aplicada al <strong>Sistema de Gestión de Inventario y Préstamos</strong> de equipos tecnológicos universitarios.</p>
+
+        <div class="hud-telemetry">
+          <div class="hud-tile">
+            <div class="hud-tile-label">Protocolo Académico</div>
+            <div class="hud-tile-value">4 Lecciones</div>
+            <div class="hud-tile-caption">5.1 Modelado · 5.2 Embebidos · 5.3 Referencias · 5.4 Híbrido</div>
+          </div>
+          <div class="hud-tile is-cyan">
+            <div class="hud-tile-label">Techo BSON por Documento</div>
+            <div class="hud-tile-value">16 MB</div>
+            <div class="hud-tile-caption">Límite estricto que guía cada decisión de diseño</div>
+          </div>
+          <div class="hud-tile">
+            <div class="hud-tile-label">Telemetría de Autoevaluación</div>
+            <div class="hud-tile-value" id="global-score-val">0 / 20</div>
+            <div class="hud-tile-caption" id="global-exercise-val">0 / 12 pasos prácticos completados</div>
+          </div>
+        </div>
+
+        <nav class="tactical-nav" aria-label="Navegación rápida de lecciones">
+          <div class="nav-links">
+            <a class="nav-chip" href="#leccion-5-1"><span class="nav-chip-num">5.1</span> Modelado</a>
+            <a class="nav-chip" href="#leccion-5-2"><span class="nav-chip-num">5.2</span> Embebidos</a>
+            <a class="nav-chip" href="#leccion-5-3"><span class="nav-chip-num">5.3</span> Referenciados</a>
+            <a class="nav-chip" href="#leccion-5-4"><span class="nav-chip-num">5.4</span> Comparación</a>
+          </div>
+          <button type="button" class="btn-neon" id="btn-reset-all" onclick="handleResetAll(this)">
+            <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+            Reiniciar progreso
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 5.1                                               -->
+    <!-- ========================================================= -->
+    <section class="lesson-section" id="leccion-5-1" aria-labelledby="title-5-1">
+      <div class="lesson-banner reveal-item">
+        <div>
+          <div class="lesson-tag">Lección 5.1 // Fundamentos</div>
+          <h2 class="lesson-heading" id="title-5-1">¿Qué es el modelado de datos en MongoDB?</h2>
+        </div>
+        <div class="lesson-status-pill" id="status-5-1">Cuestionario: 0 / 5</div>
+      </div>
+
+      <div class="lesson-row-top">
+        <!-- 1. Objetivo -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="target" width="18" height="18"></i></span>
+              Objetivo
+            </h3>
+            <span class="card-code-badge">OBJ-5.1</span>
+          </div>
+          <div class="card-body">
+            <p>Comprender los principios fundamentales del <strong>modelado de datos orientado a documentos</strong> en MongoDB, siendo capaz de estructurar información flexible según los patrones de acceso de una aplicación en lugar de rígidas tablas relacionales.</p>
+          </div>
+        </article>
+
+        <!-- 2. Explicación sencilla -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="lightbulb" width="18" height="18"></i></span>
+              Explicación sencilla
+            </h3>
+            <span class="card-code-badge">CONCEPTO</span>
+          </div>
+          <div class="card-body">
+            <p>El <strong>modelado de datos</strong> es el arte de decidir cómo organizar y guardar la información antes de empezar a programar. En SQL todo vive en tablas separadas con filas y columnas estrictas; en MongoDB cambia gracias al <strong>esquema flexible</strong>:</p>
+            <ul>
+              <li><strong>Carpetas y expedientes completos (Documentos):</strong> Toda la información que se consulta junta entra en un único expediente (documento JSON/BSON) guardado en una caja (colección).</li>
+              <li><strong>Formularios adaptables:</strong> Una laptop anota <code class="inline-code">memoria_ram</code> y un proyector anota <code class="inline-code">lumens</code> dentro de la misma colección, sin columnas vacías ni tablas extra.</li>
+            </ul>
+            <div class="golden-rule">
+              <span class="golden-rule-label">Regla de oro del modelado NoSQL</span>
+              <em>“Los datos que se acceden juntos en la aplicación deben almacenarse juntos en el mismo documento.”</em>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- INTERACTIVE VISUAL 5.1: SQL rígido vs Polimorfismo BSON -->
+      <div class="lab-panel reveal-item">
+        <div class="lab-header">
+          <h3 class="lab-title">Laboratorio Táctico 5.1 · Comparador de Esquema Rígido (SQL) vs. Polimórfico (MongoDB)</h3>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn is-active" id="btn-51-mongo" onclick="setSchemaView51('mongo')">Esquema Flexible (MongoDB)</button>
+            <button type="button" class="toggle-btn" id="btn-51-sql" onclick="setSchemaView51('sql')">Tabla Rígida (SQL)</button>
+          </div>
+        </div>
+        <div id="view-51-container"></div>
+      </div>
+
+      <div class="lesson-row-mid">
+        <!-- 3. ¿Por qué es importante? -->
+        <article class="neon-panel is-warning reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-tertiary" aria-hidden="true"><i data-lucide="alert-triangle" width="18" height="18"></i></span>
+              ¿Por qué es importante?
+            </h3>
+            <span class="card-code-badge">IMPACTO</span>
+          </div>
+          <div class="card-body">
+            <p>Aunque MongoDB no exige definir una estructura fija de antemano, un mal esquema provoca lentitud, duplicidad descontrolada y errores lógicos en el <strong>Sistema de Gestión de Inventario y Préstamos</strong>:</p>
+            <ul>
+              <li><strong>Velocidad de lectura (Sin cruces costosos):</strong> Al agrupar el resumen del equipo y del solicitante en el préstamo, el comprobante se muestra en una sola lectura rápida.</li>
+              <li><strong>Adaptabilidad ante nuevos activos:</strong> Drones, kits de robótica, licencias o mobiliario registran sus propios atributos sin detener el sistema ni reestructurar la base.</li>
+              <li><strong>Integridad y control de crecimiento:</strong> Evita guardar 10,000 préstamos históricos dentro del documento de un alumno, protegiendo el límite de <strong>16 MB por documento</strong>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 4. Ejemplo práctico -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="terminal" width="18" height="18"></i></span>
+              Ejemplo práctico
+            </h3>
+            <span class="card-code-badge">INVENTARIO TECH</span>
+          </div>
+          <div class="terminal-box">
+            <div class="terminal-bar">
+              <span class="terminal-title">mongosh // inventario_db.prestamos</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term" onclick="copyCode('code-51', this)">
+                  <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i> Copiar
+                </button>
+                <button type="button" class="btn-term" onclick="toggleTermOutput('out-51', this)">
+                  <i data-lucide="play" width="14" height="14" aria-hidden="true"></i> Simular ejecución
+                </button>
+              </div>
+            </div>
+            <pre class="terminal-pre" id="code-51"><code><span class="tok-fn">db.prestamos.insertOne</span>({
+  <span class="tok-key">codigo_prestamo</span>: <span class="tok-str">"PREST-2026-089"</span>,
+  <span class="tok-key">fecha_salida</span>: <span class="tok-fn">new Date</span>(<span class="tok-str">"2026-12-13T10:30:00Z"</span>),
+  <span class="tok-key">estado</span>: <span class="tok-str">"Activo"</span>,
+  <span class="tok-key">solicitante</span>: {
+    <span class="tok-key">codigo_universitario</span>: <span class="tok-str">"U20231450"</span>,
+    <span class="tok-key">nombre_completo</span>: <span class="tok-str">"Valeria Mendoza"</span>,
+    <span class="tok-key">carrera</span>: <span class="tok-str">"Ingeniería de Sistemas"</span>
+  },
+  <span class="tok-key">equipo_entregado</span>: {
+    <span class="tok-key">codigo_patrimonial</span>: <span class="tok-str">"INV-LAP-042"</span>,
+    <span class="tok-key">categoria</span>: <span class="tok-str">"Laptop"</span>,
+    <span class="tok-key">especificaciones</span>: { <span class="tok-key">procesador</span>: <span class="tok-str">"Core i7"</span>, <span class="tok-key">ram_gb</span>: <span class="tok-num">16</span> }
+  },
+  <span class="tok-key">accesorios_incluidos</span>: [<span class="tok-str">"Cargador original"</span>, <span class="tok-str">"Mouse óptico"</span>, <span class="tok-str">"Funda protectora"</span>]
+});</code></pre>
+            <div class="terminal-output" id="out-51">
+{ acknowledged: true, insertedId: ObjectId('675c10a89f2a100044b19089') }
+// Un único documento auto-contenido: subdocumentos (solicitante, equipo_entregado) + arreglo (accesorios_incluidos).
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lesson-row-bottom">
+        <!-- 5. Ejercicio práctico -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="dumbbell" width="18" height="18"></i></span>
+              Ejercicio práctico
+            </h3>
+            <span class="card-code-badge">COMPASS / MONGOSH</span>
+          </div>
+          <div class="card-body">
+            <p>Demuestra el <strong>polimorfismo</strong> insertando dos documentos distintos en la colección <code class="inline-code">equipos</code>:</p>
+            <div class="exercise-list" id="ex-list-51">
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="51-1" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 1 · Documento 1 (Cómputo)</span>
+                  Inserta en <code class="inline-code">equipos</code>: <code class="inline-code">codigo_patrimonial: "INV-PC-101"</code>, <code class="inline-code">categoria: "Workstation"</code>, <code class="inline-code">estado: "Disponible"</code> y un subdocumento <code class="inline-code">detalles_tecnicos</code> con <code class="inline-code">tarjeta_grafica</code> y <code class="inline-code">almacenamiento_tb</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="51-2" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 2 · Documento 2 (Audiovisual)</span>
+                  En la misma colección, inserta <code class="inline-code">codigo_patrimonial: "INV-CAM-205"</code>, <code class="inline-code">categoria: "Cámara DSLR"</code>, <code class="inline-code">estado: "En mantenimiento"</code> y <code class="inline-code">detalles_tecnicos</code> con <code class="inline-code">resolucion_mp</code> y el arreglo <code class="inline-code">lentes_incluidos</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="51-3" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 3 · Verificación</span>
+                  Ejecuta <code class="inline-code">db.equipos.find()</code> y comprueba cómo ambos documentos conviven sin conflictos pese a tener atributos internos distintos.
+                </div>
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Cuestionario -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="brain" width="18" height="18"></i></span>
+              Cuestionario de autoevaluación
+            </h3>
+            <span class="card-code-badge">5 PREGUNTAS</span>
+          </div>
+          <div class="quiz-list" id="quiz-51"></div>
+          <div class="answer-key-small">Clave de respuestas: 1: b | 2: a | 3: b | 4: a | 5: b</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 5.2                                               -->
+    <!-- ========================================================= -->
+    <section class="lesson-section" id="leccion-5-2" aria-labelledby="title-5-2">
+      <div class="lesson-banner reveal-item">
+        <div>
+          <div class="lesson-tag">Lección 5.2 // Anidamiento</div>
+          <h2 class="lesson-heading" id="title-5-2">Documentos embebidos (Embedded Documents)</h2>
+        </div>
+        <div class="lesson-status-pill" id="status-5-2">Cuestionario: 0 / 5</div>
+      </div>
+
+      <div class="lesson-row-top">
+        <!-- 1. Objetivo -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="target" width="18" height="18"></i></span>
+              Objetivo
+            </h3>
+            <span class="card-code-badge">OBJ-5.2</span>
+          </div>
+          <div class="card-body">
+            <p>Aprender a diseñar y consultar <strong>documentos embebidos (anidados)</strong> en MongoDB para representar relaciones uno-a-uno y uno-a-muchos dentro de una misma estructura, siendo capaz de acceder y actualizar datos internos mediante la <strong>notación de punto</strong>.</p>
+          </div>
+        </article>
+
+        <!-- 2. Explicación sencilla -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="lightbulb" width="18" height="18"></i></span>
+              Explicación sencilla
+            </h3>
+            <span class="card-code-badge">CONCEPTO</span>
+          </div>
+          <div class="card-body">
+            <p>Un <strong>documento embebido</strong> (subdocumento) consiste en guardar un documento completo dentro de otro, como una ficha pequeña engrapada dentro de un formulario principal.</p>
+            <ul>
+              <li><strong>Analogía de las cajas organizadoras:</strong> Guardas una cámara en una caja grande (documento padre) y dentro metes un estuche con la garantía y una bolsita con la lista de lentes (embebidos). Todo viaja junto.</li>
+              <li><strong>Relaciones naturales (1 a 1 y 1 a pocos):</strong> Ubicación física (edificio, piso, laboratorio) o historial corto de revisiones técnicas van directo dentro del equipo.</li>
+              <li><strong>Notación de punto (dot notation):</strong> Campo padre + punto + campo hijo entre comillas obligatorias, por ejemplo: <code class="inline-code">"ubicacion.laboratorio"</code>.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <!-- INTERACTIVE VISUAL 5.2: Dot Notation Explorer -->
+      <div class="lab-panel reveal-item">
+        <div class="lab-header">
+          <h3 class="lab-title">Laboratorio Táctico 5.2 · Inspector de Notación de Punto (Dot Notation)</h3>
+          <span class="card-code-badge">SELECCIONA UN CAMPO ANIDADO</span>
+        </div>
+        <div class="dot-grid">
+          <div class="dot-buttons" id="dot-buttons-52">
+            <button type="button" class="dot-field-btn is-active" onclick="selectDotField('ubicacion.ambiente', this)">
+              <span>"ubicacion.ambiente"</span><span>Subdocumento (1:1)</span>
+            </button>
+            <button type="button" class="dot-field-btn" onclick="selectDotField('ubicacion.piso', this)">
+              <span>"ubicacion.piso"</span><span>Valor numérico anidado</span>
+            </button>
+            <button type="button" class="dot-field-btn" onclick="selectDotField('mantenimientos.tecnico', this)">
+              <span>"mantenimientos.tecnico"</span><span>Arreglo de subdocumentos</span>
+            </button>
+            <button type="button" class="dot-field-btn" onclick="selectDotField('set.ambiente', this)">
+              <span>$set: { "ubicacion.ambiente" }</span><span>Actualización atómica</span>
+            </button>
+          </div>
+          <div class="dot-result-box" id="dot-result-52"></div>
+        </div>
+      </div>
+
+      <div class="lesson-row-mid">
+        <!-- 3. ¿Por qué es importante? -->
+        <article class="neon-panel is-warning reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-tertiary" aria-hidden="true"><i data-lucide="alert-triangle" width="18" height="18"></i></span>
+              ¿Por qué es importante?
+            </h3>
+            <span class="card-code-badge">IMPACTO</span>
+          </div>
+          <div class="card-body">
+            <p>El uso estratégico de documentos embebidos es la principal fuente de velocidad en el <strong>Sistema de Gestión de Inventario y Préstamos</strong>:</p>
+            <ul>
+              <li><strong>Lecturas ultrarrápidas en una operación:</strong> Evita unir tres tablas con <code class="inline-code">JOIN</code>; el servidor entrega la ficha completa en una única lectura de disco.</li>
+              <li><strong>Escrituras atómicas garantizadas:</strong> Toda modificación sobre un único documento es 100% atómica: cambias el estado y agregas una observación embebida juntos o ninguno ocurre.</li>
+              <li><strong>Claridad semántica y cohesión:</strong> Mantiene agrupados detalles que carecen de sentido fuera de su contexto (especificaciones de un proyector o contacto de emergencia).</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 4. Ejemplo práctico -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="terminal" width="18" height="18"></i></span>
+              Ejemplo práctico
+            </h3>
+            <span class="card-code-badge">INVENTARIO TECH</span>
+          </div>
+          <div class="terminal-box">
+            <div class="terminal-bar">
+              <span class="terminal-title">mongosh // inventario_db.equipos</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term" onclick="copyCode('code-52', this)">
+                  <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i> Copiar
+                </button>
+                <button type="button" class="btn-term" onclick="toggleTermOutput('out-52', this)">
+                  <i data-lucide="play" width="14" height="14" aria-hidden="true"></i> Simular ejecución
+                </button>
+              </div>
+            </div>
+            <pre class="terminal-pre" id="code-52"><code><span class="tok-comment">// 1. Insertar un equipo con documentos embebidos</span>
+<span class="tok-fn">db.equipos.insertOne</span>({
+  <span class="tok-key">codigo_patrimonial</span>: <span class="tok-str">"INV-PRJ-018"</span>,
+  <span class="tok-key">nombre</span>: <span class="tok-str">"Proyector Epson PowerLite"</span>,
+  <span class="tok-key">estado</span>: <span class="tok-str">"Disponible"</span>,
+  <span class="tok-key">ubicacion</span>: {
+    <span class="tok-key">edificio</span>: <span class="tok-str">"Pabellón B"</span>,
+    <span class="tok-key">piso</span>: <span class="tok-num">2</span>,
+    <span class="tok-key">ambiente</span>: <span class="tok-str">"Laboratorio de Redes"</span>
+  },
+  <span class="tok-key">mantenimientos</span>: [
+    { <span class="tok-key">fecha</span>: <span class="tok-str">"2026-08-10"</span>, <span class="tok-key">tipo</span>: <span class="tok-str">"Limpieza de filtro"</span>, <span class="tok-key">tecnico</span>: <span class="tok-str">"Carlos Ruiz"</span> },
+    { <span class="tok-key">fecha</span>: <span class="tok-str">"2026-11-22"</span>, <span class="tok-key">tipo</span>: <span class="tok-str">"Calibración óptica"</span>, <span class="tok-key">tecnico</span>: <span class="tok-str">"Ana Torres"</span> }
+  ]
+});
+
+<span class="tok-comment">// 2. Consultar usando notación de punto (comillas obligatorias)</span>
+<span class="tok-fn">db.equipos.find</span>(
+  { <span class="tok-str">"ubicacion.ambiente"</span>: <span class="tok-str">"Laboratorio de Redes"</span> },
+  { <span class="tok-key">_id</span>: <span class="tok-num">0</span>, <span class="tok-key">codigo_patrimonial</span>: <span class="tok-num">1</span>, <span class="tok-key">nombre</span>: <span class="tok-num">1</span>, <span class="tok-str">"ubicacion.piso"</span>: <span class="tok-num">1</span> }
+);</code></pre>
+            <div class="terminal-output" id="out-52">
+{ codigo_patrimonial: 'INV-PRJ-018', nombre: 'Proyector Epson PowerLite', ubicacion: { piso: 2 } }
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lesson-row-bottom">
+        <!-- 5. Ejercicio práctico -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="dumbbell" width="18" height="18"></i></span>
+              Ejercicio práctico
+            </h3>
+            <span class="card-code-badge">COMPASS / MONGOSH</span>
+          </div>
+          <div class="card-body">
+            <p>Practica consultas y actualizaciones sobre documentos embebidos en la colección <code class="inline-code">equipos</code>:</p>
+            <div class="exercise-list" id="ex-list-52">
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="52-1" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 1 · Búsqueda anidada</span>
+                  Escribe un <code class="inline-code">find()</code> para localizar todos los equipos con mantenimiento del técnico <code class="inline-code">"Carlos Ruiz"</code> dentro de <code class="inline-code">mantenimientos</code> usando <code class="inline-code">"mantenimientos.tecnico"</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="52-2" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 2 · Actualización puntual</span>
+                  El proyector <code class="inline-code">"INV-PRJ-018"</code> fue trasladado. Usa <code class="inline-code">updateOne()</code> con <code class="inline-code">$set</code> y notación de punto para cambiar solo <code class="inline-code">"ubicacion.ambiente"</code> a <code class="inline-code">"Auditorio Principal"</code> sin borrar edificio ni piso.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="52-3" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 3 · Verificación</span>
+                  Consulta nuevamente <code class="inline-code">"INV-PRJ-018"</code> para confirmar que <code class="inline-code">edificio</code> y <code class="inline-code">piso</code> permanecieron intactos.
+                </div>
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Cuestionario -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="brain" width="18" height="18"></i></span>
+              Cuestionario de autoevaluación
+            </h3>
+            <span class="card-code-badge">5 PREGUNTAS</span>
+          </div>
+          <div class="quiz-list" id="quiz-52"></div>
+          <div class="answer-key-small">Clave de respuestas: 1: b | 2: c | 3: a | 4: a | 5: a</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 5.3                                               -->
+    <!-- ========================================================= -->
+    <section class="lesson-section" id="leccion-5-3" aria-labelledby="title-5-3">
+      <div class="lesson-banner reveal-item">
+        <div>
+          <div class="lesson-tag">Lección 5.3 // Vinculación entre Colecciones</div>
+          <h2 class="lesson-heading" id="title-5-3">Documentos referenciados (References)</h2>
+        </div>
+        <div class="lesson-status-pill" id="status-5-3">Cuestionario: 0 / 5</div>
+      </div>
+
+      <div class="lesson-row-top">
+        <!-- 1. Objetivo -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="target" width="18" height="18"></i></span>
+              Objetivo
+            </h3>
+            <span class="card-code-badge">OBJ-5.3</span>
+          </div>
+          <div class="card-body">
+            <p>Relacionar documentos entre distintas colecciones mediante <strong>referencias manuales</strong> (<code class="inline-code">ObjectId</code> o códigos únicos), modelando relaciones uno-a-muchos masivas o muchos-a-muchos sin duplicar información innecesariamente.</p>
+          </div>
+        </article>
+
+        <!-- 2. Explicación sencilla -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="lightbulb" width="18" height="18"></i></span>
+              Explicación sencilla
+            </h3>
+            <span class="card-code-badge">CONCEPTO</span>
+          </div>
+          <div class="card-body">
+            <p>Un <strong>documento referenciado</strong> guarda los datos en colecciones separadas y los conecta anotando únicamente el identificador (<code class="inline-code">_id</code> o código único), evitando copiar toda la información completa.</p>
+            <ul>
+              <li><strong>Analogía de las tarjetas de biblioteca:</strong> Caja de Libros y caja de Estudiantes. La ficha del préstamo solo anota <em>“Carnet: U2026-01”</em> y <em>“Código del libro: LIB-409”</em>.</li>
+              <li><strong>¿Cuándo usar referencias?</strong> Cuando una entidad acumula miles de registros que crecen sin parar, o cuando un dato compartido cambia con frecuencia (correo o teléfono de un docente).</li>
+              <li><strong>Referencias manuales:</strong> Se guarda el <code class="inline-code">_id</code> (<code class="inline-code">ObjectId</code>) o <code class="inline-code">codigo_patrimonial</code> del documento destino en el origen.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <!-- INTERACTIVE VISUAL 5.3: Reference Graph & Single Source of Truth -->
+      <div class="lab-panel reveal-item">
+        <div class="lab-header">
+          <h3 class="lab-title">Laboratorio Táctico 5.3 · Mapa de Referencias (Fuente Única de Verdad)</h3>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn is-active" id="btn-53-normal" onclick="setRefScenario('normal')">Vista Normal</button>
+            <button type="button" class="toggle-btn" id="btn-53-update" onclick="setRefScenario('update')">Simular Cambio de Teléfono</button>
+          </div>
+        </div>
+        <div class="ref-layout">
+          <svg class="ref-svg" viewBox="0 0 560 220" role="img" aria-label="Diagrama de referencias entre colecciones usuarios, prestamos y equipos">
+            <!-- Links -->
+            <line x1="175" y1="75" x2="215" y2="110" stroke="var(--secondary)" stroke-width="2" />
+            <line x1="345" y1="110" x2="385" y2="145" stroke="var(--primary)" stroke-width="2" />
+            <!-- Node: usuarios -->
+            <rect x="15" y="25" width="160" height="90" rx="4" fill="var(--surface-container)" stroke="var(--secondary)" stroke-width="1.5" />
+            <text x="27" y="47" fill="var(--secondary)" font-family="Space Mono, monospace" font-size="11" font-weight="700">COLECCIÓN: usuarios</text>
+            <text x="27" y="68" fill="var(--on-surface)" font-family="Space Mono, monospace" font-size="10">_id: ObjectId("675b...b01")</text>
+            <text x="27" y="85" id="svg-user-phone" fill="var(--tertiary)" font-family="Space Mono, monospace" font-size="10">tel: "999-111-222"</text>
+            <text x="27" y="102" fill="var(--on-surface-variant)" font-family="Space Mono, monospace" font-size="9">1 único registro maestro</text>
+            <!-- Node: prestamos -->
+            <rect x="215" y="65" width="130" height="90" rx="4" fill="var(--surface-container-high)" stroke="var(--on-surface)" stroke-width="1.5" />
+            <text x="225" y="87" fill="var(--on-surface)" font-family="Space Mono, monospace" font-size="11" font-weight="700">prestamos</text>
+            <text x="225" y="108" fill="var(--secondary)" font-family="Space Mono, monospace" font-size="10">usuario_id → b01</text>
+            <text x="225" y="126" fill="var(--primary)" font-family="Space Mono, monospace" font-size="10">equipo_id  → b99</text>
+            <text x="225" y="143" fill="var(--on-surface-variant)" font-family="Space Mono, monospace" font-size="9">1,500+ docs ligeros</text>
+            <!-- Node: equipos -->
+            <rect x="385" y="105" width="160" height="90" rx="4" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5" />
+            <text x="397" y="127" fill="var(--primary)" font-family="Space Mono, monospace" font-size="11" font-weight="700">COLECCIÓN: equipos</text>
+            <text x="397" y="148" fill="var(--on-surface)" font-family="Space Mono, monospace" font-size="10">_id: ObjectId("675b...b99")</text>
+            <text x="397" y="165" fill="var(--on-surface-variant)" font-family="Space Mono, monospace" font-size="10">estado: "Prestado"</text>
+            <text x="397" y="182" fill="var(--on-surface-variant)" font-family="Space Mono, monospace" font-size="9">No crece con historial</text>
+          </svg>
+          <div class="dot-result-box" id="ref-caption-box"></div>
+        </div>
+      </div>
+
+      <div class="lesson-row-mid">
+        <!-- 3. ¿Por qué es importante? -->
+        <article class="neon-panel is-warning reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-tertiary" aria-hidden="true"><i data-lucide="alert-triangle" width="18" height="18"></i></span>
+              ¿Por qué es importante?
+            </h3>
+            <span class="card-code-badge">IMPACTO</span>
+          </div>
+          <div class="card-body">
+            <p>Combinar referencias con embebidos resuelve problemas críticos de escalabilidad, consistencia y seguridad:</p>
+            <ul>
+              <li><strong>Evita documentos gigantes (Límite de 16 MB):</strong> Una laptop puede prestarse 1,500 veces en cinco años. En una colección <code class="inline-code">prestamos</code> separada, cada préstamo es ligero e independiente.</li>
+              <li><strong>Fuente única de verdad:</strong> Si un docente actualiza su teléfono o departamento en <code class="inline-code">usuarios</code>, basta editar un único registro para que todos sus préstamos reflejen el dato vigente.</li>
+              <li><strong>Seguridad y aislamiento de permisos:</strong> Operarios de almacén consultan <code class="inline-code">prestamos</code> y <code class="inline-code">equipos</code> sin acceder a credenciales ni datos sensibles en <code class="inline-code">usuarios</code>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 4. Ejemplo práctico -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="terminal" width="18" height="18"></i></span>
+              Ejemplo práctico
+            </h3>
+            <span class="card-code-badge">INVENTARIO TECH</span>
+          </div>
+          <div class="terminal-box">
+            <div class="terminal-bar">
+              <span class="terminal-title">mongosh // inventario_db.prestamos</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term" onclick="copyCode('code-53', this)">
+                  <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i> Copiar
+                </button>
+                <button type="button" class="btn-term" onclick="toggleTermOutput('out-53', this)">
+                  <i data-lucide="play" width="14" height="14" aria-hidden="true"></i> Simular ejecución
+                </button>
+              </div>
+            </div>
+            <pre class="terminal-pre" id="code-53"><code><span class="tok-comment">// 1. Insertar un préstamo usando referencias (ObjectId)</span>
+<span class="tok-fn">db.prestamos.insertOne</span>({
+  <span class="tok-key">codigo_prestamo</span>: <span class="tok-str">"PREST-2026-412"</span>,
+  <span class="tok-key">usuario_id</span>: <span class="tok-fn">ObjectId</span>(<span class="tok-str">"675b8f1a2c9d4e0012a34b01"</span>),
+  <span class="tok-key">equipo_id</span>: <span class="tok-fn">ObjectId</span>(<span class="tok-str">"675b8f4c2c9d4e0012a34b99"</span>),
+  <span class="tok-key">fecha_prestamo</span>: <span class="tok-fn">new Date</span>(<span class="tok-str">"2026-12-13T14:00:00Z"</span>),
+  <span class="tok-key">fecha_devolucion_limite</span>: <span class="tok-fn">new Date</span>(<span class="tok-str">"2026-12-20T18:00:00Z"</span>),
+  <span class="tok-key">estado</span>: <span class="tok-str">"Activo"</span>
+});
+
+<span class="tok-comment">// 2. Consultar todos los préstamos activos de ese usuario</span>
+<span class="tok-fn">db.prestamos.find</span>({
+  <span class="tok-key">usuario_id</span>: <span class="tok-fn">ObjectId</span>(<span class="tok-str">"675b8f1a2c9d4e0012a34b01"</span>),
+  <span class="tok-key">estado</span>: <span class="tok-str">"Activo"</span>
+});</code></pre>
+            <div class="terminal-output" id="out-53">
+{ acknowledged: true, insertedId: ObjectId('675c14b29f2a100044b19412') }
+// Documento compacto que apunta hacia usuarios y equipos sin duplicar datos internos.
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lesson-row-bottom">
+        <!-- 5. Ejercicio práctico -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="dumbbell" width="18" height="18"></i></span>
+              Ejercicio práctico
+            </h3>
+            <span class="card-code-badge">COMPASS / MONGOSH</span>
+          </div>
+          <div class="card-body">
+            <p>Ejecuta este flujo de trabajo entre colecciones en tu base de inventario:</p>
+            <div class="exercise-list" id="ex-list-53">
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="53-1" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 1 · Obtener el identificador</span>
+                  Ejecuta <code class="inline-code">db.equipos.findOne({ estado: "Disponible" })</code> y copia el valor exacto de su campo <code class="inline-code">_id</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="53-2" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 2 · Crear referencia en préstamos</span>
+                  Inserta en <code class="inline-code">prestamos</code> usando <code class="inline-code">insertOne()</code>: <code class="inline-code">codigo_prestamo: "PREST-TEST-01"</code>, <code class="inline-code">equipo_id</code> con el <code class="inline-code">ObjectId</code> copiado, <code class="inline-code">solicitante_codigo: "U20259988"</code> y <code class="inline-code">estado: "Activo"</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="53-3" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Paso 3 · Actualizar estado del equipo</span>
+                  Ejecuta <code class="inline-code">db.equipos.updateOne()</code> filtrando por ese mismo <code class="inline-code">_id</code> para cambiar su <code class="inline-code">estado</code> de <code class="inline-code">"Disponible"</code> a <code class="inline-code">"Prestado"</code>.
+                </div>
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Cuestionario -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="brain" width="18" height="18"></i></span>
+              Cuestionario de autoevaluación
+            </h3>
+            <span class="card-code-badge">5 PREGUNTAS</span>
+          </div>
+          <div class="quiz-list" id="quiz-53"></div>
+          <div class="answer-key-small">Clave de respuestas: 1: b | 2: a | 3: a | 4: b | 5: b</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 5.4                                               -->
+    <!-- ========================================================= -->
+    <section class="lesson-section" id="leccion-5-4" aria-labelledby="title-5-4">
+      <div class="lesson-banner reveal-item">
+        <div>
+          <div class="lesson-tag">Lección 5.4 // Arquitectura y Patrón Híbrido</div>
+          <h2 class="lesson-heading" id="title-5-4">Comparación entre modelos embebidos y referenciados</h2>
+        </div>
+        <div class="lesson-status-pill" id="status-5-4">Cuestionario: 0 / 5</div>
+      </div>
+
+      <div class="lesson-row-top">
+        <!-- 1. Objetivo -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="target" width="18" height="18"></i></span>
+              Objetivo
+            </h3>
+            <span class="card-code-badge">OBJ-5.4</span>
+          </div>
+          <div class="card-body">
+            <p>Evaluar las ventajas y limitaciones de los modelos embebidos frente a los referenciados en MongoDB, seleccionando la estrategia óptima (o un <strong>enfoque híbrido</strong>) según la frecuencia de lectura, actualización y crecimiento de los datos.</p>
+          </div>
+        </article>
+
+        <!-- 2. Explicación sencilla + Tabla comparativa -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="lightbulb" width="18" height="18"></i></span>
+              Explicación sencilla
+            </h3>
+            <span class="card-code-badge">CONCEPTO</span>
+          </div>
+          <div class="card-body">
+            <p><strong>La maleta vs. el catálogo:</strong> <strong>Embeber</strong> es empacar una maleta (abres un cierre y todo está listo al instante). <strong>Referenciar</strong> es usar un catálogo de biblioteca (el código indica en qué estante buscar sin cargar 500 libros).</p>
+            <p><strong>Patrón híbrido:</strong> Guardas en el préstamo los 2 datos de lectura rápida (nombre y código del equipo) y dejas <code class="inline-code">equipo_id</code> para ir por la ficha técnica completa solo al hacer clic en <em>“Ver ficha técnica”</em>.</p>
+            <div class="tactical-table-wrap">
+              <table class="tactical-table">
+                <thead>
+                  <tr>
+                    <th>Criterio de diseño</th>
+                    <th>Modelo Embebido</th>
+                    <th>Modelo Referenciado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Rendimiento de lectura</strong></td>
+                    <td>Muy rápido (1 sola consulta trae todo).</td>
+                    <td>Moderado (requiere varias consultas o <code class="inline-code">$lookup</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Actualización de datos</strong></td>
+                    <td>Compleja si el dato se repite en muchos documentos.</td>
+                    <td>Sencilla (se actualiza en un único lugar maestro).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Crecimiento de datos</strong></td>
+                    <td>Ideal para 1-a-1 o 1-a-pocos (acotadas).</td>
+                    <td>Ideal para 1-a-muchos masivas o N-a-M.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Riesgo de tamaño (16 MB)</strong></td>
+                    <td>Alto si el arreglo interno crece sin límite.</td>
+                    <td>Bajo (cada documento crece independiente).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- INTERACTIVE VISUAL 5.4: Tactical Schema Decision Matrix -->
+      <div class="lab-panel reveal-item">
+        <div class="lab-header">
+          <h3 class="lab-title">Laboratorio Táctico 5.4 · Simulador de Decisión Arquitectónica</h3>
+          <span class="card-code-badge">CONFIGURA EL ESCENARIO</span>
+        </div>
+        <div class="sim-controls">
+          <div class="sim-group">
+            <label class="sim-label" for="sim-growth">1. Crecimiento / Cardinalidad</label>
+            <select id="sim-growth" class="sim-select" onchange="updateDecisionSim()">
+              <option value="bounded">Acotada (1-a-1 o 1-a-pocos)</option>
+              <option value="unbounded">Masiva o ilimitada (1-a-muchos / N-a-M)</option>
+            </select>
+          </div>
+          <div class="sim-group">
+            <label class="sim-label" for="sim-read">2. Patrón de lectura</label>
+            <select id="sim-read" class="sim-select" onchange="updateDecisionSim()">
+              <option value="together">Siempre se consultan juntos</option>
+              <option value="summary">Solo un resumen rápido en listados</option>
+              <option value="separate">Se consultan de forma independiente</option>
+            </select>
+          </div>
+          <div class="sim-group">
+            <label class="sim-label" for="sim-write">3. Frecuencia de cambio del dato hijo</label>
+            <select id="sim-write" class="sim-select" onchange="updateDecisionSim()">
+              <option value="static">Casi nunca cambia</option>
+              <option value="frequent">Cambia seguido y se comparte</option>
+            </select>
+          </div>
+        </div>
+        <div class="sim-verdict" id="sim-verdict-box"></div>
+      </div>
+
+      <div class="lesson-row-mid">
+        <!-- 3. ¿Por qué es importante? -->
+        <article class="neon-panel is-warning reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-tertiary" aria-hidden="true"><i data-lucide="alert-triangle" width="18" height="18"></i></span>
+              ¿Por qué es importante?
+            </h3>
+            <span class="card-code-badge">IMPACTO</span>
+          </div>
+          <div class="card-body">
+            <p>Tomar la decisión arquitectónica correcta impacta directamente la velocidad, consistencia y seguridad de la plataforma:</p>
+            <ul>
+              <li><strong>Equilibrio entre velocidad y mantenimiento:</strong> El diseño híbrido evita tener que corregir cientos de préstamos antiguos si cambia el número de serie de un equipo.</li>
+              <li><strong>Prevención de cuellos de botella y saturación de RAM:</strong> Evita que <code class="inline-code">prestamos</code> infle los documentos maestros de <code class="inline-code">equipos</code> y <code class="inline-code">usuarios</code>, manteniendo los índices livianos.</li>
+              <li><strong>Control de acceso granular:</strong> Credenciales protegidas en <code class="inline-code">usuarios</code> referenciada, embebiendo solo <code class="inline-code">solicitante_nombre</code> público en <code class="inline-code">prestamos</code>.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 4. Ejemplo práctico -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="terminal" width="18" height="18"></i></span>
+              Ejemplo práctico
+            </h3>
+            <span class="card-code-badge">PATRÓN HÍBRIDO</span>
+          </div>
+          <div class="terminal-box">
+            <div class="terminal-bar">
+              <span class="terminal-title">mongosh // inventario_db.prestamos</span>
+              <div class="terminal-actions">
+                <button type="button" class="btn-term" onclick="copyCode('code-54', this)">
+                  <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i> Copiar
+                </button>
+                <button type="button" class="btn-term" onclick="toggleTermOutput('out-54', this)">
+                  <i data-lucide="play" width="14" height="14" aria-hidden="true"></i> Simular ejecución
+                </button>
+              </div>
+            </div>
+            <pre class="terminal-pre" id="code-54"><code><span class="tok-comment">// Modelo Híbrido: Referencia maestra + Resumen embebido para lectura rápida</span>
+<span class="tok-fn">db.prestamos.insertOne</span>({
+  <span class="tok-key">codigo_prestamo</span>: <span class="tok-str">"PREST-2026-520"</span>,
+  <span class="tok-key">fecha_salida</span>: <span class="tok-fn">new Date</span>(<span class="tok-str">"2026-12-13T16:00:00Z"</span>),
+  <span class="tok-key">estado</span>: <span class="tok-str">"Activo"</span>,
+  <span class="tok-comment">// Referencias para integridad y consultas detalladas</span>
+  <span class="tok-key">usuario_id</span>: <span class="tok-fn">ObjectId</span>(<span class="tok-str">"675b8f1a2c9d4e0012a34b01"</span>),
+  <span class="tok-key">equipo_id</span>: <span class="tok-fn">ObjectId</span>(<span class="tok-str">"675b8f4c2c9d4e0012a34b99"</span>),
+  <span class="tok-comment">// Datos embebidos de alta frecuencia de lectura (rara vez cambian)</span>
+  <span class="tok-key">resumen_equipo</span>: {
+    <span class="tok-key">codigo_patrimonial</span>: <span class="tok-str">"INV-LAP-042"</span>,
+    <span class="tok-key">marca_modelo</span>: <span class="tok-str">"Lenovo ThinkPad T14"</span>
+  },
+  <span class="tok-key">solicitante_nombre</span>: <span class="tok-str">"Valeria Mendoza"</span>
+});</code></pre>
+            <div class="terminal-output" id="out-54">
+{ acknowledged: true, insertedId: ObjectId('675c16f09f2a100044b19520') }
+// La tabla general lee resumen_equipo en 1 operación; para auditoría profunda usa equipo_id o usuario_id.
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="lesson-row-bottom">
+        <!-- 5. Ejercicio práctico -->
+        <article class="neon-panel reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge" aria-hidden="true"><i data-lucide="dumbbell" width="18" height="18"></i></span>
+              Ejercicio práctico
+            </h3>
+            <span class="card-code-badge">COMPASS / MONGOSH</span>
+          </div>
+          <div class="card-body">
+            <p>Analiza y ejecuta los siguientes requerimientos en <code class="inline-code">Mongosh</code> o <code class="inline-code">MongoDB Compass</code> aplicando el modelo adecuado:</p>
+            <div class="exercise-list" id="ex-list-54">
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="54-1" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Escenario A · Embebido</span>
+                  Un equipo tiene 3 características físicas fijas (<code class="inline-code">peso_kg</code>, <code class="inline-code">color</code>, <code class="inline-code">voltaje</code>). Actualiza <code class="inline-code">"INV-LAP-042"</code> usando <code class="inline-code">updateOne()</code> y <code class="inline-code">$set</code> para agregarle el subdocumento <code class="inline-code">caracteristicas_fisicas</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="54-2" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Escenario B · Referenciado (Parte 1)</span>
+                  Un proveedor suministra cientos de equipos y cambia teléfono y dirección cada semestre. Crea un documento en la nueva colección <code class="inline-code">proveedores</code> con <code class="inline-code">ruc: "20512345678"</code>, <code class="inline-code">razon_social: "TechSupply S.A.C."</code> y <code class="inline-code">telefono: "01-555-8900"</code>.
+                </div>
+              </label>
+              <label class="exercise-item">
+                <input type="checkbox" class="exercise-check" data-ex="54-3" onchange="toggleExercise(this)">
+                <div class="exercise-text">
+                  <span class="exercise-step-label">Escenario B · Referenciado (Parte 2)</span>
+                  Vincula el <code class="inline-code">_id</code> del proveedor recién creado en el equipo <code class="inline-code">"INV-LAP-042"</code> mediante el campo <code class="inline-code">proveedor_id</code>.
+                </div>
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Cuestionario -->
+        <article class="neon-panel is-cyan reveal-item">
+          <div class="card-head">
+            <h3 class="card-head-title">
+              <span class="icon-badge is-cyan" aria-hidden="true"><i data-lucide="brain" width="18" height="18"></i></span>
+              Cuestionario de autoevaluación
+            </h3>
+            <span class="card-code-badge">5 PREGUNTAS</span>
+          </div>
+          <div class="quiz-list" id="quiz-54"></div>
+          <div class="answer-key-small">Clave de respuestas: 1: b | 2: a | 3: b | 4: b | 5: a</div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Fuentes: Guía de Estudio Universitaria — Bases de Datos NoSQL (MongoDB), Módulo II, Tema 5: Lecciones 5.1, 5.2, 5.3 y 5.4.</span>
+      <span>Contexto práctico: Sistema de Gestión de Inventario y Préstamos</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZZES = {
+      '51': [
+        {
+          q: `1. ¿Cuál es el principio fundamental que guía el modelado de datos en MongoDB?`,
+          opts: [
+            `Dividir siempre los datos en la mayor cantidad posible de colecciones independientes.`,
+            `Almacenar juntos dentro de un mismo documento los datos que la aplicación consulta juntos.`,
+            `Obligar a que todos los documentos de una colección tengan exactamente los mismos campos.`
+          ],
+          ans: 1,
+          why: `Regla de oro NoSQL: lo que se accede junto se almacena junto.`
+        },
+        {
+          q: `2. ¿Qué significa que MongoDB posea un "esquema flexible"?`,
+          opts: [
+            `Que los documentos dentro de una misma colección pueden tener estructuras y campos diferentes según su naturaleza.`,
+            `Que la base de datos no permite validar ningún tipo de dato ni estructura.`,
+            `Que los documentos cambian automáticamente el nombre de sus campos cada día.`
+          ],
+          ans: 0,
+          why: `Permite el polimorfismo: laptops y proyectores conviven sin columnas NULL.`
+        },
+        {
+          q: `3. ¿Cuál es el tamaño máximo permitido para un solo documento BSON en MongoDB?`,
+          opts: [
+            `4 MB`,
+            `16 MB`,
+            `128 MB`
+          ],
+          ans: 1,
+          why: `MongoDB impone un límite estricto de 16 MB por documento BSON.`
+        },
+        {
+          q: `4. En el Sistema de Gestión de Inventario, ¿qué ventaja ofrece guardar los accesorios de un préstamo dentro de un arreglo en el mismo documento?`,
+          opts: [
+            `Permite recuperar el préstamo completo y sus accesorios en una sola operación de lectura.`,
+            `Reduce automáticamente el tamaño en disco de las fotografías de los equipos.`,
+            `Evita tener que crear índices en toda la base de datos.`
+          ],
+          ans: 0,
+          why: `Elimina cruces costosos y entrega el comprobante en una sola consulta.`
+        },
+        {
+          q: `5. ¿Por qué NO es recomendable guardar un historial ilimitado de miles de préstamos dentro del documento único de un estudiante?`,
+          opts: [
+            `Porque MongoDB prohíbe usar arreglos dentro de documentos de usuarios.`,
+            `Porque el documento crecería sin control, degradando el rendimiento y arriesgándose a superar el límite de 16 MB.`,
+            `Porque los arreglos solo aceptan valores numéricos.`
+          ],
+          ans: 1,
+          why: `Un crecimiento sin acotar puede romper el techo de 16 MB y afectar la memoria.`
+        }
+      ],
+      '52': [
+        {
+          q: `1. ¿Qué es un documento embebido en MongoDB?`,
+          opts: [
+            `Un archivo PDF adjunto que se guarda fuera de la base de datos.`,
+            `Un documento JSON/BSON almacenado dentro de un campo de otro documento padre.`,
+            `Una copia de seguridad automática de toda la colección.`
+          ],
+          ans: 1,
+          why: `Es un subdocumento anidado dentro del documento principal.`
+        },
+        {
+          q: `2. ¿Cómo se debe escribir la ruta para filtrar por el campo piso que se encuentra dentro del subdocumento ubicacion?`,
+          opts: [
+            `{ ubicacion->piso: 2 }`,
+            `{ ubicacion[piso]: 2 }`,
+            `{ "ubicacion.piso": 2 } (entre comillas y separado por un punto)`
+          ],
+          ans: 2,
+          why: `La notación de punto requiere comillas obligatorias alrededor de la ruta.`
+        },
+        {
+          q: `3. ¿Cuál es una de las mayores ventajas de rendimiento al utilizar documentos embebidos?`,
+          opts: [
+            `Permite obtener toda la información relacionada en una sola lectura sin realizar cruces (JOINs) entre colecciones.`,
+            `Elimina por completo la necesidad de utilizar memoria RAM en el servidor.`,
+            `Convierte automáticamente los datos NoSQL en tablas SQL tradicionales.`
+          ],
+          ans: 0,
+          why: `Toda la ficha se lee en una sola operación de disco.`
+        },
+        {
+          q: `4. ¿Qué ocurre con la atomicidad cuando actualizas varios campos dentro de un mismo documento (incluyendo sus subdocumentos) en una sola operación?`,
+          opts: [
+            `La operación es totalmente atómica: se aplican todos los cambios juntos o no se aplica ninguno.`,
+            `Primero se guarda el documento padre y media hora después los documentos embebidos.`,
+            `MongoDB bloquea toda la base de datos durante varios minutos.`
+          ],
+          ans: 0,
+          why: `Las escrituras sobre un único documento son 100% atómicas.`
+        },
+        {
+          q: `5. ¿En qué escenario resulta más adecuado utilizar documentos embebidos?`,
+          opts: [
+            `Cuando los datos hijos son pocos, pertenecen exclusivamente al documento padre y siempre se consultan junto con él.`,
+            `Cuando cada registro padre acumula millones de registros hijos que crecen indefinidamente cada segundo.`,
+            `Cuando los datos hijos deben consultarse de forma independiente sin importar a qué padre pertenecen.`
+          ],
+          ans: 0,
+          why: `Ideal para relaciones 1-a-1 o 1-a-pocos acotadas.`
+        }
+      ],
+      '53': [
+        {
+          q: `1. ¿En qué consiste el modelado mediante documentos referenciados en MongoDB?`,
+          opts: [
+            `En guardar todos los datos de varias entidades dentro de un mismo arreglo gigante.`,
+            `En almacenar documentos en colecciones separadas y vincularlos guardando el identificador (como _id) del documento relacionado.`,
+            `En crear copias idénticas de toda la base de datos en diferentes servidores.`
+          ],
+          ans: 1,
+          why: `Conecta colecciones distintas anotando únicamente el identificador.`
+        },
+        {
+          q: `2. ¿Cuál es el escenario ideal para elegir referencias en lugar de documentos embebidos?`,
+          opts: [
+            `Cuando un registro padre puede tener miles o millones de registros hijos que crecen continuamente (relación 1-a-muchos ilimitada).`,
+            `Cuando los datos hijos son solo 2 o 3 campos pequeños que nunca cambian.`,
+            `Cuando la colección completa tiene menos de 10 documentos.`
+          ],
+          ans: 0,
+          why: `Evita documentos gigantes y mantiene colecciones ligeras.`
+        },
+        {
+          q: `3. En el Sistema de Gestión de Inventario, si un docente actualiza su correo electrónico, ¿qué ventaja aporta tener su perfil en una colección usuarios referenciada?`,
+          opts: [
+            `Que no es necesario actualizar el correo en cada uno de sus cientos de préstamos históricos.`,
+            `Que MongoDB borra automáticamente todos sus préstamos anteriores.`,
+            `Que los documentos embebidos se convierten solos en tablas SQL.`
+          ],
+          ans: 0,
+          why: `Mantiene una fuente única de verdad en la colección usuarios.`
+        },
+        {
+          q: `4. ¿Qué tipo de dato utiliza por defecto MongoDB en el campo _id cuando se crean referencias estándar entre documentos?`,
+          opts: [
+            `AutoIncrementInt`,
+            `ObjectId`,
+            `ForeignKey`
+          ],
+          ans: 1,
+          why: `ObjectId es el identificador único estándar generado por MongoDB.`
+        },
+        {
+          q: `5. ¿Cuál es la principal desventaja de abusar de las referencias en MongoDB frente a los documentos embebidos?`,
+          opts: [
+            `Que los documentos superan fácilmente los 16 MB.`,
+            `Que obliga a realizar múltiples consultas o etapas de unión ($lookup) para reunir datos que podrían leerse juntos de una sola vez.`,
+            `Que impide usar filtros con el método find().`
+          ],
+          ans: 1,
+          why: `Dividir en exceso penaliza el rendimiento de lectura.`
+        }
+      ],
+      '54': [
+        {
+          q: `1. ¿Qué criterio favorece elegir un modelo embebido sobre uno referenciado?`,
+          opts: [
+            `Los datos hijos cambian constantemente en miles de documentos a la vez.`,
+            `Los datos hijos son pocos, casi nunca cambian y siempre se leen junto al documento padre.`,
+            `Se trata de una relación muchos-a-muchos con millones de registros históricos.`
+          ],
+          ans: 1,
+          why: `Baja frecuencia de cambio + lectura conjunta + cardinalidad acotada = embeber.`
+        },
+        {
+          q: `2. ¿Cuál es el principal costo operativo de utilizar únicamente modelos referenciados en todas las colecciones?`,
+          opts: [
+            `Mayor latencia en las lecturas al necesitar múltiples consultas o uniones ($lookup) para armar una vista.`,
+            `Imposibilidad de actualizar un dato maestro sin modificar todos los documentos relacionados.`,
+            `Riesgo inmediato de superar el límite de 16 MB en documentos pequeños.`
+          ],
+          ans: 0,
+          why: `Exige cruces adicionales en lugar de lecturas únicas.`
+        },
+        {
+          q: `3. ¿En qué consiste el enfoque o patrón híbrido en MongoDB?`,
+          opts: [
+            `En guardar la mitad de la base de datos en MySQL y la otra mitad en MongoDB.`,
+            `En guardar el _id de referencia junto con una copia embebida de los pocos campos que se consultan con mayor frecuencia.`,
+            `En alternar entre colecciones embebidas los lunes y referenciadas los viernes.`
+          ],
+          ans: 1,
+          why: `Combina lectura rápida de un resumen embebido + integridad de referencia maestra.`
+        },
+        {
+          q: `4. Si en el Sistema de Inventario un proveedor abastece a 800 equipos distintos y actualiza su número telefónico, ¿qué modelo evita tener que modificar 800 documentos?`,
+          opts: [
+            `Modelo embebido dentro de cada equipo.`,
+            `Modelo referenciado hacia una colección independiente proveedores.`,
+            `Modelo de proyección inversa.`
+          ],
+          ans: 1,
+          why: `Se actualiza un único documento en proveedores y los 800 equipos apuntan a su _id.`
+        },
+        {
+          q: `5. ¿Por qué no se debe embeber un arreglo que crece indefinidamente (como los registros de acceso diarios de un laboratorio durante 10 años)?`,
+          opts: [
+            `Porque degradas el rendimiento de lectura/escritura y puedes alcanzar el límite máximo de 16 MB por documento.`,
+            `Porque MongoDB solo permite arreglos de hasta 10 elementos.`,
+            `Porque los arreglos embebidos no pueden indexarse.`
+          ],
+          ans: 0,
+          why: `Los arreglos sin límite rompen el techo de 16 MB y saturan la RAM.`
+        }
+      ]
+    };
+
+    const DOT_SCENARIOS = {
+      'ubicacion.ambiente': {
+        cmd: `db.equipos.find(\n  { "ubicacion.ambiente": "Laboratorio de Redes" },\n  { _id: 0, codigo_patrimonial: 1, "ubicacion.ambiente": 1 }\n);`,
+        res: `{ codigo_patrimonial: "INV-PRJ-018", ubicacion: { ambiente: "Laboratorio de Redes" } }`,
+        note: `Las comillas en "ubicacion.ambiente" son obligatorias para navegar el subdocumento.`
+      },
+      'ubicacion.piso': {
+        cmd: `db.equipos.find(\n  { "ubicacion.piso": 2 },\n  { _id: 0, nombre: 1, "ubicacion.edificio": 1 }\n);`,
+        res: `{ nombre: "Proyector Epson PowerLite", ubicacion: { edificio: "Pabellón B" } }`,
+        note: `Filtra directamente por el entero 2 dentro de ubicacion sin usar JOIN.`
+      },
+      'mantenimientos.tecnico': {
+        cmd: `db.equipos.find(\n  { "mantenimientos.tecnico": "Carlos Ruiz" }\n);`,
+        res: `Coincide con "INV-PRJ-018" porque uno de los objetos del arreglo tiene tecnico: "Carlos Ruiz".`,
+        note: `La notación de punto también recorre automáticamente arreglos de subdocumentos.`
+      },
+      'set.ambiente': {
+        cmd: `db.equipos.updateOne(\n  { codigo_patrimonial: "INV-PRJ-018" },\n  { $set: { "ubicacion.ambiente": "Auditorio Principal" } }\n);`,
+        res: `{ acknowledged: true, matchedCount: 1, modifiedCount: 1 }`,
+        note: `Actualización 100% atómica: cambia solo ambiente conservando edificio y piso intactos.`
+      }
+    };
+
+    let appState = {
+      quizAnswers: {},
+      exercises: {}
+    };
+
+    function renderQuizzes() {
+      const letters = ['a', 'b', 'c'];
+      Object.keys(QUIZZES).forEach(function(lessonId) {
+        const container = document.getElementById('quiz-' + lessonId);
+        if (!container) return;
+        let html = '';
+        QUIZZES[lessonId].forEach(function(item, qIdx) {
+          const qKey = lessonId + '-' + qIdx;
+          const chosen = appState.quizAnswers[qKey];
+          html += `<div class="quiz-q">`;
+          html += `<p class="quiz-q-title">${item.q}</p>`;
+          html += `<div class="quiz-options">`;
+          item.opts.forEach(function(optText, oIdx) {
+            let cls = 'quiz-opt';
+            if (chosen !== undefined) {
+              if (oIdx === item.ans) {
+                cls += ' is-correct';
+              } else if (oIdx === chosen) {
+                cls += ' is-wrong';
+              }
+            }
+            html += `<button type="button" class="${cls}" onclick="answerQuiz('${lessonId}', ${qIdx}, ${oIdx})">`;
+            html += `<span class="quiz-opt-letter">${letters[oIdx]})</span>`;
+            html += `<span>${optText}</span>`;
+            html += `</button>`;
+          });
+          html += `</div>`;
+          if (chosen !== undefined) {
+            const isOk = chosen === item.ans;
+            html += `<div class="quiz-feedback ${isOk ? 'is-ok' : 'is-err'}">`;
+            html += isOk ? `Correcto: ${item.why}` : `Incorrecto. Pista: ${item.why}`;
+            html += `</div>`;
+          } else {
+            html += `<div class="quiz-feedback"></div>`;
+          }
+          html += `</div>`;
+        });
+        container.innerHTML = html;
+      });
+      updateTelemetry();
+    }
+
+    async function answerQuiz(lessonId, qIdx, oIdx) {
+      const qKey = lessonId + '-' + qIdx;
+      appState.quizAnswers[qKey] = oIdx;
+      renderQuizzes();
+      await persistState();
+    }
+
+    async function toggleExercise(checkbox) {
+      const exId = checkbox.getAttribute('data-ex');
+      if (!exId) return;
+      appState.exercises[exId] = checkbox.checked;
+      syncExerciseDOM();
+      updateTelemetry();
+      await persistState();
+    }
+
+    function syncExerciseDOM() {
+      const checks = document.querySelectorAll('.exercise-check');
+      checks.forEach(function(chk) {
+        const exId = chk.getAttribute('data-ex');
+        const done = Boolean(appState.exercises[exId]);
+        chk.checked = done;
+        const parent = chk.closest('.exercise-item');
+        if (parent) {
+          if (done) parent.classList.add('is-done');
+          else parent.classList.remove('is-done');
+        }
+      });
+    }
+
+    function updateTelemetry() {
+      let totalCorrect = 0;
+      Object.keys(QUIZZES).forEach(function(lessonId) {
+        let lessonCorrect = 0;
+        QUIZZES[lessonId].forEach(function(item, qIdx) {
+          const qKey = lessonId + '-' + qIdx;
+          if (appState.quizAnswers[qKey] === item.ans) {
+            lessonCorrect++;
+            totalCorrect++;
+          }
+        });
+        const pill = document.getElementById('status-' + lessonId);
+        if (pill) {
+          pill.textContent = `Cuestionario: ${lessonCorrect} / 5`;
+        }
+      });
+      const globalScoreEl = document.getElementById('global-score-val');
+      if (globalScoreEl) {
+        globalScoreEl.textContent = `${totalCorrect} / 20`;
+      }
+      let exDone = 0;
+      Object.keys(appState.exercises).forEach(function(k) {
+        if (appState.exercises[k]) exDone++;
+      });
+      const globalExEl = document.getElementById('global-exercise-val');
+      if (globalExEl) {
+        globalExEl.textContent = `${exDone} / 12 pasos prácticos completados`;
+      }
+    }
+
+    function setSchemaView51(mode) {
+      const btnMongo = document.getElementById('btn-51-mongo');
+      const btnSql = document.getElementById('btn-51-sql');
+      const box = document.getElementById('view-51-container');
+      if (!box) return;
+
+      if (mode === 'mongo') {
+        if (btnMongo) btnMongo.classList.add('is-active');
+        if (btnSql) btnSql.classList.remove('is-active');
+        box.innerHTML = `
+          <div class="poly-cards">
+            <div class="poly-doc">
+              <div class="poly-doc-title">Doc 1 · INV-LAP-042 (Laptop)</div>
+              <div>{</div>
+              <div>&nbsp;&nbsp;categoria: "Laptop",</div>
+              <div>&nbsp;&nbsp;procesador: "Core i7",</div>
+              <div>&nbsp;&nbsp;ram_gb: 16</div>
+              <div>}</div>
+            </div>
+            <div class="poly-doc">
+              <div class="poly-doc-title">Doc 2 · INV-PRJ-018 (Proyector)</div>
+              <div>{</div>
+              <div>&nbsp;&nbsp;categoria: "Proyector",</div>
+              <div>&nbsp;&nbsp;lumens: 3600,</div>
+              <div>&nbsp;&nbsp;ubicacion: { piso: 2 }</div>
+              <div>}</div>
+            </div>
+            <div class="poly-doc">
+              <div class="poly-doc-title">Doc 3 · INV-CAM-205 (Cámara DSLR)</div>
+              <div>{</div>
+              <div>&nbsp;&nbsp;categoria: "Cámara DSLR",</div>
+              <div>&nbsp;&nbsp;resolucion_mp: 24,</div>
+              <div>&nbsp;&nbsp;lentes: ["50mm", "18-55mm"]</div>
+              <div>}</div>
+            </div>
+          </div>
+          <p class="card-code-badge" style="margin:0;">Resultado: Polimorfismo limpio. Cada documento guarda solo los atributos de su categoría (0 campos vacíos).</p>
+        `;
+      } else {
+        if (btnSql) btnSql.classList.add('is-active');
+        if (btnMongo) btnMongo.classList.remove('is-active');
+        box.innerHTML = `
+          <div class="tactical-table-wrap">
+            <table class="tactical-table">
+              <thead>
+                <tr>
+                  <th>codigo_patrimonial</th>
+                  <th>categoria</th>
+                  <th>ram_gb</th>
+                  <th>lumens</th>
+                  <th>resolucion_mp</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>INV-LAP-042</td>
+                  <td>Laptop</td>
+                  <td>16</td>
+                  <td><span class="null-badge">NULL</span></td>
+                  <td><span class="null-badge">NULL</span></td>
+                </tr>
+                <tr>
+                  <td>INV-PRJ-018</td>
+                  <td>Proyector</td>
+                  <td><span class="null-badge">NULL</span></td>
+                  <td>3600</td>
+                  <td><span class="null-badge">NULL</span></td>
+                </tr>
+                <tr>
+                  <td>INV-CAM-205</td>
+                  <td>Cámara DSLR</td>
+                  <td><span class="null-badge">NULL</span></td>
+                  <td><span class="null-badge">NULL</span></td>
+                  <td>24</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="card-code-badge" style="margin:0;">Problema SQL: Columnas rígidas obligan a llenar celdas con NULL o fragmentar el inventario en múltiples tablas.</p>
+        `;
+      }
+    }
+
+    function selectDotField(key, btnEl) {
+      const container = document.getElementById('dot-buttons-52');
+      if (container) {
+        const all = container.querySelectorAll('.dot-field-btn');
+        all.forEach(function(b) { b.classList.remove('is-active'); });
+      }
+      if (btnEl) btnEl.classList.add('is-active');
+      const box = document.getElementById('dot-result-52');
+      const data = DOT_SCENARIOS[key];
+      if (!box || !data) return;
+      box.innerHTML = `
+        <div class="card-code-badge">Consulta Mongosh generada</div>
+        <pre class="terminal-pre" style="padding:0;"><code>${data.cmd}</code></pre>
+        <div class="card-code-badge" style="color:var(--secondary);">Salida simulada</div>
+        <div>${data.res}</div>
+        <div style="color:var(--on-surface-variant); font-size:0.78rem;">${data.note}</div>
+      `;
+    }
+
+    function setRefScenario(mode) {
+      const bNorm = document.getElementById('btn-53-normal');
+      const bUpd = document.getElementById('btn-53-update');
+      const phoneTxt = document.getElementById('svg-user-phone');
+      const cap = document.getElementById('ref-caption-box');
+      if (!cap) return;
+
+      if (mode === 'update') {
+        if (bUpd) bUpd.classList.add('is-active');
+        if (bNorm) bNorm.classList.remove('is-active');
+        if (phoneTxt) phoneTxt.textContent = `tel: "988-777-666" (ACTUALIZADO)`;
+        cap.innerHTML = `
+          <div class="card-code-badge" style="color:var(--tertiary);">Operación en 1 solo documento</div>
+          <div><code class="inline-code">db.usuarios.updateOne({ _id: ObjectId("675b...b01") }, { $set: { tel: "988-777-666" } })</code></div>
+          <div style="color:var(--on-surface); font-size:0.86rem;">Los 1,500 préstamos históricos en <code class="inline-code">prestamos</code> mantienen su integridad automáticamente porque solo guardan <code class="inline-code">usuario_id</code>.</div>
+        `;
+      } else {
+        if (bNorm) bNorm.classList.add('is-active');
+        if (bUpd) bUpd.classList.remove('is-active');
+        if (phoneTxt) phoneTxt.textContent = `tel: "999-111-222"`;
+        cap.innerHTML = `
+          <div class="card-code-badge" style="color:var(--secondary);">Arquitectura desacoplada</div>
+          <div style="color:var(--on-surface); font-size:0.86rem;"><strong>1. Límite de 16 MB protegido:</strong> los préstamos viven en su propia colección.</div>
+          <div style="color:var(--on-surface); font-size:0.86rem;"><strong>2. Aislamiento de seguridad:</strong> almacén consulta <code class="inline-code">prestamos</code> sin leer credenciales privadas de <code class="inline-code">usuarios</code>.</div>
+        `;
+      }
+    }
+
+    function updateDecisionSim() {
+      const growthEl = document.getElementById('sim-growth');
+      const readEl = document.getElementById('sim-read');
+      const writeEl = document.getElementById('sim-write');
+      const box = document.getElementById('sim-verdict-box');
+      if (!growthEl || !readEl || !writeEl || !box) return;
+
+      const growth = growthEl.value;
+      const read = readEl.value;
+      const write = writeEl.value;
+
+      let strategy = '';
+      let badgeColor = 'var(--secondary)';
+      let reason = '';
+      let riskPct = 20;
+      let riskDanger = false;
+
+      if (growth === 'unbounded' && read === 'summary') {
+        strategy = `Patrón Híbrido (Referencia + Resumen Embebido)`;
+        badgeColor = 'var(--tertiary)';
+        reason = `Como la relación crece sin límite pero necesitas mostrar un resumen rápido en pantalla, guarda el ObjectId de referencia junto con 2 o 3 campos estáticos embebidos (ej. resumen_equipo).`;
+        riskPct = 35;
+      } else if (growth === 'unbounded' || write === 'frequent' || read === 'separate') {
+        strategy = `Modelo Referenciado (Colecciones Separadas)`;
+        badgeColor = 'var(--primary)';
+        reason = `Al existir crecimiento ilimitado, cambios frecuentes compartidos o consultas independientes, referenciar mediante ObjectId protege el límite de 16 MB y garantiza una fuente única de verdad.`;
+        riskPct = 15;
+      } else {
+        strategy = `Modelo Embebido (Subdocumento Anidado)`;
+        badgeColor = 'var(--secondary)';
+        reason = `Cardinalidad acotada (1-a-1 o 1-a-pocos), datos estáticos y lectura conjunta: embeber ofrece máxima velocidad en 1 sola consulta y atomicidad garantizada.`;
+        riskPct = 25;
+      }
+
+      if (growth === 'unbounded' && read === 'together' && write === 'static') {
+        riskPct = 88;
+        riskDanger = true;
+        reason += ` Advertencia: si intentaras embeber un arreglo que crece sin control, el riesgo de alcanzar los 16 MB sería crítico.`;
+      }
+
+      box.innerHTML = `
+        <div class="card-code-badge" style="color:${badgeColor};">Recomendación Táctica</div>
+        <div style="font-family:var(--font-headline); font-size:1.2rem; font-weight:700; color:var(--on-surface);">${strategy}</div>
+        <p style="margin:0; font-size:0.94rem; color:var(--on-surface-variant);">${reason}</p>
+        <div class="card-code-badge">Riesgo de crecimiento hacia el límite BSON (16 MB): ${riskPct}%</div>
+        <div class="meter-track"><div class="meter-fill ${riskDanger ? 'is-danger' : ''}" style="width:${riskPct}%;"></div></div>
+      `;
+    }
+
+    function copyCode(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !navigator.clipboard) return;
+      const text = pre.textContent || '';
+      navigator.clipboard.writeText(text).then(function() {
+        const orig = btn.innerHTML;
+        btn.textContent = 'Copiado';
+        setTimeout(function() { btn.innerHTML = orig; }, 1400);
+      }).catch(function() {});
+    }
+
+    function toggleTermOutput(outId, btn) {
+      const out = document.getElementById(outId);
+      if (!out) return;
+      const isOpen = out.classList.toggle('is-open');
+      if (btn) {
+        btn.textContent = isOpen ? 'Ocultar salida' : 'Simular ejecución';
+      }
+    }
+
+    async function handleResetAll(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Confirmar reinicio';
+        setTimeout(function() {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i> Reiniciar progreso`;
+            if (window.lucide) window.lucide.createIcons();
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i> Reiniciar progreso`;
+      if (window.lucide) window.lucide.createIcons();
+      appState = { quizAnswers: {}, exercises: {} };
+      renderQuizzes();
+      syncExerciseDOM();
+      updateTelemetry();
+      await persistState();
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (e) {}
+    }
+
+    function setupScrollReveal() {
+      const items = document.querySelectorAll('.reveal-item');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(function(el) { el.classList.add('is-visible'); });
+        return;
+      }
+      const obs = new IntersectionObserver(function(entries, observer) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      items.forEach(function(el) { obs.observe(el); });
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.quizAnswers) appState.quizAnswers = saved.quizAnswers;
+            if (saved.exercises) appState.exercises = saved.exercises;
+          }
+        }
+      } catch (e) {}
+
+      renderQuizzes();
+      syncExerciseDOM();
+      updateTelemetry();
+      setSchemaView51('mongo');
+      selectDotField('ubicacion.ambiente', document.querySelector('#dot-buttons-52 .dot-field-btn'));
+      setRefScenario('normal');
+      updateDecisionSim();
+      setupScrollReveal();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 05</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

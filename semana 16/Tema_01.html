@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="terracotta">
+  <title>Módulo I · Tema 1: Fundamentos de bases de datos NoSQL y MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Paleta base (Terracotta adaptada a pergamino vikingo, cuero, tierra y fuego rústico) */
+      --background: #f0e3ca;               /* pergamino envejecido */
+      --surface-container-low: #faf3e5;    /* vitela clara de alto contraste para tarjetas */
+      --surface-container: #e5d2b0;        /* cuero claro / papiro tostado */
+      --surface-container-high: #d6bc92;   /* cuero curtido para franjas y estados activos */
+
+      /* Tintas */
+      --on-surface: #21150e;               /* tinta carbón / hierro forjado */
+      --on-surface-variant: #4e3829;       /* roble oscuro / texto secundario legible */
+
+      /* Bordes y reglas */
+      --outline: #7c5432;                  /* cuero repujado / bronce oscuro */
+      --outline-variant: #cbb28a;          /* costura de pergamino */
+
+      /* Acentos de fuego rústico, cuero y fiordo */
+      --primary: #a33216;                  /* fuego de forja / brasa */
+      --on-primary: #fff8ee;
+      --primary-container: #f7dfd3;        /* resplandor cálido de hogar */
+      --on-primary-container: #631908;
+      --secondary: #6b4322;                /* cuero vikingo / bronce envejecido */
+      --tertiary: #1c5749;                 /* verde pino / escama nórdica */
+      --tertiary-container: #d8ebe4;       /* baño esmeralda suave */
+      --on-tertiary-container: #113a30;
+      --error: #a1231b;
+      --on-error: #fff8ee;
+      --error-container: #f8dedb;
+      --on-error-container: #66130d;
+
+      /* Series de diagramas */
+      --data-1: #a33216;
+      --data-2: #1c5749;
+      --data-3: #8c6323;
+      --data-4: #5a3921;
+      --data-context: #9a856b;
+
+      /* Consola oscura de MongoDB */
+      --console-bg: #17110d;               /* obsidiana de dragón */
+      --console-header: #261c15;           /* barra de hierro y roble */
+      --console-border: #4a3525;
+      --console-text: #f3e7d4;             /* hueso cálido legible */
+      --console-key: #f2a154;              /* ámbar de brasa */
+      --console-string: #8ed4a2;           /* verde escama */
+      --console-number: #e8c76b;           /* oro nórdico */
+      --console-comment: #a7927d;          /* ceniza */
+      --console-output-bg: #100c09;
+
+      /* Tipografía */
+      --font-headline: 'Cinzel', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-label: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Forma y efectos */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 22px 22px 8px 8px;
+      --rounded-full: 9999px;
+      --soft-shadow: 0 4px 16px rgb(33 21 14 / 0.08);
+      --soft-shadow-raised: 0 10px 26px rgb(33 21 14 / 0.14);
+      --leather-shadow: 0 3px 0 rgb(107 67 34 / 0.35);
+      --brass-gradient: linear-gradient(90deg, #cbb28a, #8c6323, #cbb28a);
+      --parchment-vignette: inset 0 0 64px rgb(107 67 34 / 0.12);
+
+      /* Tokens compartidos (Design Foundation) */
+      --positive: #1c5749;
+      --warning: #9c5812;
+      --focus: #a33216;
+
+      /* Escala tipográfica (Narrative) */
+      --display-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);
+      --headline-size: clamp(1.45rem, 1.1rem + 1.4vw, 2.05rem);
+      --subhead-size: clamp(1.08rem, 0.98rem + 0.45vw, 1.3rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.08rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Escala de espaciado (base 4pt) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Movimiento */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset -- requerido */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--background);
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      color: var(--on-surface);
+      background-color: var(--background);
+      background-image:
+        radial-gradient(circle at 12% 8%, var(--surface-container-low) 0%, transparent 42%),
+        radial-gradient(circle at 88% 25%, var(--surface-container) 0%, transparent 45%);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Accesibilidad: foco visible */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: var(--space-md); }
+
+    /* Hero Pergamino Vikingo */
+    .hero-scroll {
+      position: relative;
+      background: var(--surface-container-low);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-xl) var(--space-lg);
+      box-shadow: var(--soft-shadow-raised), var(--parchment-vignette);
+      text-align: center;
+    }
+
+    .hero-scroll::before,
+    .hero-scroll::after {
+      content: "";
+      position: absolute;
+      left: var(--space-md);
+      right: var(--space-md);
+      height: 1px;
+      background: var(--brass-gradient);
+      pointer-events: none;
+    }
+    .hero-scroll::before { top: var(--space-sm); }
+    .hero-scroll::after { bottom: var(--space-sm); }
+
+    .hero-crest {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-sm);
+      color: var(--primary);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: 0 auto var(--space-md);
+      max-width: 24ch;
+    }
+
+    .hero-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .hero-subtitle {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 auto var(--space-lg);
+    }
+
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin: var(--space-md) auto;
+      color: var(--secondary);
+      font-family: var(--font-headline);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      max-width: 680px;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 2px;
+      background: var(--brass-gradient);
+    }
+
+    /* Barra de navegación por lecciones y progreso */
+    .codex-nav-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+
+    .lesson-anchors {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+
+    .anchor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-size: var(--label-size);
+      font-weight: 700;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .anchor-pill:hover {
+      background: var(--primary-container);
+      transform: translateY(-1px);
+      box-shadow: var(--leather-shadow);
+    }
+    .anchor-pill .pill-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+    }
+
+    .progress-bar-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+    }
+
+    .progress-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .progress-meter-wrap {
+      flex: 1 1 200px;
+      min-width: 180px;
+      height: 10px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+
+    .progress-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--tertiary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .btn-leather-secondary {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-leather-secondary:hover {
+      background: var(--surface-container-high);
+    }
+
+    /* Mapa de ruta superior (4 tarjetas resumen) */
+    .route-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg) var(--space-md) var(--space-md);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .arch-tag {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .arch-title {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .arch-desc {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Sección de cada Lección */
+    .lesson-scroll {
+      background: var(--surface-container-low);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow-raised);
+      overflow: hidden;
+    }
+
+    .lesson-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-lg) var(--space-xl);
+      background: var(--surface-container);
+      border-bottom: 2px solid var(--outline);
+    }
+
+    .lesson-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lesson-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--tertiary);
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .lesson-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl);
+    }
+
+    /* Rejilla de 2 columnas para bloques clave dentro de la lección */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .block-card {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      container-type: inline-size;
+    }
+
+    .block-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    /* 1. Objetivo */
+    .objective-banner {
+      background: var(--primary-container);
+      border: 1px solid var(--primary);
+      border-left: 6px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .objective-banner .block-heading {
+      border-bottom-color: var(--outline-variant);
+      color: var(--on-primary-container);
+      margin-bottom: var(--space-sm);
+    }
+    .objective-banner p {
+      margin: 0;
+      color: var(--on-surface);
+      font-weight: 500;
+      max-width: 75ch;
+    }
+
+    /* 2. Explicación sencilla y analogías */
+    .analogy-list {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-md) 0 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .analogy-item {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .analogy-item strong {
+      color: var(--primary);
+    }
+
+    /* Esquemas interactivos por lección */
+    .interactive-lab {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .interactive-lab-title {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn[aria-pressed="true"],
+    .tab-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .lab-stage {
+      background: var(--background);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-size: 0.95rem;
+    }
+
+    /* 3. ¿Por qué es importante? */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .pillar-tile {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .pillar-tile h4 {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-xs);
+    }
+    .pillar-tile p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+
+    .caveat-note {
+      margin-top: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-left: 4px solid var(--warning);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+    }
+
+    /* 4. Consola oscura MongoDB */
+    .console-wrap {
+      background: var(--console-bg);
+      border: 2px solid var(--console-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      box-shadow: var(--soft-shadow-raised);
+    }
+
+    .console-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--console-header);
+      border-bottom: 1px solid var(--console-border);
+    }
+
+    .console-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .console-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+    }
+    .dot-fire { background: var(--primary); }
+    .dot-gold { background: var(--console-number); }
+    .dot-jade { background: var(--console-string); }
+
+    .console-title {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--console-text);
+      margin-left: var(--space-xs);
+    }
+
+    .console-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .btn-console {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--console-border);
+      background: var(--console-bg);
+      color: var(--console-text);
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-console:hover {
+      background: var(--console-header);
+    }
+    .btn-console.is-accent {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .console-pre {
+      margin: 0;
+      padding: var(--space-md) var(--space-lg);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--console-text);
+      tab-size: 2;
+    }
+    .tok-cmd { color: var(--console-key); font-weight: 600; }
+    .tok-str { color: var(--console-string); }
+    .tok-num { color: var(--console-number); }
+    .tok-cmt { color: var(--console-comment); font-style: italic; }
+
+    .console-output {
+      display: none;
+      margin: 0;
+      padding: var(--space-md) var(--space-lg);
+      background: var(--console-output-bg);
+      border-top: 1px dashed var(--console-border);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--console-string);
+      overflow-x: auto;
+    }
+    .console-output.is-visible { display: block; }
+
+    .code-explain {
+      margin: var(--space-md) 0 0;
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* 5. Ejercicio práctico */
+    .exercise-checklist {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-md) 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .step-label {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-label:hover {
+      background: var(--surface-container);
+    }
+    .step-label input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--tertiary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .step-label.is-done {
+      background: var(--tertiary-container);
+      border-color: var(--tertiary);
+    }
+    .step-text code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+
+    .expected-box {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-radius: var(--rounded);
+      border: 1px solid var(--tertiary);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    /* 6. Cuestionario */
+    .quiz-card {
+      background: var(--surface-container-low);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .quiz-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .quiz-header-row .block-heading {
+      border-bottom: none;
+      margin: 0;
+      padding: 0;
+    }
+    .quiz-score-pill {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-q {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt-btn:hover {
+      background: var(--surface-container);
+    }
+    .quiz-opt-btn.is-correct {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-color: var(--tertiary);
+      font-weight: 600;
+    }
+    .quiz-opt-btn.is-wrong {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border-color: var(--error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 1.2em;
+      margin: 0;
+    }
+    .quiz-feedback.ok { color: var(--tertiary); }
+    .quiz-feedback.err { color: var(--error); }
+
+    .answer-key-foot {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--outline-variant);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    /* Footer de fuentes */
+    .codex-footer {
+      text-align: center;
+      padding: var(--space-lg);
+      border-top: 2px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-size: 0.88rem;
+    }
+    .codex-footer p {
+      margin: var(--space-xs) 0;
+    }
+
+    /* Inline code en párrafos */
+    p code, li code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+
+    /* Esquema visual de comparación / nodos */
+    .node-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .node-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .node-box.is-highlighted {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .node-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Container queries para bloques internos */
+    @container (max-width: 420px) {
+      .pillars-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive móvil */
+    @media (max-width: 820px) {
+      .two-col-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .lesson-banner,
+      .lesson-body,
+      .hero-scroll {
+        padding: var(--space-lg) var(--space-md);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#855600;--tertiary:#0b6e5f;--tertiary-container:#e0f3ec;--on-tertiary-container:#1b2621;--error:#b3261e;--on-error:#ffffff;--error-container:#fdeae7;--on-error-container:#1b2621;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#855600;--data-context:#855600;--console-bg:#1e1b2e;--console-header:#2c2842;--console-border:#45405f;--console-text:#eeeaf8;--console-key:#c3a6ff;--console-string:#9fe0b4;--console-number:#ffd27a;--console-comment:#aaa5c0;--console-output-bg:#1e1b2e;--brass-gradient:linear-gradient(90deg, #e8f0e9, #e8f0e9, #e8f0e9);--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-subtitle,.codex-nav-strip,.progress-bar-panel{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+<style>.route-overview,.roadmap-grid{display:none!important}</style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+
+  <div class="page-grid">
+    <!-- PORTADA / PERGAMINO PRINCIPAL -->
+    <header class="hero-scroll">
+      <div class="hero-crest" aria-hidden="true">
+        <svg width="88" height="54" viewBox="0 0 88 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Alas de dragón estilizadas + emblema de documento/hoja -->
+          <path d="M44 8C37 16 28 19 16 14C20 23 15 31 6 33C17 36 25 34 32 28C36 35 40 42 44 48C48 42 52 35 56 28C63 34 71 36 82 33C73 31 68 23 72 14C60 19 51 16 44 8Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="none"/>
+          <path d="M44 13L50 26L44 40L38 26L44 13Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.14"/>
+          <circle cx="44" cy="25" r="2.5" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <p class="kicker">Módulo I · Tema 1 · Códice de Entrenamiento NoSQL</p>
+      <h1 class="hero-title">Fundamentos de bases de datos <em>NoSQL</em> y MongoDB</h1>
+      <p class="hero-subtitle">
+        Infografía interactiva de las lecciones 1.1 a 1.4 aplicada al proyecto
+        <strong>Sistema de Gestión de Inventario y Préstamos de Equipos Tecnológicos</strong>.
+      </p>
+
+      <div class="ornament-rule" aria-hidden="true">ᚦ · Pergamino de Maestría · ᚦ</div>
+
+      <nav class="codex-nav-strip" aria-label="Navegación por lecciones">
+        <div class="lesson-anchors">
+          <a class="anchor-pill" href="#leccion-1-1"><span class="pill-num">1.1</span> ¿Qué es una base de datos?</a>
+          <a class="anchor-pill" href="#leccion-1-2"><span class="pill-num">1.2</span> Bases de datos NoSQL</a>
+          <a class="anchor-pill" href="#leccion-1-3"><span class="pill-num">1.3</span> ¿Qué es MongoDB?</a>
+          <a class="anchor-pill" href="#leccion-1-4"><span class="pill-num">1.4</span> Instalación y herramientas</a>
+        </div>
+
+        <div class="progress-bar-panel">
+          <div class="progress-stats">
+            <span id="global-quiz-stat">Cuestionarios: 0 / 20 correctas</span>
+            <span id="global-step-stat">Práctica: 0 / 16 pasos</span>
+          </div>
+          <div class="progress-meter-wrap" aria-hidden="true">
+            <div class="progress-meter-fill" id="global-progress-fill"></div>
+          </div>
+          <button type="button" class="btn-leather-secondary" id="reset-progress-btn" onclick="resetAllProgress(this)">
+            Reiniciar progreso
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- MAPA DE RUTA -->
+    <section aria-label="Resumen de las cuatro lecciones">
+      <div class="route-overview">
+        <article class="arch-card is-featured">
+          <span class="arch-tag">Lección 1.1</span>
+          <h2 class="arch-title">El Archivador del Gremio</h2>
+          <p class="arch-desc">Bases de datos, colecciones, documentos BSON y campos aplicados al inventario.</p>
+        </article>
+        <article class="arch-card">
+          <span class="arch-tag">Lección 1.2</span>
+          <h2 class="arch-title">Flexibilidad sin Tablas Rígidas</h2>
+          <p class="arch-desc">Por qué NoSQL permite guardar laptops y proyectores con atributos distintos.</p>
+        </article>
+        <article class="arch-card">
+          <span class="arch-tag">Lección 1.3</span>
+          <h2 class="arch-title">El Motor Documental</h2>
+          <p class="arch-desc">Cómo JSON se convierte en BSON binario y cada ficha recibe su <code>_id</code>.</p>
+        </article>
+        <article class="arch-card">
+          <span class="arch-tag">Lección 1.4</span>
+          <h2 class="arch-title">La Forja Local de MongoDB</h2>
+          <p class="arch-desc"><code>mongod</code>, <code>Mongosh</code>, <code>MongoDB Compass</code> y <code>Atlas</code> en acción.</p>
+        </article>
+      </div>
+    </section>
+
+    <main id="contenido-principal" class="page-grid" style="padding: 0;">
+
+      <!-- =====================================================================
+           LECCIÓN 1.1
+      ====================================================================== -->
+      <section class="lesson-scroll" id="leccion-1-1" aria-labelledby="titulo-1-1">
+        <div class="lesson-banner">
+          <div>
+            <p class="lesson-kicker">Módulo I · Tema 1 · Lección 1.1</p>
+            <h2 class="lesson-title" id="titulo-1-1">¿Qué es una base de datos?</h2>
+          </div>
+          <span class="lesson-badge">InventarioUPLA · Nivel Inicial</span>
+        </div>
+
+        <div class="lesson-body">
+          <!-- 1. Objetivo -->
+          <div class="objective-banner">
+            <h3 class="block-heading">1. 🎯 Objetivo</h3>
+            <p>
+              Comprender qué es una base de datos y reconocer cómo MongoDB organiza la información mediante bases de datos, colecciones y documentos. Al finalizar, podrás crear una base de datos sencilla y registrar información de equipos tecnológicos.
+            </p>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 2. Explicación sencilla -->
+            <article class="block-card">
+              <h3 class="block-heading">2. 💡 Explicación sencilla</h3>
+              <p>
+                Una <strong>base de datos</strong> es un espacio organizado donde se guarda información para consultarla, agregar nuevos datos, modificarlos o eliminarlos cuando haga falta. Funciona como el archivo ordenado de una oficina (o la biblioteca de códices de una aldea): en vez de apilar papeles sueltos, cada dato tiene su lugar para encontrarlo al instante.
+              </p>
+
+              <ul class="analogy-list">
+                <li class="analogy-item"><strong>Base de datos (El archivador):</strong> reúne toda la información de un sistema, por ejemplo <code>InventarioUPLA</code>.</li>
+                <li class="analogy-item"><strong>Colección (La caja o carpeta):</strong> agrupa documentos relacionados dentro del archivador, como <code>equipos</code> o <code>prestamos</code>.</li>
+                <li class="analogy-item"><strong>Documento (La ficha):</strong> describe un elemento específico. En MongoDB se guarda en formato <strong>BSON</strong>, versión binaria de JSON.</li>
+                <li class="analogy-item"><strong>Campo (Cada dato):</strong> es un atributo de la ficha, como <code>codigo</code>, <code>marca</code>, <code>estado</code> o <code>ubicacion</code>.</li>
+              </ul>
+
+              <div class="interactive-lab">
+                <p class="interactive-lab-title">Explorador interactivo · Analogía del archivador</p>
+                <div class="tab-row" role="group" aria-label="Niveles de organización en MongoDB">
+                  <button type="button" class="tab-btn is-active" aria-pressed="true" onclick="selectHierarchy11('bd', this)">Base de datos</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectHierarchy11('col', this)">Colección</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectHierarchy11('doc', this)">Documento</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectHierarchy11('campo', this)">Campo</button>
+                </div>
+                <div class="lab-stage" id="lab-stage-1-1">
+                  <strong>Archivador <code>InventarioUPLA</code>:</strong> contenedor superior que resguarda todas las cajas de inventario y préstamos de la universidad.
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <article class="block-card">
+              <h3 class="block-heading">3. ⚠️ ¿Por qué es importante?</h3>
+              <p>
+                En un sistema de inventario y préstamos, evita depender de hojas sueltas o archivos duplicados y permite saber al instante qué equipos existen, cuáles están disponibles y quién los tiene bajo su responsabilidad.
+              </p>
+
+              <div class="pillars-grid">
+                <div class="pillar-tile">
+                  <h4>Organización</h4>
+                  <p>Separa equipos, usuarios y préstamos en colecciones según su función.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Consultas rápidas</h4>
+                  <p>Localiza equipos por código, marca o estado; los índices aceleran las búsquedas frecuentes.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Seguimiento</h4>
+                  <p>Registra fechas de entrega, devolución y quién es la persona responsable.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Flexibilidad y control</h4>
+                  <p>Admite campos variados entre equipos y ofrece autenticación, roles y permisos.</p>
+                </div>
+              </div>
+
+              <div class="caveat-note">
+                <strong>Atención:</strong> usar MongoDB no garantiza por sí solo rapidez ni seguridad. El diseño de colecciones, índices, validaciones, permisos y copias de seguridad también debe configurarse correctamente.
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 4. Ejemplo práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">4. 💻 Ejemplo práctico (Inventario de equipos)</h3>
+              <div class="console-wrap">
+                <div class="console-topbar">
+                  <div class="console-dots" aria-hidden="true">
+                    <span class="console-dot dot-fire"></span>
+                    <span class="console-dot dot-gold"></span>
+                    <span class="console-dot dot-jade"></span>
+                    <span class="console-title">mongosh · InventarioUPLA</span>
+                  </div>
+                  <div class="console-actions">
+                    <button type="button" class="btn-console" onclick="toggleOutput('out-1-1', this)">Ver salida</button>
+                    <button type="button" class="btn-console is-accent" onclick="copyConsoleCode('code-1-1', this)">Copiar</button>
+                  </div>
+                </div>
+                <pre class="console-pre" id="code-1-1"><code><span class="tok-cmd">use</span> InventarioUPLA
+<span class="tok-cmd">db.equipos.insertOne</span>({
+  codigo: <span class="tok-str">"LAP-001"</span>,
+  tipo: <span class="tok-str">"Laptop"</span>,
+  marca: <span class="tok-str">"Lenovo"</span>,
+  modelo: <span class="tok-str">"LOQ"</span>,
+  estado: <span class="tok-str">"Disponible"</span>,
+  ubicacion: <span class="tok-str">"Laboratorio de Sistemas"</span>
+})
+
+<span class="tok-cmt">// Comprobar que el registro se guardó:</span>
+<span class="tok-cmd">db.equipos.find</span>({ codigo: <span class="tok-str">"LAP-001"</span> })</code></pre>
+                <pre class="console-output" id="out-1-1"><code>switched to db InventarioUPLA
+{
+  acknowledged: true,
+  insertedId: ObjectId("6641a8c2e4b01a2f8c9d1001")
+}
+[
+  {
+    _id: ObjectId("6641a8c2e4b01a2f8c9d1001"),
+    codigo: "LAP-001",
+    tipo: "Laptop",
+    marca: "Lenovo",
+    modelo: "LOQ",
+    estado: "Disponible",
+    ubicacion: "Laboratorio de Sistemas"
+  }
+]</code></pre>
+              </div>
+              <p class="code-explain">
+                <code>use InventarioUPLA</code> selecciona la base de datos (MongoDB la crea al guardar el primer dato). Luego <code>insertOne()</code> registra la laptop en <code>equipos</code> y <code>find()</code> confirma sus campos junto con el identificador <code>_id</code>.
+              </p>
+            </article>
+
+            <!-- 5. Ejercicio práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">5. 🏋️ Ejercicio práctico (Compass o Mongosh)</h3>
+              <p><strong>Reto:</strong> crear el inventario inicial de equipos de un laboratorio.</p>
+              <ul class="exercise-checklist">
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s11-1" onchange="toggleStep(this)">
+                    <span class="step-text">Crea o selecciona la base de datos <code>InventarioUPLA</code> y la colección <code>equipos</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s11-2" onchange="toggleStep(this)">
+                    <span class="step-text">Registra tres equipos distintos con <code>codigo</code>, <code>tipo</code>, <code>marca</code>, <code>estado</code> y <code>ubicacion</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s11-3" onchange="toggleStep(this)">
+                    <span class="step-text">Filtra los disponibles ejecutando <code>db.equipos.find({ estado: "Disponible" })</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s11-4" onchange="toggleStep(this)">
+                    <span class="step-text">Cambia un equipo a <code>"En mantenimiento"</code> usando <code>updateOne()</code> con filtro por código y <code>$set</code>, y vuelve a consultarlo.</span>
+                  </label>
+                </li>
+              </ul>
+              <div class="expected-box">
+                <strong>Resultado esperado:</strong> una base de datos con la colección <code>equipos</code>, al menos tres documentos registrados y una consulta que identifique los equipos disponibles.
+              </div>
+            </article>
+          </div>
+
+          <!-- 6. Cuestionario -->
+          <div class="quiz-card" aria-labelledby="quiz-titulo-1-1">
+            <div class="quiz-header-row">
+              <h3 class="block-heading" id="quiz-titulo-1-1">6. 🧠 Cuestionario · Lección 1.1</h3>
+              <span class="quiz-score-pill" id="score-pill-1-1">0 / 5 correctas</span>
+            </div>
+
+            <div class="quiz-grid">
+              <div class="quiz-item" data-qid="q11-1" data-correct="b">
+                <p class="quiz-q">1. ¿Qué es una base de datos?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-1','a',this)">a) Un programa para dibujar imágenes.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-1','b',this)">b) Un conjunto organizado de información que se puede consultar y administrar.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-1','c',this)">c) Un dispositivo que conecta computadoras.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q11-1"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q11-2" data-correct="a">
+                <p class="quiz-q">2. ¿Cómo se denomina en MongoDB al grupo de documentos relacionados?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-2','a',this)">a) Colección.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-2','b',this)">b) Columna.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-2','c',this)">c) Diapositiva.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q11-2"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q11-3" data-correct="c">
+                <p class="quiz-q">3. En la analogía del archivador, ¿qué representa un documento?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-3','a',this)">a) El edificio donde funciona la universidad.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-3','b',this)">b) La conexión a Internet.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-3','c',this)">c) Una ficha que contiene los datos de un elemento.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q11-3"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q11-4" data-correct="a">
+                <p class="quiz-q">4. ¿Qué comando permite insertar un solo documento en una colección?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-4','a',this)">a) db.equipos.insertOne({...})</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-4','b',this)">b) db.equipos.removeAll()</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-4','c',this)">c) db.equipos.open({...})</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q11-4"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q11-5" data-correct="b">
+                <p class="quiz-q">5. ¿Por qué es útil una base de datos en un sistema de inventario y préstamos?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-5','a',this)">a) Porque reemplaza la necesidad de registrar información.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-5','b',this)">b) Porque permite organizar y consultar equipos, estados y préstamos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q11-5','c',this)">c) Porque hace que todos los equipos tengan conexión a Internet.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q11-5"></p>
+              </div>
+            </div>
+
+            <p class="answer-key-foot">Clave de respuestas correctas (Lección 1.1): 1. b · 2. a · 3. c · 4. a · 5. b</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           LECCIÓN 1.2
+      ====================================================================== -->
+      <section class="lesson-scroll" id="leccion-1-2" aria-labelledby="titulo-1-2">
+        <div class="lesson-banner">
+          <div>
+            <p class="lesson-kicker">Módulo I · Tema 1 · Lección 1.2</p>
+            <h2 class="lesson-title" id="titulo-1-2">¿Qué son las bases de datos NoSQL?</h2>
+          </div>
+          <span class="lesson-badge">Esquema Flexible · Documentos BSON</span>
+        </div>
+
+        <div class="lesson-body">
+          <!-- 1. Objetivo -->
+          <div class="objective-banner">
+            <h3 class="block-heading">1. 🎯 Objetivo</h3>
+            <p>
+              Comprender qué significa NoSQL, reconocer sus características y diferenciarlo de las bases de datos relacionales. Al finalizar, podrás explicar por qué MongoDB es una alternativa útil para almacenar datos de inventario y préstamos.
+            </p>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 2. Explicación sencilla -->
+            <article class="block-card">
+              <h3 class="block-heading">2. 💡 Explicación sencilla</h3>
+              <p>
+                <strong>NoSQL</strong> significa <em>"no solo SQL"</em>: sistemas diseñados para guardar y consultar información sin depender del modelo tradicional de tablas rígidas. En una biblioteca o almacén, una base relacional exige fichas con columnas idénticas; en cambio, una base documental como MongoDB permite fichas digitales con estructuras flexibles.
+              </p>
+              <p>
+                <strong>Ejemplo cotidiano:</strong> en un almacén de tecnología, una laptop se describe por su memoria RAM y procesador, mientras que un proyector se describe por sus lúmenes y resolución. Ambos son equipos, pero no necesitan las mismas columnas.
+              </p>
+
+              <div class="interactive-lab">
+                <p class="interactive-lab-title">Comparador visual · SQL rígido vs. MongoDB documental</p>
+                <div class="tab-row" role="group" aria-label="Modo de almacenamiento">
+                  <button type="button" class="tab-btn is-active" aria-pressed="true" onclick="selectModel12('nosql', this)">Modelo NoSQL (MongoDB)</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectModel12('sql', this)">Tabla Relacional (SQL)</button>
+                </div>
+                <div class="lab-stage" id="lab-stage-1-2">
+                  <div class="node-grid">
+                    <div class="node-box is-highlighted">
+                      <span class="node-label">Documento 1 · Laptop</span>
+                      <code>codigo: "LAP-002"</code><br>
+                      <code>memoriaRAM: "16 GB"</code><br>
+                      <code>procesador: "Intel Core i5"</code>
+                    </div>
+                    <div class="node-box is-highlighted">
+                      <span class="node-label">Documento 2 · Proyector</span>
+                      <code>codigo: "PROY-009"</code><br>
+                      <code>lumenes: 3600</code><br>
+                      <code>resolucion: "Full HD"</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <article class="block-card">
+              <h3 class="block-heading">3. ⚠️ ¿Por qué es importante?</h3>
+              <p>
+                NoSQL es valioso cuando un proyecto maneja información variada, evoluciona con el tiempo o requiere consultas distintas sobre equipos y préstamos.
+              </p>
+
+              <div class="pillars-grid">
+                <div class="pillar-tile">
+                  <h4>Adaptabilidad</h4>
+                  <p>Agrega nuevos atributos (como número de serie o almacenamiento) sin rediseñar todas las fichas previas.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Representación natural</h4>
+                  <p>Agrupa datos relacionados dentro de un mismo documento cuando el diseño lo justifica.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Escalabilidad</h4>
+                  <p>Ofrece opciones para distribuir datos entre varios servidores cuando la carga del sistema crece.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Rendimiento y seguridad</h4>
+                  <p>Índices agilizan búsquedas por código o estado, y el acceso por roles se complementa con validaciones.</p>
+                </div>
+              </div>
+
+              <div class="caveat-note">
+                <strong>¿NoSQL siempre es mejor que SQL?</strong> No. Si los datos exigen relaciones complejas, reglas estrictas y transacciones entre muchas entidades, una base relacional puede convenir más. La tecnología se elige según el proyecto, no por moda.
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 4. Ejemplo práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">4. 💻 Ejemplo práctico (Inventario con subdocumentos)</h3>
+              <div class="console-wrap">
+                <div class="console-topbar">
+                  <div class="console-dots" aria-hidden="true">
+                    <span class="console-dot dot-fire"></span>
+                    <span class="console-dot dot-gold"></span>
+                    <span class="console-dot dot-jade"></span>
+                    <span class="console-title">mongosh · Subdocumento y Proyección</span>
+                  </div>
+                  <div class="console-actions">
+                    <button type="button" class="btn-console" onclick="toggleOutput('out-1-2', this)">Ver salida</button>
+                    <button type="button" class="btn-console is-accent" onclick="copyConsoleCode('code-1-2', this)">Copiar</button>
+                  </div>
+                </div>
+                <pre class="console-pre" id="code-1-2"><code><span class="tok-cmd">use</span> InventarioUPLA
+<span class="tok-cmd">db.equipos.insertOne</span>({
+  codigo: <span class="tok-str">"LAP-002"</span>,
+  tipo: <span class="tok-str">"Laptop"</span>,
+  marca: <span class="tok-str">"HP"</span>,
+  estado: <span class="tok-str">"Disponible"</span>,
+  especificaciones: {
+    memoriaRAM: <span class="tok-str">"16 GB"</span>,
+    almacenamiento: <span class="tok-str">"512 GB SSD"</span>,
+    procesador: <span class="tok-str">"Intel Core i5"</span>
+  }
+})
+
+<span class="tok-cmt">// Consultar disponibles mostrando solo campos clave:</span>
+<span class="tok-cmd">db.equipos.find</span>(
+  { estado: <span class="tok-str">"Disponible"</span> },
+  { _id: <span class="tok-num">0</span>, codigo: <span class="tok-num">1</span>, tipo: <span class="tok-num">1</span>, marca: <span class="tok-num">1</span>, estado: <span class="tok-num">1</span> }
+)</code></pre>
+                <pre class="console-output" id="out-1-2"><code>[
+  { codigo: "LAP-001", tipo: "Laptop", marca: "Lenovo", estado: "Disponible" },
+  { codigo: "LAP-002", tipo: "Laptop", marca: "HP", estado: "Disponible" }
+]</code></pre>
+              </div>
+              <p class="code-explain">
+                El campo <code>especificaciones</code> agrupa propiedades propias de la laptop en un documento anidado. En <code>find()</code>, el segundo argumento realiza una <strong>proyección</strong> para ocultar <code>_id</code> y mostrar solo los campos elegidos.
+              </p>
+            </article>
+
+            <!-- 5. Ejercicio práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">5. 🏋️ Ejercicio práctico (Compass o Mongosh)</h3>
+              <p><strong>Reto:</strong> registrar equipos con características diferentes en una misma colección.</p>
+              <ul class="exercise-checklist">
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s12-1" onchange="toggleStep(this)">
+                    <span class="step-text">Crea o selecciona <code>InventarioUPLA</code> y su colección <code>equipos</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s12-2" onchange="toggleStep(this)">
+                    <span class="step-text">Inserta una laptop con <code>codigo</code>, <code>marca</code>, <code>estado</code> y objeto anidado <code>especificaciones</code> (RAM y almacenamiento).</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s12-3" onchange="toggleStep(this)">
+                    <span class="step-text">Inserta un proyector con <code>codigo</code>, <code>marca</code>, <code>estado</code> y <code>especificaciones</code> (resolución y lúmenes).</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s12-4" onchange="toggleStep(this)">
+                    <span class="step-text">Consulta los equipos disponibles, busca la laptop por código y compara ambos documentos en MongoDB Compass.</span>
+                  </label>
+                </li>
+              </ul>
+              <div class="expected-box">
+                <strong>Resultado esperado:</strong> una colección con documentos de distintos tipos de equipo, una consulta filtrada por estado y comprensión clara de la flexibilidad documental.
+              </div>
+            </article>
+          </div>
+
+          <!-- 6. Cuestionario -->
+          <div class="quiz-card" aria-labelledby="quiz-titulo-1-2">
+            <div class="quiz-header-row">
+              <h3 class="block-heading" id="quiz-titulo-1-2">6. 🧠 Cuestionario · Lección 1.2</h3>
+              <span class="quiz-score-pill" id="score-pill-1-2">0 / 5 correctas</span>
+            </div>
+
+            <div class="quiz-grid">
+              <div class="quiz-item" data-qid="q12-1" data-correct="b">
+                <p class="quiz-q">1. ¿Qué significa NoSQL en el contexto de bases de datos?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-1','a',this)">a) Que no se puede guardar información.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-1','b',this)">b) Que ofrece modelos de datos que no se limitan al modelo relacional tradicional.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-1','c',this)">c) Que únicamente funciona sin conexión a Internet.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q12-1"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q12-2" data-correct="a">
+                <p class="quiz-q">2. ¿Cuál es una característica habitual de MongoDB?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-2','a',this)">a) Almacena información en documentos BSON.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-2','b',this)">b) Obliga a que todos los documentos tengan exactamente los mismos campos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-2','c',this)">c) Solo permite guardar números.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q12-2"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q12-3" data-correct="c">
+                <p class="quiz-q">3. ¿Qué ventaja puede ofrecer NoSQL al sistema de inventario?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-3','a',this)">a) Impide registrar nuevos tipos de equipos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-3','b',this)">b) Elimina la necesidad de proteger los datos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-3','c',this)">c) Permite representar equipos con características diferentes de forma flexible.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q12-3"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q12-4" data-correct="a">
+                <p class="quiz-q">4. En MongoDB, ¿qué representa una colección?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-4','a',this)">a) Un conjunto de documentos relacionados.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-4','b',this)">b) Una contraseña de usuario.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-4','c',this)">c) Un tipo de cable de red.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q12-4"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q12-5" data-correct="b">
+                <p class="quiz-q">5. ¿Cuál afirmación es correcta al elegir entre SQL y NoSQL?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-5','a',this)">a) NoSQL siempre es más rápido y reemplaza a SQL.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-5','b',this)">b) La elección depende de la estructura, las relaciones y las necesidades del proyecto.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q12-5','c',this)">c) Las bases de datos SQL no permiten realizar consultas.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q12-5"></p>
+              </div>
+            </div>
+
+            <p class="answer-key-foot">Clave de respuestas correctas (Lección 1.2): 1. b · 2. a · 3. c · 4. a · 5. b</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           LECCIÓN 1.3
+      ====================================================================== -->
+      <section class="lesson-scroll" id="leccion-1-3" aria-labelledby="titulo-1-3">
+        <div class="lesson-banner">
+          <div>
+            <p class="lesson-kicker">Módulo I · Tema 1 · Lección 1.3</p>
+            <h2 class="lesson-title" id="titulo-1-3">¿Qué es MongoDB y cómo funciona?</h2>
+          </div>
+          <span class="lesson-badge">Arquitectura · JSON, BSON y _id</span>
+        </div>
+
+        <div class="lesson-body">
+          <!-- 1. Objetivo -->
+          <div class="objective-banner">
+            <h3 class="block-heading">1. 🎯 Objetivo</h3>
+            <p>
+              Comprender la arquitectura interna y el funcionamiento fundamental de MongoDB como motor documental, diferenciando sus componentes estructurales y ejecutando operaciones básicas de almacenamiento y consulta.
+            </p>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 2. Explicación sencilla -->
+            <article class="block-card">
+              <h3 class="block-heading">2. 💡 Explicación sencilla</h3>
+              <p>
+                MongoDB guarda datos con la naturalidad de redactar fichas de información en papel, evitando la rigidez de filas y columnas idénticas.
+              </p>
+              <ul class="analogy-list">
+                <li class="analogy-item"><strong>Base de datos (Archivador general):</strong> contenedor principal del proyecto completo.</li>
+                <li class="analogy-item"><strong>Colecciones (Cajas organizadoras):</strong> carpetas etiquetadas como <em>Equipos</em> o <em>Préstamos</em>; equivalen a tablas, sin reglas rígidas de columnas.</li>
+                <li class="analogy-item"><strong>Documentos (Formularios individuales):</strong> hojas con pares <strong>campo y valor</strong>. Si una ficha requiere un dato extra (como <code>tarjetaGrafica: "RTX 4060"</code>), se anota allí sin alterar las demás.</li>
+                <li class="analogy-item"><strong>JSON y BSON (El idioma):</strong> escribimos en texto claro <strong>JSON</strong>, pero MongoDB lo traduce internamente a <strong>BSON</strong> (<em>Binary JSON</em>) para leer en milisegundos y distinguir fechas, enteros e IDs exactos.</li>
+                <li class="analogy-item"><strong>Identificador único (<code>_id</code>):</strong> código de barras irrepetible (<code>ObjectId</code>) estampado automáticamente en cada ficha nueva.</li>
+              </ul>
+
+              <div class="interactive-lab">
+                <p class="interactive-lab-title">Flujo del motor · De JSON legible a BSON binario</p>
+                <div class="tab-row" role="group" aria-label="Etapas de procesamiento en MongoDB">
+                  <button type="button" class="tab-btn is-active" aria-pressed="true" onclick="selectPipeline13('json', this)">1. Escritura JSON</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectPipeline13('bson', this)">2. Traducción BSON</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectPipeline13('oid', this)">3. Sello _id automático</button>
+                </div>
+                <div class="lab-stage" id="lab-stage-1-3">
+                  <strong>Texto legible (JSON):</strong> el desarrollador redacta pares clave-valor, subdocumentos <code>{ ... }</code> y arreglos <code>["HDMI", "VGA", "USB"]</code> con sintaxis clara.
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <article class="block-card">
+              <h3 class="block-heading">3. ⚠️ ¿Por qué es importante?</h3>
+              <p>
+                En un Sistema de Gestión de Inventario y Préstamos, los artículos tecnológicos tienen especificaciones muy distintas entre sí. MongoDB resuelve tres fricciones clásicas:
+              </p>
+
+              <div class="pillars-grid">
+                <div class="pillar-tile">
+                  <h4>Modelos heterogéneos</h4>
+                  <p>Proyectores, cables HDMI, laptops y osciloscopios conviven sin decenas de tablas auxiliares ni celdas <code>NULL</code> vacías.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Lecturas ultrarrápidas</h4>
+                  <p>Incrustar detalles relacionados en un mismo documento evita uniones costosas (<em>JOINs</em>) y acelera consultar disponibilidad.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Trazabilidad en BSON</h4>
+                  <p>Guarda fechas reales de entrega y devolución con precisión cronológica para alertas de retrasos y auditoría.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 4. Ejemplo práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">4. 💻 Ejemplo práctico (Arreglos y filtros múltiples)</h3>
+              <div class="console-wrap">
+                <div class="console-topbar">
+                  <div class="console-dots" aria-hidden="true">
+                    <span class="console-dot dot-fire"></span>
+                    <span class="console-dot dot-gold"></span>
+                    <span class="console-dot dot-jade"></span>
+                    <span class="console-title">mongosh · Equipos Audiovisuales</span>
+                  </div>
+                  <div class="console-actions">
+                    <button type="button" class="btn-console" onclick="toggleOutput('out-1-3', this)">Ver salida</button>
+                    <button type="button" class="btn-console is-accent" onclick="copyConsoleCode('code-1-3', this)">Copiar</button>
+                  </div>
+                </div>
+                <pre class="console-pre" id="code-1-3"><code><span class="tok-cmt">// 1. Insertar un documento en la colección "equipos"</span>
+<span class="tok-cmd">db.equipos.insertOne</span>({
+  codigoPatrimonial: <span class="tok-str">"INV-2026-045"</span>,
+  nombre: <span class="tok-str">"Proyector Epson PowerLite"</span>,
+  categoria: <span class="tok-str">"Audiovisual"</span>,
+  estado: <span class="tok-str">"Disponible"</span>,
+  especificaciones: {
+    lumens: <span class="tok-num">3600</span>,
+    resolucion: <span class="tok-str">"Full HD"</span>,
+    entradas: [<span class="tok-str">"HDMI"</span>, <span class="tok-str">"VGA"</span>, <span class="tok-str">"USB"</span>]
+  }
+});
+
+<span class="tok-cmt">// 2. Consultar equipos "Audiovisual" disponibles</span>
+<span class="tok-cmd">db.equipos.find</span>({
+  categoria: <span class="tok-str">"Audiovisual"</span>,
+  estado: <span class="tok-str">"Disponible"</span>
+});</code></pre>
+                <pre class="console-output" id="out-1-3"><code>[
+  {
+    _id: ObjectId("6641b2d0e4b01a2f8c9d2045"),
+    codigoPatrimonial: "INV-2026-045",
+    nombre: "Proyector Epson PowerLite",
+    categoria: "Audiovisual",
+    estado: "Disponible",
+    especificaciones: { lumens: 3600, resolucion: "Full HD", entradas: [ "HDMI", "VGA", "USB" ] }
+  }
+]</code></pre>
+              </div>
+              <p class="code-explain">
+                <code>insertOne</code> recibe el objeto JSON con el subdocumento <code>especificaciones</code> y el arreglo <code>entradas</code>, lo convierte a BSON, genera su <code>_id</code> automático y lo guarda. Luego <code>find()</code> filtra quienes cumplen ambas condiciones a la vez.
+              </p>
+            </article>
+
+            <!-- 5. Ejercicio práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">5. 🏋️ Ejercicio práctico (Mongosh o Compass)</h3>
+              <p><strong>Reto:</strong> trabajar con documentos heterogéneos en <code>inventario_db</code>.</p>
+              <ul class="exercise-checklist">
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s13-1" onchange="toggleStep(this)">
+                    <span class="step-text">Ejecuta <code>use inventario_db</code> para crear o seleccionar la base de datos.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s13-2" onchange="toggleStep(this)">
+                    <span class="step-text">Inserta con <code>insertOne()</code> una <em>Laptop</em> (<code>marca</code>, <code>ramGB</code>, <code>estado: "Disponible"</code>) y un <em>Kit de Robótica</em> (<code>numeroPiezas</code>, <code>sensorPrincipal</code>, <code>estado: "Prestado"</code>).</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s13-3" onchange="toggleStep(this)">
+                    <span class="step-text">Verifica disponibles con <code>db.equipos.find({ estado: "Disponible" })</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s13-4" onchange="toggleStep(this)">
+                    <span class="step-text">Actualiza el kit a disponible: <code>db.equipos.updateOne({ nombre: "Kit de Robótica" }, { $set: { estado: "Disponible" } })</code> y lista todo con <code>db.equipos.find()</code>.</span>
+                  </label>
+                </li>
+              </ul>
+              <div class="expected-box">
+                <strong>Resultado esperado:</strong> comprobar cómo dos equipos con estructuras distintas conviven en la colección <code>equipos</code> y reflejan actualizaciones en tiempo real.
+              </div>
+            </article>
+          </div>
+
+          <!-- 6. Cuestionario -->
+          <div class="quiz-card" aria-labelledby="quiz-titulo-1-3">
+            <div class="quiz-header-row">
+              <h3 class="block-heading" id="quiz-titulo-1-3">6. 🧠 Cuestionario · Lección 1.3</h3>
+              <span class="quiz-score-pill" id="score-pill-1-3">0 / 5 correctas</span>
+            </div>
+
+            <div class="quiz-grid">
+              <div class="quiz-item" data-qid="q13-1" data-correct="b">
+                <p class="quiz-q">1. En MongoDB, ¿a qué equivale una "colección" respecto a una base de datos tradicional?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-1','a',this)">a) A una fila individual de datos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-1','b',this)">b) A una tabla, pero sin exigir un esquema fijo de columnas.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-1','c',this)">c) A la clave primaria de un registro.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q13-1"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q13-2" data-correct="a">
+                <p class="quiz-q">2. ¿Cuál es la diferencia principal entre JSON y BSON dentro de MongoDB?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-2','a',this)">a) JSON es el formato legible para escribir consultas y BSON es la representación binaria interna que optimiza velocidad y tipos de datos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-2','b',this)">b) JSON sirve únicamente para lectura y BSON solo para eliminar registros.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-2','c',this)">c) BSON es un lenguaje de programación externo y JSON es el servidor.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q13-2"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q13-3" data-correct="c">
+                <p class="quiz-q">3. ¿Qué ocurre si guardamos un documento sin especificar el campo _id?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-3','a',this)">a) MongoDB rechaza la operación y muestra un error de sintaxis.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-3','b',this)">b) El documento se guarda sin identificador y no puede buscarse.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-3','c',this)">c) MongoDB genera y asigna automáticamente un _id único de tipo ObjectId.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q13-3"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q13-4" data-correct="b">
+                <p class="quiz-q">4. ¿Qué ventaja directa aporta el modelo documental al Sistema de Gestión de Inventario y Préstamos?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-4','a',this)">a) Obliga a que todos los equipos tengan exactamente los mismos atributos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-4','b',this)">b) Permite almacenar equipos con características técnicas muy diferentes en la misma colección sin desperdiciar espacio.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-4','c',this)">c) Elimina la necesidad de realizar copias de seguridad.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q13-4"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q13-5" data-correct="b">
+                <p class="quiz-q">5. ¿Qué método de Mongosh recupera documentos que cumplan un criterio específico?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-5','a',this)">a) db.coleccion.insertOne({...})</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-5','b',this)">b) db.coleccion.find({...})</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q13-5','c',this)">c) db.coleccion.drop()</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q13-5"></p>
+              </div>
+            </div>
+
+            <p class="answer-key-foot">Clave de respuestas correctas (Lección 1.3): 1. b · 2. a · 3. c · 4. b · 5. b</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           LECCIÓN 1.4
+      ====================================================================== -->
+      <section class="lesson-scroll" id="leccion-1-4" aria-labelledby="titulo-1-4">
+        <div class="lesson-banner">
+          <div>
+            <p class="lesson-kicker">Módulo I · Tema 1 · Lección 1.4</p>
+            <h2 class="lesson-title" id="titulo-1-4">Instalación y herramientas de MongoDB</h2>
+          </div>
+          <span class="lesson-badge">Puerto 27017 · Mongosh &amp; Compass</span>
+        </div>
+
+        <div class="lesson-body">
+          <!-- 1. Objetivo -->
+          <div class="objective-banner">
+            <h3 class="block-heading">1. 🎯 Objetivo</h3>
+            <p>
+              Instalar y configurar correctamente el entorno local de trabajo de MongoDB, siendo capaz de iniciar el servidor de base de datos y conectarse mediante la consola interactiva (<code>Mongosh</code>) y la interfaz gráfica (<code>MongoDB Compass</code>).
+            </p>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 2. Explicación sencilla -->
+            <article class="block-card">
+              <h3 class="block-heading">2. 💡 Explicación sencilla</h3>
+              <p>
+                Trabajar con MongoDB implica preparar un ecosistema compuesto por un motor central y herramientas de comunicación, similar a la apertura de un <strong>banco moderno</strong>:
+              </p>
+
+              <div class="interactive-lab">
+                <p class="interactive-lab-title">Ecosistema del banco moderno · Selecciona una pieza</p>
+                <div class="tab-row" role="group" aria-label="Herramientas del ecosistema MongoDB">
+                  <button type="button" class="tab-btn is-active" aria-pressed="true" onclick="selectTool14('mongod', this)">mongod (Bóveda)</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectTool14('mongosh', this)">Mongosh (Línea directa)</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectTool14('compass', this)">Compass (Ventanilla)</button>
+                  <button type="button" class="tab-btn" aria-pressed="false" onclick="selectTool14('atlas', this)">Atlas (Nube)</button>
+                </div>
+                <div class="lab-stage" id="lab-stage-1-4">
+                  <strong>MongoDB Community Server (<code>mongod</code>) — La bóveda y los cajeros internos:</strong> servicio principal en segundo plano que recibe peticiones, guarda formularios en disco duro y los entrega cuando se solicitan.
+                </div>
+              </div>
+
+              <ul class="analogy-list">
+                <li class="analogy-item"><strong><code>mongod</code> (La bóveda):</strong> motor central que escucha peticiones en el puerto predeterminado <code>27017</code>.</li>
+                <li class="analogy-item"><strong><code>Mongosh</code> (Línea telefónica directa):</strong> terminal de comandos en JavaScript; rápida, precisa y automatizable.</li>
+                <li class="analogy-item"><strong><code>MongoDB Compass</code> (Ventanilla táctil):</strong> GUI oficial para ver documentos como fichas y filtrar sin memorizar comandos.</li>
+                <li class="analogy-item"><strong><code>MongoDB Atlas</code> (Sucursal en la nube):</strong> servicio opcional en internet para colaborar sin instalación local.</li>
+              </ul>
+            </article>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <article class="block-card">
+              <h3 class="block-heading">3. ⚠️ ¿Por qué es importante?</h3>
+              <p>
+                Dominar tanto la consola como la herramienta visual garantiza estabilidad, seguridad y agilidad durante el desarrollo del proyecto de inventario y préstamos.
+              </p>
+
+              <div class="pillars-grid">
+                <div class="pillar-tile">
+                  <h4>Independencia local</h4>
+                  <p>Prueba registros de préstamos, devoluciones tardías y depura errores sin depender de internet ni arriesgar datos reales.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Diagnóstico visual</h4>
+                  <p>Con Compass auditas si los documentos mantienen estructura limpia, detectas campos mal escritos y analizas consultas.</p>
+                </div>
+                <div class="pillar-tile">
+                  <h4>Seguridad y respaldo</h4>
+                  <p>Gestionar la URI <code>mongodb://localhost:27017</code> junto con <code>mongodump</code> y <code>mongorestore</code> prepara para credenciales y backups.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- 4. Ejemplo práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">4. 💻 Ejemplo práctico (Préstamo inicial)</h3>
+              <div class="console-wrap">
+                <div class="console-topbar">
+                  <div class="console-dots" aria-hidden="true">
+                    <span class="console-dot dot-fire"></span>
+                    <span class="console-dot dot-gold"></span>
+                    <span class="console-dot dot-jade"></span>
+                    <span class="console-title">mongosh · localhost:27017</span>
+                  </div>
+                  <div class="console-actions">
+                    <button type="button" class="btn-console" onclick="toggleOutput('out-1-4', this)">Ver salida</button>
+                    <button type="button" class="btn-console is-accent" onclick="copyConsoleCode('code-1-4', this)">Copiar</button>
+                  </div>
+                </div>
+                <pre class="console-pre" id="code-1-4"><code><span class="tok-cmt">// 1. Verificar versión del servidor y cambiar a la BD del proyecto</span>
+<span class="tok-cmd">db.version</span>();
+<span class="tok-cmd">use</span> inventario_prestamos;
+
+<span class="tok-cmt">// 2. Registrar un documento en la colección "prestamos"</span>
+<span class="tok-cmd">db.prestamos.insertOne</span>({
+  codigoPrestamo: <span class="tok-str">"PREST-2026-001"</span>,
+  solicitante: <span class="tok-str">"Ana Torres"</span>,
+  equipoCodigo: <span class="tok-str">"INV-2026-045"</span>,
+  fechaSalida: <span class="tok-cmd">new Date</span>(<span class="tok-str">"2026-05-10"</span>),
+  devuelto: <span class="tok-num">false</span>
+});
+
+<span class="tok-cmt">// 3. Listar colecciones creadas y visualizar el préstamo</span>
+<span class="tok-cmd">show</span> collections;
+<span class="tok-cmd">db.prestamos.find</span>({ devuelto: <span class="tok-num">false</span> });</code></pre>
+                <pre class="console-output" id="out-1-4"><code>7.0.12
+switched to db inventario_prestamos
+{ acknowledged: true, insertedId: ObjectId("6641c010e4b01a2f8c9d3001") }
+prestamos
+[
+  {
+    _id: ObjectId("6641c010e4b01a2f8c9d3001"),
+    codigoPrestamo: "PREST-2026-001",
+    solicitante: "Ana Torres",
+    equipoCodigo: "INV-2026-045",
+    fechaSalida: ISODate("2026-05-10T00:00:00.000Z"),
+    devuelto: false
+  }
+]</code></pre>
+              </div>
+              <p class="code-explain">
+                <code>db.version()</code> confirma que <code>mongod</code> responde. Aunque ejecutes <code>use inventario_prestamos</code>, MongoDB crea físicamente la base de datos y la colección en el instante en que <code>insertOne()</code> guarda el primer documento.
+              </p>
+            </article>
+
+            <!-- 5. Ejercicio práctico -->
+            <article class="block-card">
+              <h3 class="block-heading">5. 🏋️ Ejercicio práctico (Compass + Mongosh)</h3>
+              <p><strong>Reto:</strong> combinar la interfaz gráfica de Compass con la terminal Mongosh.</p>
+              <ul class="exercise-checklist">
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s14-1" onchange="toggleStep(this)">
+                    <span class="step-text">Abre MongoDB Compass, conéctate a <code>mongodb://localhost:27017</code> y crea la BD <code>taller_herramientas</code> con la colección <code>equipos</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s14-2" onchange="toggleStep(this)">
+                    <span class="step-text">En Compass usa <em>Add Data &gt; Insert Document</em> para agregar <code>nombre: "Multímetro Digital"</code>, <code>laboratorio: "Electrónica"</code> y <code>operativo: true</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s14-3" onchange="toggleStep(this)">
+                    <span class="step-text">En Mongosh ejecuta <code>use taller_herramientas</code> y verifica el documento con <code>db.equipos.find()</code>.</span>
+                  </label>
+                </li>
+                <li>
+                  <label class="step-label">
+                    <input type="checkbox" data-step-id="s14-4" onchange="toggleStep(this)">
+                    <span class="step-text">Cambia <code>operativo</code> a <code>false</code> ejecutando <code>db.equipos.updateOne({ nombre: "Multímetro Digital" }, { $set: { operativo: false } })</code> y pulsa <em>Refresh</em> en Compass.</span>
+                  </label>
+                </li>
+              </ul>
+              <div class="expected-box">
+                <strong>Resultado esperado:</strong> comprobar en tiempo real cómo los cambios realizados en la consola Mongosh se reflejan instantáneamente al refrescar MongoDB Compass.
+              </div>
+            </article>
+          </div>
+
+          <!-- 6. Cuestionario -->
+          <div class="quiz-card" aria-labelledby="quiz-titulo-1-4">
+            <div class="quiz-header-row">
+              <h3 class="block-heading" id="quiz-titulo-1-4">6. 🧠 Cuestionario · Lección 1.4</h3>
+              <span class="quiz-score-pill" id="score-pill-1-4">0 / 5 correctas</span>
+            </div>
+
+            <div class="quiz-grid">
+              <div class="quiz-item" data-qid="q14-1" data-correct="b">
+                <p class="quiz-q">1. ¿Cuál es la función principal del proceso mongod en una instalación de MongoDB?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-1','a',this)">a) Es el editor visual para diseñar pantallas web.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-1','b',this)">b) Es el servicio principal del servidor de base de datos que gestiona almacenamiento y peticiones.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-1','c',this)">c) Es un comando exclusivo para borrar bases antiguas.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q14-1"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q14-2" data-correct="a">
+                <p class="quiz-q">2. ¿Qué herramienta ofrece una interfaz gráfica (GUI) para explorar colecciones sin escribir comandos?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-2','a',this)">a) MongoDB Compass.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-2','b',this)">b) Mongosh.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-2','c',this)">c) Node.js.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q14-2"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q14-3" data-correct="c">
+                <p class="quiz-q">3. ¿Cuál es el puerto de red predeterminado en el que escucha un servidor local de MongoDB?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-3','a',this)">a) 3306</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-3','b',this)">b) 8080</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-3','c',this)">c) 27017</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q14-3"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q14-4" data-correct="b">
+                <p class="quiz-q">4. ¿En qué momento se crea físicamente una nueva base de datos tras ejecutar use mi_proyecto?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-4','a',this)">a) Inmediatamente al escribir use, aunque esté vacía.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-4','b',this)">b) En el momento en que se inserta el primer documento dentro de una de sus colecciones.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-4','c',this)">c) Únicamente después de reiniciar la computadora.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q14-4"></p>
+              </div>
+
+              <div class="quiz-item" data-qid="q14-5" data-correct="a">
+                <p class="quiz-q">5. ¿Qué ventaja ofrece combinar Mongosh y MongoDB Compass en el proyecto?</p>
+                <div class="quiz-options">
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-5','a',this)">a) Permite ejecutar consultas rápidas y scripts en consola mientras se audita visualmente la estructura de datos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-5','b',this)">b) Duplica automáticamente todos los registros en dos servidores distintos.</button>
+                  <button type="button" class="quiz-opt-btn" onclick="answerQuiz('q14-5','c',this)">c) Convierte la base NoSQL en una hoja de cálculo tradicional.</button>
+                </div>
+                <p class="quiz-feedback" id="fb-q14-5"></p>
+              </div>
+            </div>
+
+            <p class="answer-key-foot">Clave de respuestas correctas (Lección 1.4): 1. b · 2. a · 3. c · 4. b · 5. a</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="codex-footer">
+      <p><strong>Fuentes de estudio:</strong> Lección 1.1 (¿Qué es una base de datos?), Lección 1.2 (Bases de datos NoSQL), Lección 1.3 (¿Qué es MongoDB y cómo funciona?) y Lección 1.4 (Instalación y herramientas de MongoDB) — Módulo I, Tema 1.</p>
+      <p>Proyecto integrador: Sistema de Gestión de Inventario y Préstamos de Equipos Tecnológicos.</p>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const appState = {
+      answers: {},
+      steps: {}
+    };
+
+    const TOTAL_QUESTIONS = 20;
+    const TOTAL_STEPS = 16;
+
+    const HIERARCHY_11_TEXT = {
+      bd: `<strong>Archivador <code>InventarioUPLA</code>:</strong> contenedor superior que resguarda todas las cajas de inventario y préstamos de la universidad.`,
+      col: `<strong>Caja <code>equipos</code> (Colección):</strong> carpeta organizadora dentro del archivador que agrupa documentos del mismo dominio sin exigir columnas idénticas.`,
+      doc: `<strong>Ficha <code>LAP-001</code> (Documento BSON):</strong> registro individual de la laptop Lenovo LOQ con sus pares campo-valor y su código único <code>_id</code>.`,
+      campo: `<strong>Dato <code>estado: "Disponible"</code> (Campo):</strong> cada propiedad específica anotada en la ficha para consultar o actualizar el equipo.`
+    };
+
+    const MODEL_12_HTML = {
+      nosql: `<div class="node-grid">
+        <div class="node-box is-highlighted">
+          <span class="node-label">Documento 1 · Laptop</span>
+          <code>codigo: "LAP-002"</code><br>
+          <code>memoriaRAM: "16 GB"</code><br>
+          <code>procesador: "Intel Core i5"</code>
+        </div>
+        <div class="node-box is-highlighted">
+          <span class="node-label">Documento 2 · Proyector</span>
+          <code>codigo: "PROY-009"</code><br>
+          <code>lumenes: 3600</code><br>
+          <code>resolucion: "Full HD"</code>
+        </div>
+      </div>`,
+      sql: `<div class="node-grid">
+        <div class="node-box">
+          <span class="node-label">Fila 1 · Laptop (columnas fijas)</span>
+          <code>codigo: "LAP-002"</code> · <code>ram: "16 GB"</code> · <code>lumenes: NULL</code> · <code>resolucion: NULL</code>
+        </div>
+        <div class="node-box">
+          <span class="node-label">Fila 2 · Proyector (celdas vacías)</span>
+          <code>codigo: "PROY-009"</code> · <code>ram: NULL</code> · <code>lumenes: 3600</code> · <code>resolucion: "Full HD"</code>
+        </div>
+      </div>`
+    };
+
+    const PIPELINE_13_TEXT = {
+      json: `<strong>1. Escritura legible (JSON):</strong> el desarrollador redacta pares clave-valor, subdocumentos <code>{ ... }</code> y arreglos <code>["HDMI", "VGA", "USB"]</code> con sintaxis clara.`,
+      bson: `<strong>2. Traducción binaria (BSON):</strong> MongoDB convierte el documento internamente a binario compacto, distinguiendo con precisión fechas, enteros y arreglos en milisegundos.`,
+      oid: `<strong>3. Sello automático (<code>_id</code>):</strong> si el documento no trae un identificador, el motor estampa un <code>ObjectId</code> único irrepetible como código de barras.`
+    };
+
+    const TOOLS_14_TEXT = {
+      mongod: `<strong>MongoDB Community Server (<code>mongod</code>) — La bóveda:</strong> servicio principal en segundo plano que recibe peticiones en el puerto <code>27017</code>, guarda los documentos en disco duro y los entrega al instante.`,
+      mongosh: `<strong>MongoDB Shell (<code>Mongosh</code>) — La línea directa:</strong> consola interactiva en texto con instrucciones JavaScript; ágil para consultas rápidas y automatización.`,
+      compass: `<strong>MongoDB Compass — La ventanilla táctil:</strong> interfaz gráfica oficial para auditar colecciones, insertar documentos y analizar consultas visualmente.`,
+      atlas: `<strong>MongoDB Atlas — La sucursal en la nube:</strong> servicio opcional alojado en internet para crear bases de datos en equipo sin instalación local.`
+    };
+
+    function setTabGroupActive(btn) {
+      if (!btn || !btn.parentElement) return;
+      const buttons = btn.parentElement.querySelectorAll('.tab-btn');
+      buttons.forEach(function (item) {
+        item.classList.remove('is-active');
+        item.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('is-active');
+      btn.setAttribute('aria-pressed', 'true');
+    }
+
+    function selectHierarchy11(key, btn) {
+      setTabGroupActive(btn);
+      const stage = document.getElementById('lab-stage-1-1');
+      if (stage && HIERARCHY_11_TEXT[key]) {
+        stage.innerHTML = HIERARCHY_11_TEXT[key];
+      }
+    }
+
+    function selectModel12(key, btn) {
+      setTabGroupActive(btn);
+      const stage = document.getElementById('lab-stage-1-2');
+      if (stage && MODEL_12_HTML[key]) {
+        stage.innerHTML = MODEL_12_HTML[key];
+      }
+    }
+
+    function selectPipeline13(key, btn) {
+      setTabGroupActive(btn);
+      const stage = document.getElementById('lab-stage-1-3');
+      if (stage && PIPELINE_13_TEXT[key]) {
+        stage.innerHTML = PIPELINE_13_TEXT[key];
+      }
+    }
+
+    function selectTool14(key, btn) {
+      setTabGroupActive(btn);
+      const stage = document.getElementById('lab-stage-1-4');
+      if (stage && TOOLS_14_TEXT[key]) {
+        stage.innerHTML = TOOLS_14_TEXT[key];
+      }
+    }
+
+    function toggleOutput(outputId, btn) {
+      const el = document.getElementById(outputId);
+      if (!el) return;
+      const visible = el.classList.toggle('is-visible');
+      if (btn) {
+        btn.textContent = visible ? `Ocultar salida` : `Ver salida`;
+      }
+    }
+
+    function copyConsoleCode(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre) return;
+      const rawText = pre.innerText || pre.textContent || ``;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(rawText).then(function () {
+          if (btn) {
+            const prev = btn.textContent;
+            btn.textContent = `Copiado`;
+            setTimeout(function () { btn.textContent = prev; }, 1400);
+          }
+        }).catch(function () {
+          if (btn) btn.textContent = `Listo`;
+        });
+      }
+    }
+
+    function applyQuizVisual(qid, choice) {
+      const card = document.querySelector(`.quiz-item[data-qid="${qid}"]`);
+      if (!card) return;
+      const correct = card.getAttribute('data-correct');
+      const buttons = card.querySelectorAll('.quiz-opt-btn');
+      const fb = document.getElementById(`fb-${qid}`);
+
+      buttons.forEach(function (btn, idx) {
+        const letter = idx === 0 ? `a` : idx === 1 ? `b` : `c`;
+        btn.classList.remove('is-correct', 'is-wrong');
+        if (choice && letter === choice) {
+          btn.classList.add(choice === correct ? 'is-correct' : 'is-wrong');
+        }
+      });
+
+      if (fb) {
+        if (!choice) {
+          fb.textContent = ``;
+          fb.className = `quiz-feedback`;
+        } else if (choice === correct) {
+          fb.textContent = `Correcto.`;
+          fb.className = `quiz-feedback ok`;
+        } else {
+          fb.textContent = `Respuesta incorrecta. Intenta otra opción o revisa la clave al pie.`;
+          fb.className = `quiz-feedback err`;
+        }
+      }
+    }
+
+    function answerQuiz(qid, choice, btn) {
+      appState.answers[qid] = choice;
+      applyQuizVisual(qid, choice);
+      updateProgressUI();
+      persistAppState();
+    }
+
+    function toggleStep(checkbox) {
+      if (!checkbox) return;
+      const stepId = checkbox.getAttribute('data-step-id');
+      if (!stepId) return;
+      appState.steps[stepId] = Boolean(checkbox.checked);
+      const label = checkbox.closest('.step-label');
+      if (label) {
+        label.classList.toggle('is-done', Boolean(checkbox.checked));
+      }
+      updateProgressUI();
+      persistAppState();
+    }
+
+    function updateProgressUI() {
+      const lessons = [`11`, `12`, `13`, `14`];
+      let totalCorrect = 0;
+
+      lessons.forEach(function (code) {
+        let lessonScore = 0;
+        for (let i = 1; i <= 5; i += 1) {
+          const qid = `q${code}-${i}`;
+          const card = document.querySelector(`.quiz-item[data-qid="${qid}"]`);
+          if (card && appState.answers[qid] && appState.answers[qid] === card.getAttribute('data-correct')) {
+            lessonScore += 1;
+          }
+        }
+        totalCorrect += lessonScore;
+        const pill = document.getElementById(`score-pill-${code[0]}-${code[1]}`);
+        if (pill) {
+          pill.textContent = `${lessonScore} / 5 correctas`;
+        }
+      });
+
+      let doneSteps = 0;
+      const allCheckboxes = document.querySelectorAll('input[type="checkbox"][data-step-id]');
+      allCheckboxes.forEach(function (cb) {
+        const sid = cb.getAttribute('data-step-id');
+        if (sid && appState.steps[sid]) doneSteps += 1;
+      });
+
+      const quizStat = document.getElementById('global-quiz-stat');
+      const stepStat = document.getElementById('global-step-stat');
+      const fill = document.getElementById('global-progress-fill');
+
+      if (quizStat) quizStat.textContent = `Cuestionarios: ${totalCorrect} / ${TOTAL_QUESTIONS} correctas`;
+      if (stepStat) stepStat.textContent = `Práctica: ${doneSteps} / ${allCheckboxes.length} pasos`;
+
+      const combinedTotal = TOTAL_QUESTIONS + allCheckboxes.length;
+      const pct = combinedTotal > 0 ? Math.round(((totalCorrect + doneSteps) / combinedTotal) * 100) : 0;
+      if (fill) fill.style.width = `${pct}%`;
+    }
+
+    function resetAllProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar progreso`;
+          }
+        }, 4000);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar progreso`;
+
+      appState.answers = {};
+      appState.steps = {};
+
+      document.querySelectorAll('.quiz-item').forEach(function (card) {
+        const qid = card.getAttribute('data-qid');
+        if (qid) applyQuizVisual(qid, null);
+      });
+
+      document.querySelectorAll('input[type="checkbox"][data-step-id]').forEach(function (cb) {
+        cb.checked = false;
+        const label = cb.closest('.step-label');
+        if (label) label.classList.remove('is-done');
+      });
+
+      updateProgressUI();
+      persistAppState();
+    }
+
+    async function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Persistencia silenciosa en entorno sandbox */
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.answers && typeof saved.answers === 'object') {
+              appState.answers = saved.answers;
+              Object.keys(appState.answers).forEach(function (qid) {
+                applyQuizVisual(qid, appState.answers[qid]);
+              });
+            }
+            if (saved.steps && typeof saved.steps === 'object') {
+              appState.steps = saved.steps;
+              document.querySelectorAll('input[type="checkbox"][data-step-id]').forEach(function (cb) {
+                const sid = cb.getAttribute('data-step-id');
+                if (sid && appState.steps[sid]) {
+                  cb.checked = true;
+                  const label = cb.closest('.step-label');
+                  if (label) label.classList.add('is-done');
+                }
+              });
+            }
+          }
+        } catch (err) {
+          /* Ignora si no hay estado previo */
+        }
+      }
+
+      updateProgressUI();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 01</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="sonnet">
+  <title>Módulo I · Tema 3: Operaciones CRUD en MongoDB — Códice de Inventario</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and parchment surfaces (Sonnet adapted to rustic Norse vellum) */
+      --background: #F2E6CE;
+      --surface-container-low: #F8F0DF;
+      --surface-container: #E8D7B7;
+      --surface-container-high: #DEC79F;
+
+      /* Ink */
+      --on-surface: #231912;
+      --on-surface-variant: #523F30;
+
+      /* Rules and metallic borders */
+      --outline: #9A7434;
+      --outline-variant: #CBB489;
+      --iron-border: #6D5843;
+
+      /* Accents */
+      --primary: #8C2719;
+      --primary-hover: #701D12;
+      --on-primary: #FAF3E3;
+      --primary-container: #F2DDD6;
+      --on-primary-container: #5C160D;
+      --secondary: #2B4A3E;
+      --secondary-container: #DFEAE3;
+      --on-secondary-container: #1B332A;
+      --tertiary: #9A7434;
+      --error: #8F1D18;
+      --on-error: #FAF3E3;
+      --error-container: #F6DFDC;
+
+      /* Semantic */
+      --positive: #22543D;
+      --positive-container: #E1EFE6;
+      --warning: #7D4E12;
+      --warning-container: #F6E6CA;
+      --focus: #8C2719;
+
+      /* Terminal dark slate (explicitly requested dark terminal code blocks) */
+      --terminal-bg: #1A1511;
+      --terminal-header: #261E17;
+      --terminal-border: #785B31;
+      --terminal-text: #F2E7D3;
+      --terminal-kw: #E8A849;
+      --terminal-str: #8ED19B;
+      --terminal-num: #E68A73;
+      --terminal-cmt: #ABA08E;
+      --terminal-btn: #362B21;
+      --terminal-btn-hover: #4A3B2D;
+
+      /* Data series */
+      --data-1: #8C2719;
+      --data-2: #2B4A3E;
+      --data-3: #9A7434;
+      --data-4: #465B6E;
+      --data-context: #B5A38A;
+
+      /* Typography */
+      --font-headline: 'Cinzel', 'Crimson Pro', Georgia, serif;
+      --font-body: 'Crimson Pro', Georgia, serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --display-size: clamp(2rem, 1.3rem + 3vw, 3.25rem);
+      --headline-size: clamp(1.45rem, 1.15rem + 1.2vw, 2rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.15rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --gilt-rule: 1px solid var(--outline);
+      --gilt-rule-thick: 2px solid var(--outline);
+      --gilt-frame-inset: 6px;
+      --paper-vignette: inset 0 0 90px rgb(92 62 24 / 0.16);
+      --scroll-shadow: 0 10px 30px rgb(35 25 18 / 0.10), 0 2px 6px rgb(35 25 18 / 0.08);
+      --soft-lift: 0 6px 18px rgb(35 25 18 / 0.14);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      box-shadow: var(--paper-vignette);
+      min-height: 100vh;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      max-width: 1140px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.18;
+    }
+
+    p {
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    code {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      background-color: var(--surface-container);
+      color: var(--on-primary-container);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+
+    /* Hero Scroll Title Block (Sonnet's Gilt Double Frame - used once) */
+    .hero-scroll {
+      background-color: var(--surface-container-low);
+      border: var(--gilt-rule-thick);
+      outline: var(--gilt-rule);
+      outline-offset: calc(-1 * var(--gilt-frame-inset));
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+      box-shadow: var(--scroll-shadow);
+      position: relative;
+    }
+
+    .hero-crest {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-sm);
+      color: var(--primary);
+    }
+
+    .hero-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .hero-title {
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--on-surface);
+      margin-bottom: var(--space-sm);
+    }
+
+    .hero-title span {
+      color: var(--primary);
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 auto var(--space-lg);
+    }
+
+    /* Runic divider */
+    .rune-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      margin: var(--space-md) auto;
+      max-width: 540px;
+      color: var(--outline);
+    }
+    .rune-divider::before,
+    .rune-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--outline);
+    }
+
+    /* CRUD Navigation & Mastery Strip */
+    .crud-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-lg);
+      text-align: left;
+    }
+
+    .crud-rune-link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--rounded);
+      text-decoration: none;
+      color: var(--on-surface);
+      transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+      min-height: 44px;
+    }
+
+    .crud-rune-link:hover {
+      background-color: var(--surface-container);
+      transform: translateY(-2px);
+      box-shadow: var(--soft-lift);
+    }
+
+    .crud-rune-letter {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.35rem;
+      color: var(--primary);
+      min-width: 2rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .crud-rune-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .crud-rune-code {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    .crud-rune-title {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.25;
+    }
+
+    /* Global Mastery Bar */
+    .mastery-bar-wrap {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .mastery-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .mastery-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 12px;
+      background-color: var(--surface-container);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+      min-width: 100px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--secondary);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    /* Buttons */
+    .btn-rustic {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.6rem 1rem;
+      min-height: 44px;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: 1px solid var(--primary);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-rustic:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-rustic:active {
+      transform: translateY(1px);
+    }
+
+    .btn-rustic-outline {
+      background-color: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-rustic-outline:hover {
+      background-color: var(--primary-container);
+    }
+
+    .btn-rustic-secondary {
+      background-color: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-primary);
+    }
+
+    .btn-rustic-secondary:hover {
+      background-color: var(--on-secondary-container);
+    }
+
+    /* Lesson Parchment Card */
+    .lesson-card {
+      background-color: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-top: 5px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--scroll-shadow);
+      padding: var(--space-xl) var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+      position: relative;
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+
+    .lesson-id-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .lesson-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      background-color: var(--primary);
+      color: var(--on-primary);
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--rounded);
+    }
+
+    .crud-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      border: 1px solid var(--secondary);
+      background-color: var(--secondary-container);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--rounded-full);
+    }
+
+    .lesson-title {
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .lesson-seal {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      color: var(--primary);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    /* Section Styling inside Lesson Cards */
+    .lesson-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* 1. Objective Banner */
+    .objective-box {
+      background-color: var(--surface-container);
+      border-left: 4px solid var(--outline);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+    }
+
+    .objective-box p {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    /* Two-column editorial grid inside lesson */
+    .lesson-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .lesson-two-col-even {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Sonnet Drop Cap on first explanation paragraph */
+    .drop-cap::first-letter {
+      float: left;
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 3.1em;
+      line-height: 0.85;
+      padding: 0.05em 0.12em 0 0;
+      color: var(--primary);
+    }
+
+    .analogy-list {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-sm) 0 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .analogy-item {
+      background-color: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .analogy-item strong {
+      color: var(--primary);
+    }
+
+    /* Interactive Mini-Lab Panels inside Explanation */
+    .mini-lab {
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .mini-lab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-xs);
+    }
+
+    .mini-lab-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    .lab-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .lab-btn {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      padding: 0.45rem 0.7rem;
+      min-height: 44px;
+      border: 1px solid var(--outline);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .lab-btn:hover {
+      background-color: var(--surface-container);
+    }
+
+    .lab-btn.is-active {
+      background-color: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    .lab-stage {
+      background-color: var(--surface-container-low);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .lab-status-pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-right: var(--space-xs);
+    }
+
+    .pill-memory {
+      background-color: var(--warning-container);
+      color: var(--warning);
+      border: 1px solid var(--outline);
+    }
+
+    .pill-disk {
+      background-color: var(--positive-container);
+      color: var(--positive);
+      border: 1px solid var(--secondary);
+    }
+
+    .pill-error {
+      background-color: var(--error-container);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+
+    /* 3. Why It Matters List */
+    .importance-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .importance-card {
+      background-color: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+    }
+
+    .importance-card strong {
+      display: block;
+      color: var(--secondary);
+      font-family: var(--font-headline);
+      font-size: 0.98rem;
+      margin-bottom: 0.15rem;
+    }
+
+    /* 4. Terminal Code Block (Dark Forge Terminal) */
+    .terminal-box {
+      background-color: var(--terminal-bg);
+      color: var(--terminal-text);
+      border: 2px solid var(--terminal-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      box-shadow: var(--soft-lift);
+    }
+
+    .terminal-header {
+      background-color: var(--terminal-header);
+      padding: var(--space-xs) var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--terminal-border);
+    }
+
+    .terminal-title-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--terminal-kw);
+    }
+
+    .terminal-dots {
+      display: inline-flex;
+      gap: var(--space-xs);
+    }
+
+    .terminal-dot {
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: var(--rounded-full);
+      background-color: var(--terminal-border);
+      display: inline-block;
+    }
+
+    .terminal-dot-accent {
+      background-color: var(--terminal-kw);
+    }
+
+    .copy-btn {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      background-color: var(--terminal-btn);
+      color: var(--terminal-text);
+      border: 1px solid var(--terminal-border);
+      border-radius: var(--rounded);
+      padding: 0.35rem 0.75rem;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .copy-btn:hover {
+      background-color: var(--terminal-btn-hover);
+    }
+
+    .terminal-pre {
+      margin: 0;
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--terminal-text);
+    }
+
+    .tk-cmt { color: var(--terminal-cmt); font-style: italic; }
+    .tk-kw { color: var(--terminal-kw); font-weight: 600; }
+    .tk-str { color: var(--terminal-str); }
+    .tk-num { color: var(--terminal-num); }
+
+    .code-caption {
+      font-size: 0.96rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* 5. Practical Exercise Checklist */
+    .exercise-panel {
+      background-color: var(--surface-container);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .exercise-intro {
+      font-style: italic;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+    }
+
+    .exercise-steps {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .exercise-step {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background-color: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .step-check-btn {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline);
+      background-color: var(--background);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-check-btn.is-done {
+      background-color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    .step-text.is-done {
+      text-decoration: line-through;
+      color: var(--on-surface-variant);
+    }
+
+    /* 6. Interactive Quiz Section */
+    .quiz-panel {
+      border-top: 2px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .quiz-score-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+    }
+
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background-color: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .quiz-question {
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.96rem;
+      line-height: 1.4;
+      padding: 0.55rem 0.75rem;
+      min-height: 44px;
+      border: 1px solid var(--outline-variant);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt-btn:hover {
+      background-color: var(--surface-container);
+      border-color: var(--outline);
+    }
+
+    .quiz-opt-btn.is-correct {
+      background-color: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 600;
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background-color: var(--error-container);
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    .quiz-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      text-transform: uppercase;
+      min-width: 1.4rem;
+    }
+
+    .quiz-feedback {
+      font-size: 0.88rem;
+      line-height: 1.4;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      display: none;
+    }
+
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+
+    .quiz-feedback.is-ok {
+      background-color: var(--positive-container);
+      color: var(--positive);
+    }
+
+    .quiz-feedback.is-bad {
+      background-color: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Answer key in small print at bottom of each lesson card */
+    .answer-key-foot {
+      margin-top: var(--space-xs);
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.03em;
+    }
+
+    /* Inline SVG schematic styling */
+    .viking-diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin-top: var(--space-xs);
+    }
+
+    /* Footer */
+    .codex-footer {
+      text-align: center;
+      padding: var(--space-lg) var(--space-md);
+      border-top: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-size: 0.92rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 820px) {
+      .lesson-two-col,
+      .lesson-two-col-even {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .hero-scroll,
+      .lesson-card {
+        padding: var(--space-lg) var(--space-md);
+      }
+      .crud-nav-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--iron-border:#8fa79a;--primary:#0b6e5f;--primary-hover:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--secondary-container:#e0f3ec;--on-secondary-container:#1b2621;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--error-container:#fdeae7;--positive:#0b6e5f;--positive-container:#e0f3ec;--warning:#855600;--warning-container:#fcf0d2;--focus:#0b6e5f;--terminal-bg:#1e1b2e;--terminal-header:#2c2842;--terminal-border:#45405f;--terminal-text:#eeeaf8;--terminal-kw:#c3a6ff;--terminal-str:#9fe0b4;--terminal-num:#ffd27a;--terminal-cmt:#aaa5c0;--terminal-btn:#2c2842;--terminal-btn-hover:#2c2842;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#1d5f99;--data-context:#855600;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-subtitle,.crud-nav-grid,.mastery-bar-wrap{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO SCROLL -->
+    <header class="hero-scroll">
+      <div class="hero-crest" aria-hidden="true">
+        <svg width="78" height="48" viewBox="0 0 78 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M39 6L46 16H68L54 27L59 41L39 33L19 41L24 27L10 16H32L39 6Z" stroke="currentColor" stroke-width="2" fill="var(--primary-container)"/>
+          <circle cx="39" cy="24" r="6" stroke="var(--outline)" stroke-width="2" fill="var(--surface-container-low)"/>
+          <path d="M4 24H15M63 24H74" stroke="var(--outline)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="hero-kicker">Módulo I · Modelado JSON/BSON · Tema 3</div>
+      <h1 class="hero-title">Operaciones <span>CRUD</span> en MongoDB</h1>
+      <p class="hero-subtitle">
+        Códice práctico del Almacén de Inventario y Préstamos Tecnológicos: domina la creación, inserción, consulta, actualización y eliminación de documentos en cuatro lecciones esenciales.
+      </p>
+
+      <div class="rune-divider" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L16 12L12 22L8 12L12 2Z" stroke="currentColor" stroke-width="1.5" fill="var(--surface-container)"/>
+        </svg>
+      </div>
+
+      <nav aria-label="Navegación de lecciones CRUD" class="crud-nav-grid">
+        <a href="#leccion-3-1" class="crud-rune-link">
+          <span class="crud-rune-letter">I</span>
+          <span class="crud-rune-meta">
+            <span class="crud-rune-code">Lección 3.1 · Contenedores</span>
+            <span class="crud-rune-title">Bases de datos y colecciones</span>
+          </span>
+        </a>
+        <a href="#leccion-3-2" class="crud-rune-link">
+          <span class="crud-rune-letter">C</span>
+          <span class="crud-rune-meta">
+            <span class="crud-rune-code">Lección 3.2 · Create</span>
+            <span class="crud-rune-title">Inserción de documentos</span>
+          </span>
+        </a>
+        <a href="#leccion-3-3" class="crud-rune-link">
+          <span class="crud-rune-letter">R</span>
+          <span class="crud-rune-meta">
+            <span class="crud-rune-code">Lección 3.3 · Read</span>
+            <span class="crud-rune-title">Consulta de documentos</span>
+          </span>
+        </a>
+        <a href="#leccion-3-4" class="crud-rune-link">
+          <span class="crud-rune-letter">U·D</span>
+          <span class="crud-rune-meta">
+            <span class="crud-rune-code">Lección 3.4 · Update / Delete</span>
+            <span class="crud-rune-title">Actualización y eliminación</span>
+          </span>
+        </a>
+      </nav>
+
+      <div class="mastery-bar-wrap">
+        <div class="mastery-status">
+          <span class="mastery-label" id="global-mastery-text">Dominio del códice: 0 / 20 aciertos</span>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="global-progress-fill"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-rustic btn-rustic-outline" id="reset-all-btn" onclick="resetAllProgress(this)">
+          Reiniciar cuestionarios
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         LECCIÓN 3.1: CREACIÓN DE BASES DE DATOS Y COLECCIONES
+         ========================================================= -->
+    <article class="lesson-card" id="leccion-3-1">
+      <header class="lesson-header">
+        <div>
+          <div class="lesson-id-row">
+            <span class="lesson-badge">Lección 3.1</span>
+            <span class="crud-tag">Contenedores · Lazy Creation</span>
+          </div>
+          <h2 class="lesson-title">Creación de bases de datos y colecciones</h2>
+        </div>
+        <div class="lesson-seal" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7L12 3L21 7V17L12 21L3 17V7Z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M3 7L12 11L21 7M12 11V21" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>RUNA I</span>
+        </div>
+      </header>
+
+      <!-- 1. Objetivo -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🎯 Objetivo</h3>
+        <div class="objective-box">
+          <p>Comprender el mecanismo de creación perezosa (<em>lazy creation</em>) de bases de datos y colecciones en MongoDB, logrando crear, inspeccionar y administrar contenedores de datos de forma implícita y explícita.</p>
+        </div>
+      </section>
+
+      <!-- 2. Explicación sencilla -->
+      <section class="lesson-section">
+        <h3 class="section-heading">💡 Explicación sencilla</h3>
+        <div class="lesson-two-col">
+          <div>
+            <p class="drop-cap">A diferencia de los sistemas tradicionales donde debes construir toda la estructura antes de guardar el primer dato, MongoDB funciona bajo una filosofía práctica y bajo demanda, como la organización de un <strong>almacén modular</strong>:</p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <strong>Bases de datos como habitaciones independientes:</strong> Cada proyecto tiene su habitación cerrada (por ejemplo, <code>sistema_inventario</code> y <code>grados_titulos</code>). Al escribir <code>use sistema_inventario</code> abres la puerta; sin embargo, si no colocas nada adentro, MongoDB ni siquiera ocupa espacio real en el disco duro todavía.
+              </li>
+              <li class="analogy-item">
+                <strong>Colecciones como cajas organizadoras etiquetadas:</strong> Dentro de la habitación colocamos cajas temáticas (como <code>equipos</code>, <code>prestamos</code> o <code>usuarios</code>) para agrupar documentos con el mismo propósito.
+              </li>
+              <li class="analogy-item">
+                <strong>Creación implícita (Automática al guardar):</strong> Si guardas una ficha en una caja nueva (<code>db.equipos.insertOne(...)</code>), MongoDB fabrica al instante tanto la habitación como la caja sin pedir permiso previo.
+              </li>
+              <li class="analogy-item">
+                <strong>Creación explícita (Cajas con reglas especiales):</strong> Puedes fabricar una caja manualmente con <code>db.createCollection()</code> cuando necesitas fijar un tamaño máximo o validar campos obligatorios.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Interactive Lazy Creation Simulator -->
+          <div class="mini-lab" aria-label="Simulador interactivo de creación perezosa">
+            <div class="mini-lab-header">
+              <span class="mini-lab-title">Simulador del Almacén Modular</span>
+              <button type="button" class="lab-btn" onclick="sim31Reset()">Reiniciar</button>
+            </div>
+            <p style="font-size: 0.92rem; margin: 0;">Prueba el orden de comandos en Mongosh y observa cuándo la base de datos pasa de memoria al disco:</p>
+            <div class="lab-btn-row">
+              <button type="button" class="lab-btn" id="s31-btn-use" onclick="sim31Run('use')">1. use sistema_inventario</button>
+              <button type="button" class="lab-btn" id="s31-btn-create" onclick="sim31Run('create')">2. createCollection("auditoria")</button>
+              <button type="button" class="lab-btn" id="s31-btn-insert" onclick="sim31Run('insert')">3. equipos.insertOne(...)</button>
+              <button type="button" class="lab-btn" id="s31-btn-drop" onclick="sim31Run('drop')">4. auditoria.drop()</button>
+            </div>
+            <div class="lab-stage" id="sim31-output">
+              <span class="lab-status-pill pill-memory">Contexto inicial</span>
+              Ejecuta <code>use sistema_inventario</code> para abrir la habitación en memoria.
+            </div>
+            <svg class="viking-diagram" viewBox="0 0 360 110" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="6" y="8" width="348" height="94" rx="4" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 3" fill="var(--surface-container-low)"/>
+              <text x="16" y="26" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10">HABITACIÓN: sistema_inventario</text>
+              <g id="svg31-box-auditoria" opacity="0.28">
+                <rect x="20" y="38" width="145" height="50" rx="3" stroke="var(--secondary)" stroke-width="1.5" fill="var(--secondary-container)"/>
+                <text x="30" y="57" fill="var(--secondary)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">auditoria_prestamos</text>
+                <text x="30" y="74" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="9">Explícita (vacía)</text>
+              </g>
+              <g id="svg31-box-equipos" opacity="0.28">
+                <rect x="190" y="38" width="148" height="50" rx="3" stroke="var(--primary)" stroke-width="1.5" fill="var(--primary-container)"/>
+                <text x="200" y="57" fill="var(--primary)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">equipos</text>
+                <text x="200" y="74" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="9">Implícita (1 doc)</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ¿Por qué es importante? + 4. Ejemplo práctico -->
+      <div class="lesson-two-col-even">
+        <section class="lesson-section">
+          <h3 class="section-heading">⚠️ ¿Por qué es importante?</h3>
+          <div class="importance-grid">
+            <div class="importance-card">
+              <strong>Aislamiento seguro de entornos</strong>
+              Permite separar por completo la base de pruebas (<code>inventario_dev</code>) de la base real (<code>inventario_prod</code>), evitando que experimentos borren o alteren registros oficiales.
+            </div>
+            <div class="importance-card">
+              <strong>Agilidad en el arranque del desarrollo</strong>
+              Gracias a la creación implícita, los programadores pueden insertar equipos y préstamos desde el primer minuto sin ejecutar largos scripts previos de definición de tablas.
+            </div>
+            <div class="importance-card">
+              <strong>Control de integridad y auditoría</strong>
+              Para la bitácora histórica de movimientos, <code>db.createCollection()</code> permite aplicar validación de esquema o colecciones limitadas (<em>Capped Collections</em>) que protegen la trazabilidad.
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section">
+          <h3 class="section-heading">💻 Ejemplo práctico</h3>
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="terminal-title-group">
+                <span class="terminal-dots" aria-hidden="true">
+                  <span class="terminal-dot terminal-dot-accent"></span>
+                  <span class="terminal-dot"></span>
+                  <span class="terminal-dot"></span>
+                </span>
+                <span>mongosh · Inventario de equipos tecnológicos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyCodeBlock('code-3-1', this)">Copiar</button>
+            </div>
+            <pre class="terminal-pre" id="code-3-1"><span class="tk-cmt">// 1. Seleccionar o preparar la base de datos del proyecto</span>
+<span class="tk-kw">use</span> sistema_inventario;
+
+<span class="tk-cmt">// 2. Creación explícita de la colección "auditoria_prestamos"</span>
+db.<span class="tk-kw">createCollection</span>(<span class="tk-str">"auditoria_prestamos"</span>);
+
+<span class="tk-cmt">// 3. Creación implícita de "equipos" al insertar su primer documento</span>
+db.equipos.<span class="tk-kw">insertOne</span>({
+  codigoPatrimonial: <span class="tk-str">"INV-2026-301"</span>,
+  nombre: <span class="tk-str">"Impresora Láser HP LaserJet"</span>,
+  laboratorio: <span class="tk-str">"Soporte Técnico"</span>,
+  disponible: <span class="tk-num">true</span>
+});
+
+<span class="tk-cmt">// 4. Verificar bases de datos con contenido y colecciones</span>
+<span class="tk-kw">show dbs</span>;
+<span class="tk-kw">show collections</span>;</pre>
+          </div>
+          <p class="code-caption">
+            <code>use sistema_inventario</code> apunta a la base deseada; <code>createCollection</code> crea la colección vacía en disco al instante, mientras <code>insertOne</code> genera <code>equipos</code> automáticamente.
+          </p>
+        </section>
+      </div>
+
+      <!-- 5. Ejercicio práctico -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🏋️ Ejercicio práctico</h3>
+        <div class="exercise-panel">
+          <p class="exercise-intro">Abre la terminal <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> y completa este reto de administración de contenedores:</p>
+          <ol class="exercise-steps">
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 1 de la lección 3.1" onclick="toggleExerciseStep('3.1-s1', this)"></button>
+              <div class="step-text" id="step-text-3.1-s1">
+                <strong>1. Prueba de creación perezosa:</strong> Ejecuta <code>use laboratorio_temporal</code> y luego <code>show dbs</code>. Comprueba que <code>laboratorio_temporal</code> aún no aparece en la lista porque no contiene colecciones ni documentos.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 2 de la lección 3.1" onclick="toggleExerciseStep('3.1-s2', this)"></button>
+              <div class="step-text" id="step-text-3.1-s2">
+                <strong>2. Creación explícita e implícita:</strong> Crea explícitamente <code>categorias</code> con <code>db.createCollection("categorias")</code> e inserta un documento en <code>prestamos</code> con <code>db.prestamos.insertOne({ codigo: "P-01", estado: "Activo" })</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 3 de la lección 3.1" onclick="toggleExerciseStep('3.1-s3', this)"></button>
+              <div class="step-text" id="step-text-3.1-s3">
+                <strong>3. Inspección y limpieza:</strong> Ejecuta <code>show collections</code> para ver ambas colecciones. Luego elimina <code>categorias</code> con <code>db.categorias.drop()</code> y confirma que solo permanezca <code>prestamos</code>.
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 6. Cuestionario -->
+      <section class="lesson-section quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="section-heading" style="border-bottom: none; padding-bottom: 0;">🧠 Cuestionario</h3>
+          <span class="quiz-score-pill" id="score-3.1">Puntaje: 0 / 5</span>
+        </div>
+        <div class="quiz-grid" id="quiz-grid-3.1"></div>
+        <div class="answer-key-foot">
+          Clave de respuestas: 1: b | 2: a | 3: b | 4: b | 5: a
+        </div>
+      </section>
+    </article>
+
+    <!-- =========================================================
+         LECCIÓN 3.2: INSERCIÓN DE DOCUMENTOS
+         ========================================================= -->
+    <article class="lesson-card" id="leccion-3-2">
+      <header class="lesson-header">
+        <div>
+          <div class="lesson-id-row">
+            <span class="lesson-badge">Lección 3.2</span>
+            <span class="crud-tag">C · Create</span>
+          </div>
+          <h2 class="lesson-title">Inserción de documentos</h2>
+        </div>
+        <div class="lesson-seal" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 4V20M4 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span>RUNA II</span>
+        </div>
+      </header>
+
+      <!-- 1. Objetivo -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🎯 Objetivo</h3>
+        <div class="objective-box">
+          <p>Dominar los métodos oficiales de creación (<em>Create</em>) en MongoDB mediante <code>insertOne()</code> e <code>insertMany()</code>, logrando registrar documentos individuales y lotes masivos con control de errores y confirmación de identificadores.</p>
+        </div>
+      </section>
+
+      <!-- 2. Explicación sencilla -->
+      <section class="lesson-section">
+        <h3 class="section-heading">💡 Explicación sencilla</h3>
+        <div class="lesson-two-col">
+          <div>
+            <p class="drop-cap">Dentro de las cuatro operaciones CRUD, la inserción representa la letra <strong>C (Crear)</strong>. Podemos compararla con el <strong>ingreso de mercadería y boletas en la mesa de recepción de un almacén</strong>:</p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <strong><code>insertOne()</code> (Guardar una ficha a la vez):</strong> Llega un estudiante a ventanilla y llenas un único formulario de préstamo para guardarlo en la caja <code>prestamos</code>. El sistema devuelve un comprobante mostrando el código <code>_id</code> asignado.
+              </li>
+              <li class="analogy-item">
+                <strong><code>insertMany()</code> (Guardar un paquete completo de fichas):</strong> Llega un camión con 50 equipos nuevos y, en vez de caminar 50 veces, entregas una carpeta con toda la lista en un arreglo <code>[ ]</code> para archivarlos en un solo viaje.
+              </li>
+              <li class="analogy-item">
+                <strong>Orden de guardado (<code>ordered: true / false</code>):</strong> Por defecto (<code>true</code>), si en un lote de 10 fichas la 4 tiene error (código repetido), MongoDB se detiene ahí y no guarda las siguientes. Con <code>ordered: false</code>, salta la ficha defectuosa y continúa guardando las válidas.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Interactive insertMany ordered Simulator -->
+          <div class="mini-lab" aria-label="Simulador interactivo de ordered en insertMany">
+            <div class="mini-lab-header">
+              <span class="mini-lab-title">Laboratorio: Control de lote (ordered)</span>
+            </div>
+            <p style="font-size: 0.92rem; margin: 0;">Simula un <code>insertMany</code> de 3 equipos donde <strong>EQ-900</strong> ya existe en la colección:</p>
+            <div class="lab-btn-row">
+              <button type="button" class="lab-btn is-active" id="s32-btn-true" onclick="sim32Run(true)">ordered: true (Por defecto)</button>
+              <button type="button" class="lab-btn" id="s32-btn-false" onclick="sim32Run(false)">ordered: false (Tolerante)</button>
+            </div>
+            <div class="lab-stage" id="sim32-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ¿Por qué es importante? + 4. Ejemplo práctico -->
+      <div class="lesson-two-col-even">
+        <section class="lesson-section">
+          <h3 class="section-heading">⚠️ ¿Por qué es importante?</h3>
+          <div class="importance-grid">
+            <div class="importance-card">
+              <strong>Carga masiva ultrarrápida</strong>
+              Al iniciar el año académico y registrar cientos de laptops y proyectores, <code>insertMany()</code> reduce cientos de viajes de red a una sola petición en milisegundos.
+            </div>
+            <div class="importance-card">
+              <strong>Confirmación atómica de escritura</strong>
+              Cada inserción retorna un acuse de recibo (<code>acknowledged: true</code> con <code>insertedId</code> o <code>insertedIds</code>), garantizando que la boleta quedó guardada antes de entregar el equipo.
+            </div>
+            <div class="importance-card">
+              <strong>Prevención de duplicados y tolerancia a fallos</strong>
+              Comprender el parámetro <code>ordered</code> y la unicidad de <code>_id</code> protege al inventario contra duplicados al importar listas externas.
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section">
+          <h3 class="section-heading">💻 Ejemplo práctico</h3>
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="terminal-title-group">
+                <span class="terminal-dots" aria-hidden="true">
+                  <span class="terminal-dot terminal-dot-accent"></span>
+                  <span class="terminal-dot"></span>
+                  <span class="terminal-dot"></span>
+                </span>
+                <span>mongosh · Inventario de equipos tecnológicos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyCodeBlock('code-3-2', this)">Copiar</button>
+            </div>
+            <pre class="terminal-pre" id="code-3-2"><span class="tk-cmt">// 1. Insertar un único préstamo en la colección "prestamos"</span>
+db.prestamos.<span class="tk-kw">insertOne</span>({
+  codigoBoleta: <span class="tk-str">"PREST-2026-105"</span>,
+  solicitante: <span class="tk-str">"Valeria Quispe"</span>,
+  equipoCodigo: <span class="tk-str">"INV-2026-401"</span>,
+  fechaSalida: <span class="tk-kw">new Date</span>(),
+  devuelto: <span class="tk-num">false</span>
+});
+
+<span class="tk-cmt">// 2. Insertar múltiples equipos con un arreglo en "equipos"</span>
+db.equipos.<span class="tk-kw">insertMany</span>([
+  { codigo: <span class="tk-str">"INV-2026-401"</span>, nombre: <span class="tk-str">"Cámara Canon EOS"</span>, categoria: <span class="tk-str">"Audiovisual"</span>, disponible: <span class="tk-num">false</span> },
+  { codigo: <span class="tk-str">"INV-2026-402"</span>, nombre: <span class="tk-str">"Trípode Manfrotto"</span>, categoria: <span class="tk-str">"Audiovisual"</span>, disponible: <span class="tk-num">true</span> },
+  { codigo: <span class="tk-str">"INV-2026-403"</span>, nombre: <span class="tk-str">"Micrófono Rode"</span>, categoria: <span class="tk-str">"Audiovisual"</span>, disponible: <span class="tk-num">true</span> }
+], { ordered: <span class="tk-num">false</span> });</pre>
+          </div>
+          <p class="code-caption">
+            <code>insertOne()</code> guarda un objeto JSON y devuelve su <code>insertedId</code>. <code>insertMany([...], { ordered: false })</code> guarda tres documentos en bloque sin detenerse si alguno falla.
+          </p>
+        </section>
+      </div>
+
+      <!-- 5. Ejercicio práctico -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🏋️ Ejercicio práctico</h3>
+        <div class="exercise-panel">
+          <p class="exercise-intro">En <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> (base <code>sistema_inventario</code>), ejecuta el siguiente reto de inserción:</p>
+          <ol class="exercise-steps">
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 1 de la lección 3.2" onclick="toggleExerciseStep('3.2-s1', this)"></button>
+              <div class="step-text" id="step-text-3.2-s1">
+                <strong>1. Inserción individual:</strong> Usa <code>db.equipos.insertOne({...})</code> para registrar un equipo con <code>_id: "EQ-900"</code>, <code>nombre: "Switch Cisco 24 Puertos"</code>, <code>estado: "Operativo"</code> y <code>disponible: true</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 2 de la lección 3.2" onclick="toggleExerciseStep('3.2-s2', this)"></button>
+              <div class="step-text" id="step-text-3.2-s2">
+                <strong>2. Inserción por lotes con error controlado:</strong> Ejecuta <code>db.equipos.insertMany([...], { ordered: false })</code> intentando insertar <code>_id: "EQ-901"</code>, <code>_id: "EQ-900"</code> (repetido intencionalmente) y <code>_id: "EQ-902"</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 3 de la lección 3.2" onclick="toggleExerciseStep('3.2-s3', this)"></button>
+              <div class="step-text" id="step-text-3.2-s3">
+                <strong>3. Verificación:</strong> Observa el error <em>E11000 duplicate key error</em> en el segundo elemento y comprueba con <code>db.equipos.find()</code> que tanto <code>EQ-901</code> como <code>EQ-902</code> sí se guardaron.
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 6. Cuestionario -->
+      <section class="lesson-section quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="section-heading" style="border-bottom: none; padding-bottom: 0;">🧠 Cuestionario</h3>
+          <span class="quiz-score-pill" id="score-3.2">Puntaje: 0 / 5</span>
+        </div>
+        <div class="quiz-grid" id="quiz-grid-3.2"></div>
+        <div class="answer-key-foot">
+          Clave de respuestas: 1: b | 2: a | 3: a | 4: b | 5: a
+        </div>
+      </section>
+    </article>
+
+    <!-- =========================================================
+         LECCIÓN 3.3: CONSULTA DE DOCUMENTOS
+         ========================================================= -->
+    <article class="lesson-card" id="leccion-3-3">
+      <header class="lesson-header">
+        <div>
+          <div class="lesson-id-row">
+            <span class="lesson-badge">Lección 3.3</span>
+            <span class="crud-tag">R · Read</span>
+          </div>
+          <h2 class="lesson-title">Consulta de documentos</h2>
+        </div>
+        <div class="lesson-seal" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>RUNA III</span>
+        </div>
+      </header>
+
+      <!-- 1. Objetivo -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🎯 Objetivo</h3>
+        <div class="objective-box">
+          <p>Dominar los métodos de lectura (<em>Read</em>) en MongoDB mediante <code>find()</code> y <code>findOne()</code>, aplicando filtros por igualdad, operadores de comparación y proyecciones para extraer información precisa.</p>
+        </div>
+      </section>
+
+      <!-- 2. Explicación sencilla -->
+      <section class="lesson-section">
+        <h3 class="section-heading">💡 Explicación sencilla</h3>
+        <div class="lesson-two-col">
+          <div>
+            <p class="drop-cap">Dentro de CRUD, la consulta corresponde a la letra <strong>R (Read / Leer)</strong>. Podemos imaginarla como el trabajo de un <strong>bibliotecario con una lupa inteligente frente a un archivo de fichas</strong>:</p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <strong><code>find()</code> (Sacar todas las fichas que cumplen):</strong> Con llaves vacías <code>db.equipos.find({})</code> trae toda la caja. Con condiciones como <code>{ categoria: "Computo" }</code>, entrega solo las fichas que coinciden.
+              </li>
+              <li class="analogy-item">
+                <strong><code>findOne()</code> (Entregar solo la primera ficha):</strong> Al buscar un equipo único por código o DNI, en cuanto encuentra el primer documento coincidente lo entrega y se detiene.
+              </li>
+              <li class="analogy-item">
+                <strong>Operadores de comparación (Filtros avanzados):</strong> Palabras clave que empiezan con <code>$</code>: <code>$gt</code> (mayor que), <code>$gte</code> (mayor o igual), <code>$lt</code> (menor que), <code>$in</code> (dentro de una lista) o <code>$ne</code> (distinto de).
+              </li>
+              <li class="analogy-item">
+                <strong>Proyección (Tapar los datos innecesarios):</strong> El segundo par de llaves <code>{ campo: 1 }</code> muestra solo las columnas de interés, ocultando el resto (o <code>{ _id: 0 }</code> para omitir el identificador).
+              </li>
+            </ul>
+          </div>
+
+          <!-- Interactive Query & Projection Explorer -->
+          <div class="mini-lab" aria-label="Explorador interactivo de filtros y proyecciones">
+            <div class="mini-lab-header">
+              <span class="mini-lab-title">Lupa de Consultas y Proyección</span>
+            </div>
+            <div class="lab-btn-row">
+              <button type="button" class="lab-btn is-active" id="s33-f-all" onclick="sim33SetFilter('all')">find({})</button>
+              <button type="button" class="lab-btn" id="s33-f-gte" onclick="sim33SetFilter('gte')">stock: {$gte: 3}</button>
+              <button type="button" class="lab-btn" id="s33-f-in" onclick="sim33SetFilter('in')">$in ["Computo","Audiovisual"]</button>
+            </div>
+            <div class="lab-btn-row">
+              <button type="button" class="lab-btn is-active" id="s33-p-full" onclick="sim33SetProj('full')">Todos los campos</button>
+              <button type="button" class="lab-btn" id="s33-p-clean" onclick="sim33SetProj('clean')">Proyección {_id:0, nombre:1, stock:1}</button>
+            </div>
+            <div class="lab-stage" id="sim33-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ¿Por qué es importante? + 4. Ejemplo práctico -->
+      <div class="lesson-two-col-even">
+        <section class="lesson-section">
+          <h3 class="section-heading">⚠️ ¿Por qué es importante?</h3>
+          <div class="importance-grid">
+            <div class="importance-card">
+              <strong>Ahorro de ancho de banda con proyecciones</strong>
+              Si un equipo tiene un largo historial de mantenimientos y la pantalla solo necesita su nombre y disponibilidad, proyectar únicamente esos campos reduce el peso enviado por red.
+            </div>
+            <div class="importance-card">
+              <strong>Búsquedas instantáneas de stock y morosidad</strong>
+              Combinar filtros exactos y operadores de comparación permite identificar en segundos equipos con stock bajo o préstamos que superaron su fecha límite.
+            </div>
+            <div class="importance-card">
+              <strong>Seguridad y privacidad de la información</strong>
+              Mediante proyecciones de exclusión (<code>{ campoPrivado: 0 }</code>), se evita exponer teléfonos o correos privados de solicitantes en pantallas públicas de consulta.
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section">
+          <h3 class="section-heading">💻 Ejemplo práctico</h3>
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="terminal-title-group">
+                <span class="terminal-dots" aria-hidden="true">
+                  <span class="terminal-dot terminal-dot-accent"></span>
+                  <span class="terminal-dot"></span>
+                  <span class="terminal-dot"></span>
+                </span>
+                <span>mongosh · Inventario de equipos tecnológicos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyCodeBlock('code-3-3', this)">Copiar</button>
+            </div>
+            <pre class="terminal-pre" id="code-3-3"><span class="tk-cmt">// 1. Equipos disponibles con stock >= 3, solo codigo, nombre y stock</span>
+db.equipos.<span class="tk-kw">find</span>(
+  { disponible: <span class="tk-num">true</span>, stock: { <span class="tk-kw">$gte</span>: <span class="tk-num">3</span> } },
+  { _id: <span class="tk-num">0</span>, codigo: <span class="tk-num">1</span>, nombre: <span class="tk-num">1</span>, stock: <span class="tk-num">1</span> }
+);
+
+<span class="tk-cmt">// 2. Buscar el primer préstamo activo de un solicitante específico</span>
+db.prestamos.<span class="tk-kw">findOne</span>({
+  solicitante: <span class="tk-str">"Valeria Quispe"</span>,
+  devuelto: <span class="tk-num">false</span>
+});</pre>
+          </div>
+          <p class="code-caption">
+            El primer objeto define el filtro (<code>disponible: true</code> y <code>$gte: 3</code>); el segundo aplica la proyección ocultando <code>_id</code> (<code>0</code>). <code>findOne()</code> retorna directamente un documento sin cursor.
+          </p>
+        </section>
+      </div>
+
+      <!-- 5. Ejercicio práctico -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🏋️ Ejercicio práctico</h3>
+        <div class="exercise-panel">
+          <p class="exercise-intro">En <strong>Mongosh</strong> o en la barra de filtros de <strong>MongoDB Compass</strong> (<code>sistema_inventario</code>), realiza estas búsquedas:</p>
+          <ol class="exercise-steps">
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 1 de la lección 3.3" onclick="toggleExerciseStep('3.3-s1', this)"></button>
+              <div class="step-text" id="step-text-3.3-s1">
+                <strong>1. Filtro por lista de valores (<code>$in</code>):</strong> Consulta los documentos cuya categoría sea <code>"Computo"</code> o <code>"Audiovisual"</code> con <code>db.equipos.find({ categoria: { $in: ["Computo", "Audiovisual"] } })</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 2 de la lección 3.3" onclick="toggleExerciseStep('3.3-s2', this)"></button>
+              <div class="step-text" id="step-text-3.3-s2">
+                <strong>2. Consulta con proyección limpia:</strong> Añade un segundo parámetro de proyección para ver exclusivamente <code>nombre</code> y <code>disponible</code>, excluyendo el campo <code>_id</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 3 de la lección 3.3" onclick="toggleExerciseStep('3.3-s3', this)"></button>
+              <div class="step-text" id="step-text-3.3-s3">
+                <strong>3. Búsqueda puntual y conteo:</strong> Usa <code>db.prestamos.findOne({ devuelto: false })</code> para inspeccionar un pendiente y ejecuta <code>db.prestamos.countDocuments({ devuelto: false })</code> para contar el total.
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 6. Cuestionario -->
+      <section class="lesson-section quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="section-heading" style="border-bottom: none; padding-bottom: 0;">🧠 Cuestionario</h3>
+          <span class="quiz-score-pill" id="score-3.3">Puntaje: 0 / 5</span>
+        </div>
+        <div class="quiz-grid" id="quiz-grid-3.3"></div>
+        <div class="answer-key-foot">
+          Clave de respuestas: 1: a | 2: b | 3: b | 4: b | 5: a
+        </div>
+      </section>
+    </article>
+
+    <!-- =========================================================
+         LECCIÓN 3.4: ACTUALIZACIÓN Y ELIMINACIÓN DE DOCUMENTOS
+         ========================================================= -->
+    <article class="lesson-card" id="leccion-3-4">
+      <header class="lesson-header">
+        <div>
+          <div class="lesson-id-row">
+            <span class="lesson-badge">Lección 3.4</span>
+            <span class="crud-tag">U · D · Update &amp; Delete</span>
+          </div>
+          <h2 class="lesson-title">Actualización y eliminación de documentos</h2>
+        </div>
+        <div class="lesson-seal" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3L19 7V13C19 17.5 15.8 20.5 12 21.5C8.2 20.5 5 17.5 5 13V7L12 3Z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>RUNA IV</span>
+        </div>
+      </header>
+
+      <!-- 1. Objetivo -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🎯 Objetivo</h3>
+        <div class="objective-box">
+          <p>Ejecutar operaciones de modificación y borrado controlado en MongoDB mediante <code>updateOne()</code>, <code>updateMany()</code>, <code>deleteOne()</code> y <code>deleteMany()</code>, empleando operadores atómicos como <code>$set</code> e <code>$inc</code> para mantener la integridad de los datos.</p>
+        </div>
+      </section>
+
+      <!-- 2. Explicación sencilla -->
+      <section class="lesson-section">
+        <h3 class="section-heading">💡 Explicación sencilla</h3>
+        <div class="lesson-two-col">
+          <div>
+            <p class="drop-cap">Dentro del ciclo CRUD, actualizar (<strong>U - Update</strong>) y eliminar (<strong>D - Delete</strong>) mantienen nuestras colecciones al día cuando la realidad cambia, como el trabajo de un <strong>archivista con corrector líquido y trituradora de papel</strong>:</p>
+            <ul class="analogy-list">
+              <li class="analogy-item">
+                <strong><code>updateOne()</code> y <code>updateMany()</code> (Corregir fichas):</strong> Modifican uno o varios documentos sin reescribir toda la hoja desde cero, usando operadores como <code>$set</code> (cambiar o agregar un dato), <code>$inc</code> (sumar o restar números) o <code>$unset</code> (borrar una etiqueta).
+              </li>
+              <li class="analogy-item">
+                <strong><code>deleteOne()</code> y <code>deleteMany()</code> (Retirar fichas):</strong> <code>deleteOne()</code> elimina únicamente el primer documento que coincide; <code>deleteMany()</code> retira todos los que cumplan la condición.
+              </li>
+              <li class="analogy-item">
+                <strong>Precaución con filtros vacíos:</strong> Ejecutar <code>db.equipos.deleteMany({})</code> con llaves vacías equivale a vaciar toda la caja en la trituradora, dejando la colección en cero.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Interactive Atomic Update & Soft Delete Lab -->
+          <div class="mini-lab" aria-label="Simulador de actualización atómica y borrado lógico">
+            <div class="mini-lab-header">
+              <span class="mini-lab-title">Forja Atómica: $inc, $set y Borrado Lógico</span>
+              <button type="button" class="lab-btn" onclick="sim34Reset()">Restaurar</button>
+            </div>
+            <div class="lab-btn-row">
+              <button type="button" class="lab-btn" onclick="sim34Action('lend')">Prestar ($inc: -1)</button>
+              <button type="button" class="lab-btn" onclick="sim34Action('return')">Devolver ($inc: +1)</button>
+              <button type="button" class="lab-btn" onclick="sim34Action('retire')">Baja lógica ($set)</button>
+            </div>
+            <div class="lab-stage" id="sim34-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ¿Por qué es importante? + 4. Ejemplo práctico -->
+      <div class="lesson-two-col-even">
+        <section class="lesson-section">
+          <h3 class="section-heading">⚠️ ¿Por qué es importante?</h3>
+          <div class="importance-grid">
+            <div class="importance-card">
+              <strong>Actualizaciones atómicas de stock sin conflictos</strong>
+              Al usar <code>$inc: { stock: -1 }</code> cuando se presta un equipo, MongoDB resta directamente en el servidor; aunque dos encargados operen en el mismo milisegundo, el inventario no se descuadra.
+            </div>
+            <div class="importance-card">
+              <strong>Eficiencia en red y disco</strong>
+              Con operadores como <code>$set</code>, la aplicación solo envía el campo modificado (ej. <code>devuelto: true</code>) en vez de retransmitir todo el documento completo.
+            </div>
+            <div class="importance-card">
+              <strong>Seguridad y trazabilidad (Borrado lógico vs. físico)</strong>
+              Sobre equipos dados de baja se prefiere actualizar <code>estado: "Dado de baja"</code> (borrado lógico) para conservar el historial de auditoría, reservando <code>deleteMany()</code> para limpiar registros temporales o cancelados.
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section">
+          <h3 class="section-heading">💻 Ejemplo práctico</h3>
+          <div class="terminal-box">
+            <div class="terminal-header">
+              <div class="terminal-title-group">
+                <span class="terminal-dots" aria-hidden="true">
+                  <span class="terminal-dot terminal-dot-accent"></span>
+                  <span class="terminal-dot"></span>
+                  <span class="terminal-dot"></span>
+                </span>
+                <span>mongosh · Inventario de equipos tecnológicos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyCodeBlock('code-3-4', this)">Copiar</button>
+            </div>
+            <pre class="terminal-pre" id="code-3-4"><span class="tk-cmt">// 1. Sumar 1 al stock ($inc) y actualizar estado ($set)</span>
+db.equipos.<span class="tk-kw">updateOne</span>(
+  { codigoPatrimonial: <span class="tk-str">"INV-2026-401"</span> },
+  {
+    <span class="tk-kw">$inc</span>: { stock: <span class="tk-num">1</span> },
+    <span class="tk-kw">$set</span>: { disponible: <span class="tk-num">true</span>, ultimaRevision: <span class="tk-kw">new Date</span>() }
+  }
+);
+
+<span class="tk-cmt">// 2. Cerrar en bloque los préstamos devueltos de un evento</span>
+db.prestamos.<span class="tk-kw">updateMany</span>(
+  { loteEvento: <span class="tk-str">"FERIA-CIENCIAS-2026"</span>, devuelto: <span class="tk-num">false</span> },
+  { <span class="tk-kw">$set</span>: { devuelto: <span class="tk-num">true</span> } }
+);
+
+<span class="tk-cmt">// 3. Eliminar un registro de préstamo anulado antes de entregarse</span>
+db.prestamos.<span class="tk-kw">deleteOne</span>({ codigoPrestamo: <span class="tk-str">"PREST-2026-ERROR"</span> });</pre>
+          </div>
+          <p class="code-caption">
+            <code>updateOne()</code> aplica cambios atómicos simultáneos con <code>$inc</code> y <code>$set</code>; <code>updateMany()</code> cierra préstamos en lote y <code>deleteOne()</code> borra de forma puntual el registro erróneo.
+          </p>
+        </section>
+      </div>
+
+      <!-- 5. Ejercicio práctico -->
+      <section class="lesson-section">
+        <h3 class="section-heading">🏋️ Ejercicio práctico</h3>
+        <div class="exercise-panel">
+          <p class="exercise-intro">En <strong>Mongosh</strong> o el panel de <strong>MongoDB Compass</strong> (<code>sistema_inventario</code>), ejecuta estas operaciones de mantenimiento:</p>
+          <ol class="exercise-steps">
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 1 de la lección 3.4" onclick="toggleExerciseStep('3.4-s1', this)"></button>
+              <div class="step-text" id="step-text-3.4-s1">
+                <strong>1. Simulación de préstamo con descuento de stock:</strong> Localiza un equipo con stock mayor a 2 y ejecuta <code>db.equipos.updateOne({ codigoPatrimonial: "INV-2026-401" }, { $inc: { stock: -1 } })</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 2 de la lección 3.4" onclick="toggleExerciseStep('3.4-s2', this)"></button>
+              <div class="step-text" id="step-text-3.4-s2">
+                <strong>2. Actualización masiva de auditoría:</strong> Añade <code>auditado2026: true</code> a todos los equipos disponibles con <code>db.equipos.updateMany({ disponible: true }, { $set: { auditado2026: true } })</code> y verifica <code>modifiedCount</code>.
+              </div>
+            </li>
+            <li class="exercise-step">
+              <button type="button" class="step-check-btn" aria-label="Marcar paso 3 de la lección 3.4" onclick="toggleExerciseStep('3.4-s3', this)"></button>
+              <div class="step-text" id="step-text-3.4-s3">
+                <strong>3. Limpieza segura de registros de prueba:</strong> Inserta <code>{ codigoPrestamo: "TEST-999", estado: "Cancelado" }</code> en <code>prestamos</code> y elimínalo con <code>db.prestamos.deleteOne({ codigoPrestamo: "TEST-999" })</code> confirmando <code>deletedCount: 1</code>.
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 6. Cuestionario -->
+      <section class="lesson-section quiz-panel">
+        <div class="quiz-header-row">
+          <h3 class="section-heading" style="border-bottom: none; padding-bottom: 0;">🧠 Cuestionario</h3>
+          <span class="quiz-score-pill" id="score-3.4">Puntaje: 0 / 5</span>
+        </div>
+        <div class="quiz-grid" id="quiz-grid-3.4"></div>
+        <div class="answer-key-foot">
+          Clave de respuestas: 1: a | 2: a | 3: b | 4: a | 5: b
+        </div>
+      </section>
+    </article>
+
+    <footer class="codex-footer">
+      Fuentes del curso: Módulo I — Tema 3: Operaciones CRUD en MongoDB (Lecciones 3.1, 3.2, 3.3 y 3.4) · Proyecto de referencia: Sistema de Gestión de Inventario y Préstamos.
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    const QUIZ_DATA = {
+      '3.1': [
+        {
+          id: `3.1-q1`,
+          q: `1. ¿Qué ocurre inmediatamente después de ejecutar use nueva_base_datos si aún no has creado colecciones ni insertado documentos?`,
+          opts: [
+            { k: `a`, t: `MongoDB escribe de inmediato 1 GB de archivos en el disco duro.` },
+            { k: `b`, t: `Mongosh cambia el contexto a esa base de datos en memoria, pero MongoDB no la crea físicamente hasta guardar su primer dato o colección.` },
+            { k: `c`, t: `Se produce un error indicando que la base de datos no existe.` }
+          ],
+          ans: `b`,
+          why: `Por creación perezosa (lazy creation), use cambia el contexto en memoria sin escribir en disco hasta que exista contenido.`
+        },
+        {
+          id: `3.1-q2`,
+          q: `2. ¿Cómo se denomina la creación automática de una colección cuando ejecutamos db.equipos.insertOne({...}) por primera vez?`,
+          opts: [
+            { k: `a`, t: `Creación implícita (o bajo demanda).` },
+            { k: `b`, t: `Creación relacional estática.` },
+            { k: `c`, t: `Migración forzada.` }
+          ],
+          ans: `a`,
+          why: `Al insertar el primer documento en una colección inexistente, MongoDB realiza una creación implícita automática.`
+        },
+        {
+          id: `3.1-q3`,
+          q: `3. ¿Cuál es el comando correcto para crear una colección de manera explícita en Mongosh?`,
+          opts: [
+            { k: `a`, t: `db.newCollection("prestamos")` },
+            { k: `b`, t: `db.createCollection("prestamos")` },
+            { k: `c`, t: `db.insertCollection("prestamos")` }
+          ],
+          ans: `b`,
+          why: `El método oficial de creación explícita es db.createCollection("nombre").`
+        },
+        {
+          id: `3.1-q4`,
+          q: `4. ¿Qué comando muestra todas las colecciones existentes dentro de la base de datos actualmente seleccionada?`,
+          opts: [
+            { k: `a`, t: `show tables` },
+            { k: `b`, t: `show collections` },
+            { k: `c`, t: `list documents` }
+          ],
+          ans: `b`,
+          why: `show collections lista todas las colecciones activas en la base de datos seleccionada.`
+        },
+        {
+          id: `3.1-q5`,
+          q: `5. ¿Para qué escenario del Sistema de Gestión de Inventario y Préstamos es útil usar db.createCollection() en lugar de esperar a la creación automática?`,
+          opts: [
+            { k: `a`, t: `Cuando se desea configurar reglas previas en la colección, como validación de campos obligatorios o límites de almacenamiento para auditoría.` },
+            { k: `b`, t: `Cuando se quiere impedir que la colección acepte documentos JSON.` },
+            { k: `c`, t: `Cuando se necesita borrar todos los usuarios del servidor.` }
+          ],
+          ans: `a`,
+          why: `La creación explícita permite aplicar validación de esquema o Capped Collections desde el inicio.`
+        }
+      ],
+      '3.2': [
+        {
+          id: `3.2-q1`,
+          q: `1. ¿Qué letra del acrónimo CRUD representan los métodos insertOne() e insertMany() en MongoDB?`,
+          opts: [
+            { k: `a`, t: `R (Read / Leer).` },
+            { k: `b`, t: `C (Create / Crear).` },
+            { k: `c`, t: `U (Update / Actualizar).` }
+          ],
+          ans: `b`,
+          why: `insertOne() e insertMany() ejecutan la operación de creación: la letra C (Create).`
+        },
+        {
+          id: `3.2-q2`,
+          q: `2. ¿Qué estructura de sintaxis exige como primer argumento el método db.equipos.insertMany(...)?`,
+          opts: [
+            { k: `a`, t: `Un arreglo de documentos delimitado por corchetes [ { ... }, { ... } ].` },
+            { k: `b`, t: `Una cadena de texto separada por comas.` },
+            { k: `c`, t: `Un número entero con la cantidad de filas.` }
+          ],
+          ans: `a`,
+          why: `insertMany() recibe un arreglo JSON [ { ... }, { ... } ] con los documentos a insertar en bloque.`
+        },
+        {
+          id: `3.2-q3`,
+          q: `3. ¿Qué sucede por defecto (ordered: true) en insertMany() si el segundo documento de un lote de cinco tiene un _id duplicado?`,
+          opts: [
+            { k: `a`, t: `MongoDB guarda el primero, lanza un error en el segundo y detiene la inserción de los documentos 3, 4 y 5.` },
+            { k: `b`, t: `MongoDB sobrescribe automáticamente el documento existente sin avisar.` },
+            { k: `c`, t: `MongoDB borra toda la colección para evitar conflictos.` }
+          ],
+          ans: `a`,
+          why: `Con ordered: true (valor por defecto), el lote se interrumpe ante el primer error.`
+        },
+        {
+          id: `3.2-q4`,
+          q: `4. ¿Qué información devuelve MongoDB al completar exitosamente una operación insertOne()?`,
+          opts: [
+            { k: `a`, t: `Únicamente el número total de colecciones del servidor.` },
+            { k: `b`, t: `Un objeto de confirmación con acknowledged: true y el insertedId del nuevo documento.` },
+            { k: `c`, t: `El contenido completo de toda la base de datos.` }
+          ],
+          ans: `b`,
+          why: `La escritura retorna un acuse de recibo con acknowledged: true y el insertedId asignado.`
+        },
+        {
+          id: `3.2-q5`,
+          q: `5. ¿Por qué es recomendable usar insertMany() al cargar el catálogo inicial de 500 equipos en el Sistema de Gestión de Inventario?`,
+          opts: [
+            { k: `a`, t: `Porque envía todos los documentos en una sola operación de red, mejorando drásticamente el rendimiento frente a 500 llamadas individuales.` },
+            { k: `b`, t: `Porque es el único método que asigna el campo _id.` },
+            { k: `c`, t: `Porque comprime los documentos a menos de 1 byte.` }
+          ],
+          ans: `a`,
+          why: `Agrupar 500 registros en una sola petición reduce drásticamente la latencia y viajes de red.`
+        }
+      ],
+      '3.3': [
+        {
+          id: `3.3-q1`,
+          q: `1. ¿Cuál es la diferencia principal entre db.equipos.find() y db.equipos.findOne()?`,
+          opts: [
+            { k: `a`, t: `find() devuelve un cursor con todos los documentos que coinciden, mientras que findOne() devuelve únicamente el primer documento encontrado.` },
+            { k: `b`, t: `find() borra los documentos después de leerlos y findOne() los conserva.` },
+            { k: `c`, t: `findOne() solo funciona si la colección tiene exactamente un documento.` }
+          ],
+          ans: `a`,
+          why: `find() retorna un cursor de coincidencias múltiples y findOne() se detiene tras el primer hallazgo.`
+        },
+        {
+          id: `3.3-q2`,
+          q: `2. ¿Qué operador de consulta se utiliza en MongoDB para buscar valores que sean mayores que (>) un número determinado?`,
+          opts: [
+            { k: `a`, t: `$lt` },
+            { k: `b`, t: `$gt` },
+            { k: `c`, t: `$eq` }
+          ],
+          ans: `b`,
+          why: `$gt (greater than) busca valores estrictamente mayores que el umbral indicado.`
+        },
+        {
+          id: `3.3-q3`,
+          q: `3. En la instrucción db.equipos.find({}, { _id: 0, nombre: 1, stock: 1 }), ¿qué función cumple el segundo par de llaves?`,
+          opts: [
+            { k: `a`, t: `Ordena los resultados alfabéticamente.` },
+            { k: `b`, t: `Define una proyección para mostrar únicamente los campos nombre y stock y ocultar el _id.` },
+            { k: `c`, t: `Actualiza el stock de todos los equipos a 1.` }
+          ],
+          ans: `b`,
+          why: `El segundo objeto es la proyección: 1 incluye el campo y 0 lo excluye de la respuesta.`
+        },
+        {
+          id: `3.3-q4`,
+          q: `4. ¿Qué devuelve MongoDB si ejecutas db.prestamos.find({}) con un objeto de filtro vacío?`,
+          opts: [
+            { k: `a`, t: `Un error de sintaxis por falta de parámetros.` },
+            { k: `b`, t: `Todos los documentos almacenados dentro de la colección prestamos.` },
+            { k: `c`, t: `Ningún documento, porque el filtro está vacío.` }
+          ],
+          ans: `b`,
+          why: `Un filtro vacío {} no impone restricciones, por lo que coincide con todos los documentos.`
+        },
+        {
+          id: `3.3-q5`,
+          q: `5. ¿Cómo beneficia el uso de proyecciones al rendimiento del Sistema de Gestión de Inventario y Préstamos?`,
+          opts: [
+            { k: `a`, t: `Reduce el tamaño de la respuesta enviada por la red al transferir solo los campos necesarios para la interfaz.` },
+            { k: `b`, t: `Aumenta automáticamente la memoria RAM del servidor.` },
+            { k: `c`, t: `Elimina de forma permanente los campos que se marcan con 0 en el disco duro.` }
+          ],
+          ans: `a`,
+          why: `Las proyecciones ahorran ancho de banda y protegen campos sensibles sin alterar el disco.`
+        }
+      ],
+      '3.4': [
+        {
+          id: `3.4-q1`,
+          q: `1. ¿Qué operador de actualización debes emplear en MongoDB para modificar únicamente un campo específico sin sobrescribir el resto del documento?`,
+          opts: [
+            { k: `a`, t: `$set` },
+            { k: `b`, t: `$find` },
+            { k: `c`, t: `$drop` }
+          ],
+          ans: `a`,
+          why: `$set actualiza o agrega campos puntuales manteniendo intactos los demás atributos.`
+        },
+        {
+          id: `3.4-q2`,
+          q: `2. ¿Cuál es la función del operador $inc dentro de una operación updateOne()?`,
+          opts: [
+            { k: `a`, t: `Incrementar o decrementar atómicamente el valor de un campo numérico.` },
+            { k: `b`, t: `Convertir un texto en fecha ISO.` },
+            { k: `c`, t: `Eliminar todos los campos vacíos de una colección.` }
+          ],
+          ans: `a`,
+          why: `$inc suma o resta cantidades numéricas de forma atómica en el servidor.`
+        },
+        {
+          id: `3.4-q3`,
+          q: `3. ¿Qué ocurre si ejecutas el comando db.prestamos.deleteMany({}) con un filtro vacío?`,
+          opts: [
+            { k: `a`, t: `MongoDB muestra un mensaje de advertencia y no borra nada.` },
+            { k: `b`, t: `Elimina absolutamente todos los documentos de la colección prestamos.` },
+            { k: `c`, t: `Borra únicamente el último documento insertado.` }
+          ],
+          ans: `b`,
+          why: `Un filtro vacío {} en deleteMany() coincide con toda la colección y elimina todos sus documentos.`
+        },
+        {
+          id: `3.4-q4`,
+          q: `4. ¿Cuál es la diferencia principal entre updateOne() y updateMany()?`,
+          opts: [
+            { k: `a`, t: `updateOne() modifica solo el primer documento que coincide con el filtro, mientras que updateMany() actualiza todos los documentos que cumplan la condición.` },
+            { k: `b`, t: `updateMany() solo funciona con números y updateOne() solo con textos.` },
+            { k: `c`, t: `No existe ninguna diferencia; ambos hacen exactamente lo mismo.` }
+          ],
+          ans: `a`,
+          why: `updateOne() limita la modificación a la primera coincidencia; updateMany() aplica a todas.`
+        },
+        {
+          id: `3.4-q5`,
+          q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿por qué se prefiere actualizar un estado (borrado lógico) en lugar de usar deleteOne() cuando un equipo se da de baja?`,
+          opts: [
+            { k: `a`, t: `Porque deleteOne() no funciona en colecciones con más de 100 documentos.` },
+            { k: `b`, t: `Para conservar el historial de préstamos pasados y mantener la trazabilidad de auditoría del activo.` },
+            { k: `c`, t: `Porque actualizar un campo ocupa menos espacio que borrar el documento.` }
+          ],
+          ans: `b`,
+          why: `El borrado lógico conserva la trazabilidad histórica y auditoría de préstamos anteriores.`
+        }
+      ]
+    };
+
+    const SAMPLE_EQUIPOS = [
+      { _id: `EQ-101`, codigo: `INV-2026-301`, nombre: `Impresora Láser HP`, categoria: `Computo`, stock: 2, disponible: true },
+      { _id: `EQ-102`, codigo: `INV-2026-402`, nombre: `Trípode Manfrotto`, categoria: `Audiovisual`, stock: 5, disponible: true },
+      { _id: `EQ-103`, codigo: `INV-2026-403`, nombre: `Micrófono Rode`, categoria: `Audiovisual`, stock: 4, disponible: true },
+      { _id: `EQ-104`, codigo: `INV-2026-501`, nombre: `Switch Cisco 24P`, categoria: `Redes`, stock: 3, disponible: false }
+    ];
+
+    let appState = {
+      answers: {},
+      steps: {},
+      sim31: { used: false, hasAuditoria: false, hasEquipos: false },
+      sim32Ordered: true,
+      sim33Filter: `all`,
+      sim33Proj: `full`,
+      sim34Doc: {
+        codigoPatrimonial: `INV-2026-401`,
+        nombre: `Cámara Canon EOS`,
+        stock: 3,
+        disponible: true,
+        estado: `Operativo`
+      }
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Ignore storage quota / transient errors safely
+        }
+      }
+    }
+
+    function renderQuizzes() {
+      const lessons = [`3.1`, `3.2`, `3.3`, `3.4`];
+      lessons.forEach(function (lessonId) {
+        const grid = document.getElementById(`quiz-grid-${lessonId}`);
+        if (!grid) return;
+        grid.innerHTML = ``;
+        const questions = QUIZ_DATA[lessonId];
+
+        questions.forEach(function (item) {
+          const card = document.createElement(`div`);
+          card.className = `quiz-item`;
+
+          const qP = document.createElement(`p`);
+          qP.className = `quiz-question`;
+          qP.textContent = item.q;
+          card.appendChild(qP);
+
+          const optsWrap = document.createElement(`div`);
+          optsWrap.className = `quiz-options`;
+
+          const selected = appState.answers[item.id];
+
+          item.opts.forEach(function (opt) {
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            btn.className = `quiz-opt-btn`;
+
+            if (selected) {
+              if (opt.k === item.ans && selected === opt.k) {
+                btn.classList.add(`is-correct`);
+              } else if (selected === opt.k && opt.k !== item.ans) {
+                btn.classList.add(`is-wrong`);
+              } else if (opt.k === item.ans && selected !== item.ans) {
+                btn.classList.add(`is-correct`);
+              }
+            }
+
+            const letterSpan = document.createElement(`span`);
+            letterSpan.className = `quiz-opt-letter`;
+            letterSpan.textContent = `${opt.k})`;
+
+            const textSpan = document.createElement(`span`);
+            textSpan.textContent = opt.t;
+
+            btn.appendChild(letterSpan);
+            btn.appendChild(textSpan);
+            btn.onclick = function () {
+              selectQuizAnswer(lessonId, item.id, opt.k);
+            };
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+
+          const fb = document.createElement(`div`);
+          fb.className = `quiz-feedback`;
+          if (selected) {
+            fb.classList.add(`is-visible`);
+            if (selected === item.ans) {
+              fb.classList.add(`is-ok`);
+              fb.textContent = `Correcto: ${item.why}`;
+            } else {
+              fb.classList.add(`is-bad`);
+              fb.textContent = `Respuesta correcta (${item.ans}): ${item.why}`;
+            }
+          }
+          card.appendChild(fb);
+          grid.appendChild(card);
+        });
+      });
+
+      updateScores();
+    }
+
+    function selectQuizAnswer(lessonId, questionId, optionKey) {
+      appState.answers[questionId] = optionKey;
+      renderQuizzes();
+      persistState();
+    }
+
+    function updateScores() {
+      const lessons = [`3.1`, `3.2`, `3.3`, `3.4`];
+      let totalCorrect = 0;
+
+      lessons.forEach(function (lessonId) {
+        let lessonCorrect = 0;
+        QUIZ_DATA[lessonId].forEach(function (item) {
+          if (appState.answers[item.id] === item.ans) {
+            lessonCorrect += 1;
+            totalCorrect += 1;
+          }
+        });
+        const pill = document.getElementById(`score-${lessonId}`);
+        if (pill) {
+          pill.textContent = `Puntaje: ${lessonCorrect} / 5`;
+        }
+      });
+
+      const globalText = document.getElementById(`global-mastery-text`);
+      if (globalText) {
+        globalText.textContent = `Dominio del códice: ${totalCorrect} / 20 aciertos`;
+      }
+      const globalFill = document.getElementById(`global-progress-fill`);
+      if (globalFill) {
+        globalFill.style.width = `${(totalCorrect / 20) * 100}%`;
+      }
+    }
+
+    function resetAllProgress(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar cuestionarios`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reiniciar cuestionarios`;
+      }
+      appState.answers = {};
+      renderQuizzes();
+      persistState();
+    }
+
+    function toggleExerciseStep(stepId, btn) {
+      const next = !appState.steps[stepId];
+      appState.steps[stepId] = next;
+      applyStepVisual(stepId, btn, next);
+      persistState();
+    }
+
+    function applyStepVisual(stepId, btn, isDone) {
+      if (btn) {
+        btn.classList.toggle(`is-done`, isDone);
+        btn.textContent = isDone ? `✓` : ``;
+      }
+      const textEl = document.getElementById(`step-text-${stepId}`);
+      if (textEl) {
+        textEl.classList.toggle(`is-done`, isDone);
+      }
+    }
+
+    function restoreExerciseSteps() {
+      const ids = [
+        `3.1-s1`, `3.1-s2`, `3.1-s3`,
+        `3.2-s1`, `3.2-s2`, `3.2-s3`,
+        `3.3-s1`, `3.3-s2`, `3.3-s3`,
+        `3.4-s1`, `3.4-s2`, `3.4-s3`
+      ];
+      ids.forEach(function (stepId) {
+        const textEl = document.getElementById(`step-text-${stepId}`);
+        const stepRow = textEl ? textEl.parentElement : null;
+        const btn = stepRow ? stepRow.querySelector(`.step-check-btn`) : null;
+        applyStepVisual(stepId, btn, Boolean(appState.steps[stepId]));
+      });
+    }
+
+    function copyCodeBlock(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const rawText = pre.textContent || ``;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(rawText).then(function () {
+          btn.textContent = `¡Copiado!`;
+          setTimeout(function () { btn.textContent = `Copiar`; }, 1800);
+        }).catch(function () {
+          btn.textContent = `Listo`;
+          setTimeout(function () { btn.textContent = `Copiar`; }, 1500);
+        });
+      } else {
+        btn.textContent = `Seleccionado`;
+        setTimeout(function () { btn.textContent = `Copiar`; }, 1500);
+      }
+    }
+
+    /* --- Simulator 3.1: Lazy Creation --- */
+    function sim31Run(action) {
+      if (action === `use`) {
+        appState.sim31.used = true;
+      } else if (action === `create`) {
+        appState.sim31.used = true;
+        appState.sim31.hasAuditoria = true;
+      } else if (action === `insert`) {
+        appState.sim31.used = true;
+        appState.sim31.hasEquipos = true;
+      } else if (action === `drop`) {
+        appState.sim31.hasAuditoria = false;
+      }
+      renderSim31();
+      persistState();
+    }
+
+    function sim31Reset() {
+      appState.sim31 = { used: false, hasAuditoria: false, hasEquipos: false };
+      renderSim31();
+      persistState();
+    }
+
+    function renderSim31() {
+      const out = document.getElementById(`sim31-output`);
+      const boxAud = document.getElementById(`svg31-box-auditoria`);
+      const boxEq = document.getElementById(`svg31-box-equipos`);
+      if (!out) return;
+
+      const s = appState.sim31;
+      if (boxAud) boxAud.setAttribute(`opacity`, s.hasAuditoria ? `1` : `0.25`);
+      if (boxEq) boxEq.setAttribute(`opacity`, s.hasEquipos ? `1` : `0.25`);
+
+      const onDisk = s.hasAuditoria || s.hasEquipos;
+      const cols = [];
+      if (s.hasAuditoria) cols.push(`auditoria_prestamos`);
+      if (s.hasEquipos) cols.push(`equipos`);
+
+      if (!s.used) {
+        out.innerHTML = `<span class="lab-status-pill pill-memory">Sin seleccionar</span>Ejecuta <code>use sistema_inventario</code> para abrir la habitación en memoria.`;
+      } else if (!onDisk) {
+        out.innerHTML = `<span class="lab-status-pill pill-memory">Solo en memoria</span><code>show dbs</code> aún NO muestra <strong>sistema_inventario</strong> (0 bytes en disco). Crea una colección explícita o inserta un documento.`;
+      } else {
+        out.innerHTML = `<span class="lab-status-pill pill-disk">En disco</span><code>show dbs</code> muestra <strong>sistema_inventario</strong>. <code>show collections</code>: [${cols.join(`, `)}].`;
+      }
+    }
+
+    /* --- Simulator 3.2: insertMany ordered --- */
+    function sim32Run(isOrdered) {
+      appState.sim32Ordered = isOrdered;
+      renderSim32();
+      persistState();
+    }
+
+    function renderSim32() {
+      const out = document.getElementById(`sim32-output`);
+      const bTrue = document.getElementById(`s32-btn-true`);
+      const bFalse = document.getElementById(`s32-btn-false`);
+      if (!out) return;
+
+      if (bTrue) bTrue.classList.toggle(`is-active`, appState.sim32Ordered === true);
+      if (bFalse) bFalse.classList.toggle(`is-active`, appState.sim32Ordered === false);
+
+      if (appState.sim32Ordered) {
+        out.innerHTML =
+          `<div><span class="lab-status-pill pill-disk">EQ-901</span> Guardado correctamente.</div>` +
+          `<div><span class="lab-status-pill pill-error">EQ-900</span> Error E11000 duplicate key!</div>` +
+          `<div><span class="lab-status-pill pill-memory">EQ-902</span> Detenido: NO se insertó porque <code>ordered: true</code> aborta al primer fallo.</div>`;
+      } else {
+        out.innerHTML =
+          `<div><span class="lab-status-pill pill-disk">EQ-901</span> Guardado correctamente.</div>` +
+          `<div><span class="lab-status-pill pill-error">EQ-900</span> Error E11000 (omitido).</div>` +
+          `<div><span class="lab-status-pill pill-disk">EQ-902</span> ¡Guardado con éxito! <code>ordered: false</code> continuó el lote.</div>`;
+      }
+    }
+
+    /* --- Simulator 3.3: Query & Projection --- */
+    function sim33SetFilter(filterType) {
+      appState.sim33Filter = filterType;
+      renderSim33();
+      persistState();
+    }
+
+    function sim33SetProj(projType) {
+      appState.sim33Proj = projType;
+      renderSim33();
+      persistState();
+    }
+
+    function renderSim33() {
+      const out = document.getElementById(`sim33-output`);
+      if (!out) return;
+
+      const fMap = { all: `s33-f-all`, gte: `s33-f-gte`, in: `s33-f-in` };
+      Object.keys(fMap).forEach(function (k) {
+        const el = document.getElementById(fMap[k]);
+        if (el) el.classList.toggle(`is-active`, appState.sim33Filter === k);
+      });
+
+      const pFull = document.getElementById(`s33-p-full`);
+      const pClean = document.getElementById(`s33-p-clean`);
+      if (pFull) pFull.classList.toggle(`is-active`, appState.sim33Proj === `full`);
+      if (pClean) pClean.classList.toggle(`is-active`, appState.sim33Proj === `clean`);
+
+      const filtered = SAMPLE_EQUIPOS.filter(function (doc) {
+        if (appState.sim33Filter === `gte`) return doc.stock >= 3;
+        if (appState.sim33Filter === `in`) return doc.categoria === `Computo` || doc.categoria === `Audiovisual`;
+        return true;
+      });
+
+      const projected = filtered.map(function (doc) {
+        if (appState.sim33Proj === `clean`) {
+          return `{ nombre: "${doc.nombre}", stock: ${doc.stock} }`;
+        }
+        return `{ _id: "${doc._id}", codigo: "${doc.codigo}", nombre: "${doc.nombre}", cat: "${doc.categoria}", stock: ${doc.stock} }`;
+      });
+
+      out.innerHTML =
+        `<div><span class="lab-status-pill pill-disk">${projected.length} docs</span></div>` +
+        projected.map(function (line) { return `<div>${line}</div>`; }).join(``);
+    }
+
+    /* --- Simulator 3.4: Atomic $inc / $set & Soft Delete --- */
+    function sim34Action(kind) {
+      const d = appState.sim34Doc;
+      if (kind === `lend` && d.stock > 0 && d.estado !== `Dado de baja`) {
+        d.stock -= 1;
+        d.disponible = d.stock > 0;
+      } else if (kind === `return` && d.estado !== `Dado de baja`) {
+        d.stock += 1;
+        d.disponible = true;
+      } else if (kind === `retire`) {
+        d.estado = `Dado de baja`;
+        d.disponible = false;
+      }
+      renderSim34();
+      persistState();
+    }
+
+    function sim34Reset() {
+      appState.sim34Doc = {
+        codigoPatrimonial: `INV-2026-401`,
+        nombre: `Cámara Canon EOS`,
+        stock: 3,
+        disponible: true,
+        estado: `Operativo`
+      };
+      renderSim34();
+      persistState();
+    }
+
+    function renderSim34() {
+      const out = document.getElementById(`sim34-output`);
+      if (!out) return;
+      const d = appState.sim34Doc;
+      const badgeClass = d.estado === `Dado de baja` ? `pill-error` : (d.disponible ? `pill-disk` : `pill-memory`);
+      out.innerHTML =
+        `<div><span class="lab-status-pill ${badgeClass}">${d.estado}</span></div>` +
+        `<div>{ codigoPatrimonial: "${d.codigoPatrimonial}", nombre: "${d.nombre}", stock: <strong>${d.stock}</strong>, disponible: <strong>${d.disponible}</strong>, estado: "<strong>${d.estado}</strong>" }</div>`;
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.steps) appState.steps = saved.steps;
+            if (saved.sim31) appState.sim31 = saved.sim31;
+            if (typeof saved.sim32Ordered === `boolean`) appState.sim32Ordered = saved.sim32Ordered;
+            if (saved.sim33Filter) appState.sim33Filter = saved.sim33Filter;
+            if (saved.sim33Proj) appState.sim33Proj = saved.sim33Proj;
+            if (saved.sim34Doc) appState.sim34Doc = saved.sim34Doc;
+          }
+        } catch (err) {
+          // Proceed with default state if shim fails
+        }
+      }
+
+      renderQuizzes();
+      restoreExerciseSteps();
+      renderSim31();
+      renderSim32();
+      renderSim33();
+      renderSim34();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 03</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

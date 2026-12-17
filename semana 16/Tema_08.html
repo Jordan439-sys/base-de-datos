@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo II · Tema 8: Agregaciones Avanzadas y Verificación de Resultados</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and tactical Valorant-inspired Neon Noir surfaces */
+      --background: #0b0e14;
+      --surface-container-low: #101620;
+      --surface-container: #151c28;
+      --surface-container-high: #1d2636;
+
+      /* Text */
+      --on-surface: #ece8e1;
+      --on-surface-variant: #a6b0c3;
+
+      /* Lines */
+      --outline: #4b5568;
+      --outline-variant: #263144;
+
+      /* Valorant tactical accents: crimson red & electric cyan */
+      --primary: #ff4655;
+      --primary-text: #ff6b77;
+      --on-primary: #0b0e14;
+      --primary-container: #4a121d;
+      --on-primary-container: #ffd9dc;
+
+      --secondary: #00f0ff;
+      --on-secondary: #0b0e14;
+      --secondary-container: #0c3340;
+      --on-secondary-container: #ccfaff;
+
+      --tertiary: #ffe04a;
+      --error: #ff4655;
+      --on-error: #0b0e14;
+
+      /* Semantic */
+      --positive: #2ee6a6;
+      --positive-container: #0d362b;
+      --warning: #ffe04a;
+      --focus: #00f0ff;
+
+      /* Data & syntax tokens */
+      --data-1: #ff4655;
+      --data-2: #00f0ff;
+      --data-3: #ffe04a;
+      --data-4: #2ee6a6;
+      --data-context: #6b768c;
+
+      /* Typography */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      --display-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);
+      --headline-size: clamp(1.45rem, 1.15rem + 1.2vw, 2rem);
+      --subhead-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
+      --body-size: clamp(0.975rem, 0.94rem + 0.2vw, 1.0625rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Shape: machined tactical edges */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --chamfer: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      --chamfer-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5rem;
+
+      /* Effects */
+      --glow-text-primary: 0 0 10px color-mix(in srgb, var(--primary) 45%, transparent);
+      --glow-text-cyan: 0 0 10px color-mix(in srgb, var(--secondary) 45%, transparent);
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 32%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 34%, transparent);
+      --neon-inset: inset 0 0 16px color-mix(in srgb, var(--primary) 8%, transparent);
+      --cyan-inset: inset 0 0 16px color-mix(in srgb, var(--secondary) 8%, transparent);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );
+      --hud-grid: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+        transparent 1px
+      );
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    body {
+      background-image: var(--scanlines);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Hero / Tactical Briefing Header */
+    .hero-panel {
+      position: relative;
+      background-color: var(--surface-container-low);
+      background-image: var(--hud-grid);
+      background-size: 32px 32px;
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-xl);
+      clip-path: var(--chamfer);
+    }
+
+    .hero-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text-cyan);
+      margin: 0;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary-text);
+      border: var(--neon-border);
+      background: color-mix(in srgb, var(--primary) 10%, var(--surface-container));
+      padding: var(--space-xs) var(--space-sm);
+      clip-path: var(--chamfer-sm);
+    }
+
+    .hero-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+      text-transform: uppercase;
+    }
+
+    .hero-title .accent-word {
+      color: var(--primary);
+      text-shadow: var(--glow-text-primary);
+    }
+
+    .hero-lede {
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 0 var(--space-lg) 0;
+    }
+
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      clip-path: var(--chamfer-sm);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .nav-pill:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .nav-pill .pill-code {
+      color: var(--primary-text);
+      font-weight: 700;
+    }
+
+    /* Tactical Telemetry Panel */
+    .telemetry-box {
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .telemetry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .telemetry-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .telemetry-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-tile {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
+      font-weight: 800;
+      color: var(--secondary);
+      text-shadow: var(--glow-text-cyan);
+    }
+
+    .metric-value.is-crimson {
+      color: var(--primary-text);
+      text-shadow: var(--glow-text-primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    .telemetry-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .btn-tactical {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--primary-text);
+      border: var(--neon-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-tactical:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+    .btn-tactical.is-cyan {
+      color: var(--secondary);
+      border: var(--cyan-border);
+    }
+    .btn-tactical.is-cyan:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .btn-tactical.is-armed {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    /* Lesson Card (.leccion) */
+    .lessons-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+    }
+
+    .leccion {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-top: 3px solid var(--primary);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      container-type: inline-size;
+    }
+
+    .leccion-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .leccion-id-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .leccion-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xs) var(--space-sm);
+      clip-path: var(--chamfer-sm);
+    }
+
+    .leccion-sector {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+    }
+
+    .leccion-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .operator-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .op-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container-low);
+      border: 1px solid color-mix(in srgb, var(--secondary) 35%, transparent);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    /* 3-Column Conceptual Strip */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .sub-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .sub-panel.is-objective {
+      border-left: 3px solid var(--secondary);
+    }
+
+    .sub-panel.is-analogy {
+      border-left: 3px solid var(--on-surface-variant);
+    }
+
+    .sub-panel.is-importance {
+      border-left: 3px solid var(--tertiary);
+    }
+
+    .section-kicker {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .sub-panel p, .sub-panel ul {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    .sub-panel ul {
+      padding-left: 1.15rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .sub-panel strong {
+      color: var(--on-surface);
+    }
+
+    code.inline-code {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      color: var(--secondary);
+      background: var(--surface-container-high);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+    }
+
+    /* Workbench: Terminal Example + Interactive Simulator */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .terminal-panel {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border-bottom: 1px solid var(--outline-variant);
+      flex-wrap: wrap;
+    }
+
+    .terminal-dots {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .dot-indicator.is-cyan { background: var(--secondary); }
+    .dot-indicator.is-amber { background: var(--tertiary); }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn-copy:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .btn-copy.is-copied {
+      color: var(--positive);
+      border-color: var(--positive);
+    }
+
+    .terminal-body {
+      margin: 0;
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    .tok-cmd { color: var(--secondary); }
+    .tok-op { color: var(--primary-text); font-weight: 700; }
+    .tok-str { color: var(--positive); }
+    .tok-num { color: var(--tertiary); }
+    .tok-cmt { color: var(--data-context); font-style: italic; }
+
+    .terminal-caption {
+      padding: var(--space-sm) var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Interactive Tactical Lab */
+    .lab-panel {
+      background: var(--surface-container-low);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .lab-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .lab-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      margin: 0;
+    }
+
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .lab-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      border-radius: var(--rounded);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .lab-btn:hover {
+      border-color: var(--secondary);
+      color: var(--on-surface);
+    }
+    .lab-btn.is-active {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--on-secondary-container);
+      box-shadow: var(--glow-secondary);
+    }
+    .lab-btn.is-danger.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      box-shadow: var(--glow-primary);
+    }
+
+    .lab-output {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .lab-note {
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+    }
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .data-table th {
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-container-low);
+    }
+    .data-table tr.is-highlighted {
+      background: color-mix(in srgb, var(--secondary) 12%, var(--surface-container-high));
+    }
+    .data-table tr.is-skipped {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+    .data-table tr.is-error-row {
+      background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-high));
+    }
+
+    .lab-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .control-field select, .control-field input[type="range"] {
+      min-height: 44px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    /* Exercise Mission Strip */
+    .exercise-panel {
+      background: var(--surface-container-low);
+      border: var(--neon-border);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .exercise-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .step-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .step-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary-text);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--on-surface-variant);
+    }
+
+    .btn-practice-done {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      cursor: pointer;
+      clip-path: var(--chamfer-sm);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-practice-done:hover {
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+    .btn-practice-done.is-completed {
+      background: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+
+    /* Interactive Quiz */
+    .quiz-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .quiz-score-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--cyan-border);
+      color: var(--secondary);
+      background: var(--surface-container);
+    }
+
+    .quiz-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .quiz-item.is-full-span {
+      grid-column: 1 / -1;
+    }
+
+    .quiz-question {
+      margin: 0;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-size: 0.95rem;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      border-color: var(--secondary);
+      color: var(--on-surface);
+    }
+    .quiz-opt.is-correct {
+      background: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+    .quiz-opt.is-wrong {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--secondary);
+      flex-shrink: 0;
+    }
+    .quiz-opt.is-wrong .opt-letter { color: var(--primary-text); }
+    .quiz-opt.is-correct .opt-letter { color: var(--positive); }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.2em;
+      color: var(--on-surface-variant);
+    }
+    .quiz-feedback.is-ok { color: var(--positive); }
+    .quiz-feedback.is-err { color: var(--primary-text); }
+
+    .answer-key {
+      margin: 0;
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Container & Responsive Queries */
+    @container (max-width: 900px) {
+      .concept-grid { grid-template-columns: minmax(0, 1fr); }
+      .workbench-grid { grid-template-columns: minmax(0, 1fr); }
+      .steps-grid { grid-template-columns: minmax(0, 1fr); }
+      .quiz-list { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 820px) {
+      .hero-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .hero-panel, .leccion {
+        padding: var(--space-md);
+      }
+      .telemetry-metrics {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Print rule explicitly requested */
+    @media print {
+      .leccion { page-break-after: always; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--primary-text:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#1d5f99;--on-secondary:#ffffff;--secondary-container:#e3eefa;--on-secondary-container:#1b2621;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--positive:#0b6e5f;--positive-container:#e0f3ec;--warning:#855600;--focus:#0b6e5f;--data-1:#b3261e;--data-2:#1d5f99;--data-3:#855600;--data-4:#0b6e5f;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );--hud-grid:linear-gradient(
+        to right,
+        color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px,
+        transparent 1px
+      );}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lede,.nav-strip,.telemetry-box{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Tactical Briefing Header -->
+    <header class="hero-panel">
+      <div class="hero-top-bar">
+        <p class="kicker">BASES DE DATOS NOSQL (MONGODB) // MÓDULO II · TEMA 8</p>
+        <span class="status-tag">PROYECTO: INVENTARIO DE EQUIPOS TECNOLÓGICOS</span>
+      </div>
+
+      <div class="hero-layout">
+        <div>
+          <h1 class="hero-title">
+            AGREGACIONES <span class="accent-word">AVANZADAS</span> Y VERIFICACIÓN
+          </h1>
+          <p class="hero-lede">
+            Infografía táctica interactiva para dominar los operadores de acumulación, el ordenamiento Top-N, la integración de colecciones con <code class="inline-code">$lookup</code> y la auditoría de pipelines sobre las colecciones <code class="inline-code">equipos</code> y <code class="inline-code">prestamos</code>.
+          </p>
+          <nav class="nav-strip" aria-label="Navegación de lecciones">
+            <a class="nav-pill" href="#leccion-8-1"><span class="pill-code">8.1</span> Acumulación</a>
+            <a class="nav-pill" href="#leccion-8-2"><span class="pill-code">8.2</span> Top-N y $skip</a>
+            <a class="nav-pill" href="#leccion-8-3"><span class="pill-code">8.3</span> $lookup</a>
+            <a class="nav-pill" href="#leccion-8-4"><span class="pill-code">8.4</span> Validación</a>
+          </nav>
+        </div>
+
+        <aside class="telemetry-box" aria-label="Panel de progreso táctico">
+          <div class="telemetry-head">
+            <h2 class="telemetry-title">TELEMETRÍA DE DOMINIO</h2>
+            <span class="kicker" id="hud-rank">AGENTE EN ENTRENAMIENTO</span>
+          </div>
+          <div class="telemetry-metrics">
+            <div class="metric-tile">
+              <span class="metric-label">Cuestionario global</span>
+              <span class="metric-value" id="hud-quiz-score">0 / 20</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Prácticas completadas</span>
+              <span class="metric-value is-crimson" id="hud-practice-score">0 / 4</span>
+            </div>
+          </div>
+          <div>
+            <span class="metric-label" id="hud-progress-label">Progreso total: 0%</span>
+            <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="hud-progress-bar">
+              <div class="progress-fill" id="hud-progress-fill"></div>
+            </div>
+          </div>
+          <div class="telemetry-actions">
+            <span class="lab-note" id="hud-status-note">Responde los 4 cuestionarios y marca tus prácticas en Mongosh/Compass.</span>
+            <button type="button" class="btn-tactical" id="btn-reset-all" onclick="handleGlobalReset(this)">
+              <i data-lucide="rotate-ccw" width="14" height="14" aria-hidden="true"></i>
+              Reiniciar progreso
+            </button>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <div class="lessons-stack">
+      <!-- ==================== LECCIÓN 8.1 ==================== -->
+      <article class="leccion" id="leccion-8-1" aria-labelledby="title-8-1">
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-id-row">
+              <span class="leccion-badge">LECCIÓN 8.1</span>
+              <span class="leccion-sector">SECTOR 01 // ETAPA $GROUP</span>
+            </div>
+            <h2 class="leccion-title" id="title-8-1">Operadores de acumulación</h2>
+          </div>
+          <div class="operator-chips" aria-label="Operadores clave">
+            <span class="op-chip">$sum</span>
+            <span class="op-chip">$avg</span>
+            <span class="op-chip">$min / $max</span>
+            <span class="op-chip">$push / $addToSet</span>
+            <span class="op-chip">$first / $last</span>
+          </div>
+        </div>
+
+        <div class="concept-grid">
+          <section class="sub-panel is-objective">
+            <h3 class="section-kicker">🎯 Objetivo</h3>
+            <p>Dominar los operadores de acumulación avanzados en MongoDB (<code class="inline-code">$sum</code>, <code class="inline-code">$avg</code>, <code class="inline-code">$min</code>, <code class="inline-code">$max</code>, <code class="inline-code">$push</code>, <code class="inline-code">$addToSet</code>, <code class="inline-code">$first</code>, <code class="inline-code">$last</code>) dentro de <code class="inline-code">$group</code> para extraer métricas exactas y listas depuradas por grupo.</p>
+          </section>
+
+          <section class="sub-panel is-analogy">
+            <h3 class="section-kicker">💡 Explicación sencilla</h3>
+            <p><strong>Analogía del entrenador deportivo:</strong> al analizar partidos agrupados por equipo, el entrenador usa <code class="inline-code">$sum</code> para sumar goles, <code class="inline-code">$avg</code> para promediarlos, <code class="inline-code">$max</code>/<code class="inline-code">$min</code> para los marcadores extremos, <code class="inline-code">$push</code> para anotar todos los rivales enfrentados y <code class="inline-code">$addToSet</code> para listarlos <strong>sin repetir ninguno</strong>.</p>
+            <p>Si ordenas antes con <code class="inline-code">$sort</code>, <code class="inline-code">$first</code> y <code class="inline-code">$last</code> capturan el primer y último registro del grupo. Además, los acumuladores numéricos ignoran campos faltantes o <code class="inline-code">null</code>.</p>
+          </section>
+
+          <section class="sub-panel is-importance">
+            <h3 class="section-kicker">⚠️ ¿Por qué es importante?</h3>
+            <ul>
+              <li><strong>Auditoría sin duplicidades:</strong> <code class="inline-code">$addToSet</code> evita que un laboratorio o carrera aparezca veinte veces repetido en el historial de un activo.</li>
+              <li><strong>Trazabilidad cronológica:</strong> combinar <code class="inline-code">$sort</code> con <code class="inline-code">$first</code> y <code class="inline-code">$last</code> ubica el ingreso inicial y el último movimiento de préstamo.</li>
+              <li><strong>Resiliencia ante datos heterogéneos:</strong> si <code class="inline-code">dias_retraso</code> solo existe cuando hubo demora, <code class="inline-code">$avg</code> calcula el promedio real sin contaminarlo con ceros falsos.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="terminal-panel" aria-label="Ejemplo práctico Lección 8.1">
+            <div class="terminal-bar">
+              <span class="terminal-dots"><span class="dot-indicator"></span> 💻 Ejemplo práctico · mongosh // db.prestamos</span>
+              <button type="button" class="btn-copy" onclick="copyCode('code-8-1', this)">
+                <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i>
+                Copiar código
+              </button>
+            </div>
+            <pre class="terminal-body" id="code-8-1"><span class="tok-cmd">db.prestamos.aggregate</span>([
+  <span class="tok-cmt">// Ordenamos cronológicamente para que $first y $last tengan sentido temporal</span>
+  { <span class="tok-op">$sort</span>: { fecha_salida: <span class="tok-num">1</span> } },
+  {
+    <span class="tok-op">$group</span>: {
+      _id: <span class="tok-str">"$equipo_codigo"</span>,
+      total_prestamos: { <span class="tok-op">$sum</span>: <span class="tok-num">1</span> },
+      promedio_dias_retraso: { <span class="tok-op">$avg</span>: <span class="tok-str">"$dias_retraso"</span> },
+      mayor_retraso_dias: { <span class="tok-op">$max</span>: <span class="tok-str">"$dias_retraso"</span> },
+      primer_prestamo_fecha: { <span class="tok-op">$first</span>: <span class="tok-str">"$fecha_salida"</span> },
+      ultimo_prestamo_fecha: { <span class="tok-op">$last</span>: <span class="tok-str">"$fecha_salida"</span> },
+      carreras_unicas: { <span class="tok-op">$addToSet</span>: <span class="tok-str">"$solicitante_carrera"</span> }
+    }
+  }
+]);</pre>
+            <p class="terminal-caption">Ordena por <code class="inline-code">fecha_salida</code> ascendente y consolida cada equipo tecnológico con conteo, promedio y máximo de retraso, fechas extremas y carreras sin duplicados.</p>
+          </section>
+
+          <section class="lab-panel" aria-label="Simulador interactivo Lección 8.1">
+            <div class="lab-header">
+              <h4 class="lab-title">Simulador en vivo · Acumuladores sobre EQ-LAP-01</h4>
+              <div class="lab-controls">
+                <button type="button" class="lab-btn is-active" id="btn-81-null-on" onclick="setLab81NullMode(true)">Con registro null</button>
+                <button type="button" class="lab-btn" id="btn-81-null-off" onclick="setLab81NullMode(false)">Solo con retraso</button>
+              </div>
+            </div>
+            <div class="lab-controls" id="lab-81-ops">
+              <button type="button" class="lab-btn is-active" onclick="selectLab81Op('all', this)">Ver resumen completo</button>
+              <button type="button" class="lab-btn" onclick="selectLab81Op('set_vs_push', this)">$addToSet vs $push</button>
+              <button type="button" class="lab-btn" onclick="selectLab81Op('avg_null', this)">$avg ante null</button>
+              <button type="button" class="lab-btn" onclick="selectLab81Op('first_last', this)">$first y $last</button>
+            </div>
+            <div class="lab-output" id="lab-81-output"></div>
+          </section>
+        </div>
+
+        <section class="exercise-panel" aria-label="Ejercicio práctico Lección 8.1">
+          <div class="exercise-head">
+            <h3 class="section-kicker">🏋️ Ejercicio práctico · Mongosh o MongoDB Compass (colección <code class="inline-code">equipos</code>)</h3>
+            <button type="button" class="btn-practice-done" id="practice-btn-8-1" onclick="togglePractice('8-1', this)">Marcar práctica completada</button>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">Paso 1 · Agrupación por categoría</span>
+              <p>Crea una etapa <code class="inline-code">$group</code> con <code class="inline-code">_id: "$categoria"</code> sobre <code class="inline-code">db.equipos</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 2 · Arreglos comparados</span>
+              <p>Agrega <code class="inline-code">todas_las_marcas: { $push: "$marca" }</code> y <code class="inline-code">marcas_sin_repetir: { $addToSet: "$marca" }</code> en el mismo <code class="inline-code">$group</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 3 · Extremos de precio</span>
+              <p>Añade <code class="inline-code">precio_minimo: { $min: "$precio_compra" }</code> y <code class="inline-code">precio_maximo: { $max: "$precio_compra" }</code> y compara <code class="inline-code">$push</code> vs <code class="inline-code">$addToSet</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="quiz-panel" aria-label="Cuestionario Lección 8.1">
+          <div class="quiz-header">
+            <h3 class="section-kicker">🧠 Cuestionario de autoevaluación (8.1)</h3>
+            <span class="quiz-score-badge" id="score-8-1">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-list" id="quiz-list-8-1"></div>
+          <p class="answer-key">Clave de respuestas: 1: a | 2: b | 3: a | 4: b | 5: a</p>
+        </section>
+      </article>
+
+      <!-- ==================== LECCIÓN 8.2 ==================== -->
+      <article class="leccion" id="leccion-8-2" aria-labelledby="title-8-2">
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-id-row">
+              <span class="leccion-badge">LECCIÓN 8.2</span>
+              <span class="leccion-sector">SECTOR 02 // ETAPAS $SORT · $SKIP · $LIMIT</span>
+            </div>
+            <h2 class="leccion-title" id="title-8-2">Ordenamiento y limitación en agregaciones</h2>
+          </div>
+          <div class="operator-chips" aria-label="Operadores clave">
+            <span class="op-chip">$sort</span>
+            <span class="op-chip">$limit</span>
+            <span class="op-chip">$skip</span>
+            <span class="op-chip">Top-N</span>
+          </div>
+        </div>
+
+        <div class="concept-grid">
+          <section class="sub-panel is-objective">
+            <h3 class="section-kicker">🎯 Objetivo</h3>
+            <p>Emplear las etapas <code class="inline-code">$sort</code>, <code class="inline-code">$limit</code> y <code class="inline-code">$skip</code> dentro del arreglo del pipeline para construir rankings Top-N, tableros prioritarios y paginaciones analíticas eficientes.</p>
+          </section>
+
+          <section class="sub-panel is-analogy">
+            <h3 class="section-kicker">💡 Explicación sencilla</h3>
+            <p><strong>Analogía del podio de premiación:</strong> si compiten 80 estudiantes y buscas a los <strong>3 mejores puntajes</strong>, primero ordenas de mayor a menor (<code class="inline-code">$sort: { puntaje: -1 }</code>) y luego cortas la fila (<code class="inline-code">$limit: 3</code>). Cortar antes te daría 3 resultados al azar.</p>
+            <p>A diferencia de <code class="inline-code">find()</code>, aquí son etapas formales dentro del pipeline. Con <code class="inline-code">$skip</code> omites un bloque inicial antes de <code class="inline-code">$limit</code> para paginar.</p>
+          </section>
+
+          <section class="sub-panel is-importance">
+            <h3 class="section-kicker">⚠️ ¿Por qué es importante?</h3>
+            <ul>
+              <li><strong>Tableros ejecutivos instantáneos:</strong> entrega el Top 5 de equipos más prestados o los 3 laboratorios con mayor inversión sin transferir cientos de filas.</li>
+              <li><strong>Límite de 100 MB en RAM:</strong> ordenar en memoria tiene un tope de <strong>100 MB</strong> por etapa por defecto; filtrar antes con <code class="inline-code">$match</code> reduce datos y evita fallos.</li>
+              <li><strong>Foco operativo:</strong> prioriza acciones críticas (por ejemplo, los 5 equipos más próximos a mantenimiento preventivo).</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="terminal-panel" aria-label="Ejemplo práctico Lección 8.2">
+            <div class="terminal-bar">
+              <span class="terminal-dots"><span class="dot-indicator is-cyan"></span> 💻 Ejemplo práctico · mongosh // Top 3 Equipos</span>
+              <button type="button" class="btn-copy" onclick="copyCode('code-8-2', this)">
+                <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i>
+                Copiar código
+              </button>
+            </div>
+            <pre class="terminal-body" id="code-8-2"><span class="tok-cmd">db.prestamos.aggregate</span>([
+  <span class="tok-cmt">// 1. Agrupar por código de equipo y contar préstamos</span>
+  {
+    <span class="tok-op">$group</span>: {
+      _id: <span class="tok-str">"$equipo_codigo"</span>,
+      total_prestamos: { <span class="tok-op">$sum</span>: <span class="tok-num">1</span> }
+    }
+  },
+  <span class="tok-cmt">// 2. Ordenar de mayor a menor cantidad de préstamos</span>
+  {
+    <span class="tok-op">$sort</span>: { total_prestamos: <span class="tok-num">-1</span> }
+  },
+  <span class="tok-cmt">// 3. Limitar el resultado a los 3 primeros lugares del ranking</span>
+  {
+    <span class="tok-op">$limit</span>: <span class="tok-num">3</span>
+  }
+]);</pre>
+            <p class="terminal-caption">Primero <code class="inline-code">$group</code> totaliza los préstamos por equipo; luego <code class="inline-code">$sort</code> los ordena descendentemente (<code class="inline-code">-1</code>) y <code class="inline-code">$limit: 3</code> entrega el podio exacto.</p>
+          </section>
+
+          <section class="lab-panel" aria-label="Simulador interactivo Lección 8.2">
+            <div class="lab-header">
+              <h4 class="lab-title">Simulador Top-N y Paginación ($sort · $skip · $limit)</h4>
+              <div class="lab-controls">
+                <button type="button" class="lab-btn is-active" id="btn-82-order-ok" onclick="setLab82Order('correct')">Orden lógico ($sort → $limit)</button>
+                <button type="button" class="lab-btn is-danger" id="btn-82-order-bad" onclick="setLab82Order('broken')">Error ($limit → $sort)</button>
+              </div>
+            </div>
+            <div class="lab-input-row">
+              <div class="control-field">
+                <label for="lab-82-dir">$sort (total_prestamos)</label>
+                <select id="lab-82-dir" onchange="renderLab82()">
+                  <option value="-1">Descendente (-1) · Top más prestados</option>
+                  <option value="1">Ascendente (1) · Menos prestados</option>
+                </select>
+              </div>
+              <div class="control-field">
+                <label for="lab-82-skip">$skip: <span id="lab-82-skip-val">0</span></label>
+                <input type="range" id="lab-82-skip" min="0" max="5" value="0" oninput="renderLab82()">
+              </div>
+              <div class="control-field">
+                <label for="lab-82-limit">$limit: <span id="lab-82-limit-val">3</span></label>
+                <input type="range" id="lab-82-limit" min="1" max="5" value="3" oninput="renderLab82()">
+              </div>
+            </div>
+            <div class="lab-output" id="lab-82-output"></div>
+          </section>
+        </div>
+
+        <section class="exercise-panel" aria-label="Ejercicio práctico Lección 8.2">
+          <div class="exercise-head">
+            <h3 class="section-kicker">🏋️ Ejercicio práctico · Mongosh o MongoDB Compass (colección <code class="inline-code">equipos</code>)</h3>
+            <button type="button" class="btn-practice-done" id="practice-btn-8-2" onclick="togglePractice('8-2', this)">Marcar práctica completada</button>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">Paso 1 · Filtrado previo</span>
+              <p>Usa una etapa <code class="inline-code">$match</code> para considerar únicamente los equipos con <code class="inline-code">estado: "Disponible"</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 2 · Ordenamiento por valor</span>
+              <p>Agrega <code class="inline-code">$sort</code> para ordenar los equipos disponibles por <code class="inline-code">precio_compra</code> de mayor a menor (<code class="inline-code">-1</code>).</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 3 · Salto y límite</span>
+              <p>Aplica <code class="inline-code">{ $skip: 2 }</code> seguido de <code class="inline-code">{ $limit: 4 }</code> para omitir los 2 más caros y obtener los siguientes 4.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="quiz-panel" aria-label="Cuestionario Lección 8.2">
+          <div class="quiz-header">
+            <h3 class="section-kicker">🧠 Cuestionario de autoevaluación (8.2)</h3>
+            <span class="quiz-score-badge" id="score-8-2">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-list" id="quiz-list-8-2"></div>
+          <p class="answer-key">Clave de respuestas: 1: a | 2: b | 3: a | 4: a | 5: b</p>
+        </section>
+      </article>
+
+      <!-- ==================== LECCIÓN 8.3 ==================== -->
+      <article class="leccion" id="leccion-8-3" aria-labelledby="title-8-3">
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-id-row">
+              <span class="leccion-badge">LECCIÓN 8.3</span>
+              <span class="leccion-sector">SECTOR 03 // ETAPAS $LOOKUP · $UNWIND · $PROJECT</span>
+            </div>
+            <h2 class="leccion-title" id="title-8-3">Integración de colecciones mediante $lookup</h2>
+          </div>
+          <div class="operator-chips" aria-label="Operadores clave">
+            <span class="op-chip">$lookup</span>
+            <span class="op-chip">localField / foreignField</span>
+            <span class="op-chip">$unwind</span>
+            <span class="op-chip">$project</span>
+          </div>
+        </div>
+
+        <div class="concept-grid">
+          <section class="sub-panel is-objective">
+            <h3 class="section-kicker">🎯 Objetivo</h3>
+            <p>Combinar y enriquecer documentos de distintas colecciones dentro de un pipeline mediante <code class="inline-code">$lookup</code>, cruzando referencias (<code class="inline-code">localField</code> y <code class="inline-code">foreignField</code>) y aplanando arreglos con <code class="inline-code">$unwind</code> para reportes integrales.</p>
+          </section>
+
+          <section class="sub-panel is-analogy">
+            <h3 class="section-kicker">💡 Explicación sencilla</h3>
+            <p><strong>Analogía del mensajero con una lista de códigos:</strong> en la caja <em>Préstamos</em> solo hay un <code class="inline-code">equipo_id</code> (<code class="inline-code">localField</code>). Con <code class="inline-code">$lookup</code>, el mensajero va a la caja <em>Equipos</em> (<code class="inline-code">from</code>), busca el <code class="inline-code">_id</code> coincidente (<code class="inline-code">foreignField</code>) y pega las fichas en un nuevo arreglo (<code class="inline-code">as</code>).</p>
+            <p>Como <code class="inline-code">$lookup</code> siempre entrega un arreglo, se encadena <code class="inline-code">$unwind</code> para convertir el elemento único en un subdocumento directo.</p>
+          </section>
+
+          <section class="sub-panel is-importance">
+            <h3 class="section-kicker">⚠️ ¿Por qué es importante?</h3>
+            <ul>
+              <li><strong>Sin duplicar datos maestros:</strong> mantiene actualizada la ficha técnica del equipo en su colección y la une al vuelo solo al generar reportes.</li>
+              <li><strong>Menos viajes de red:</strong> evita que la aplicación lance una consulta para préstamos y decenas de peticiones extra por cada equipo; todo se resuelve en el servidor.</li>
+              <li><strong>Control de privacidad:</strong> combinar <code class="inline-code">$lookup</code> con <code class="inline-code">$project</code> expone únicamente campos seguros como nombre y categoría.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="terminal-panel" aria-label="Ejemplo práctico Lección 8.3">
+            <div class="terminal-bar">
+              <span class="terminal-dots"><span class="dot-indicator"></span> 💻 Ejemplo práctico · mongosh // prestamos + equipos</span>
+              <button type="button" class="btn-copy" onclick="copyCode('code-8-3', this)">
+                <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i>
+                Copiar código
+              </button>
+            </div>
+            <pre class="terminal-body" id="code-8-3"><span class="tok-cmd">db.prestamos.aggregate</span>([
+  { <span class="tok-op">$match</span>: { estado: <span class="tok-str">"Activo"</span> } },
+  {
+    <span class="tok-op">$lookup</span>: {
+      from: <span class="tok-str">"equipos"</span>,
+      localField: <span class="tok-str">"equipo_id"</span>,
+      foreignField: <span class="tok-str">"_id"</span>,
+      as: <span class="tok-str">"detalle_equipo"</span>
+    }
+  },
+  { <span class="tok-op">$unwind</span>: <span class="tok-str">"$detalle_equipo"</span> },
+  {
+    <span class="tok-op">$project</span>: {
+      _id: <span class="tok-num">0</span>,
+      codigo_prestamo: <span class="tok-num">1</span>,
+      fecha_devolucion_limite: <span class="tok-num">1</span>,
+      nombre_equipo: <span class="tok-str">"$detalle_equipo.nombre"</span>,
+      categoria_equipo: <span class="tok-str">"$detalle_equipo.categoria"</span>
+    }
+  }
+]);</pre>
+            <p class="terminal-caption">Filtra préstamos activos, enlaza el equipo correspondiente en el arreglo <code class="inline-code">detalle_equipo</code>, lo desempaqueta con <code class="inline-code">$unwind</code> y proyecta una vista limpia.</p>
+          </section>
+
+          <section class="lab-panel" aria-label="Trazador interactivo de unión $lookup">
+            <div class="lab-header">
+              <h4 class="lab-title">Trazador paso a paso · Transformación del documento</h4>
+            </div>
+            <div class="lab-controls" id="lab-83-stages">
+              <button type="button" class="lab-btn is-active" onclick="selectLab83Stage(1, this)">1. $match</button>
+              <button type="button" class="lab-btn" onclick="selectLab83Stage(2, this)">2. $lookup</button>
+              <button type="button" class="lab-btn" onclick="selectLab83Stage(3, this)">3. $unwind</button>
+              <button type="button" class="lab-btn" onclick="selectLab83Stage(4, this)">4. $project</button>
+            </div>
+            <div class="lab-output" id="lab-83-output"></div>
+          </section>
+        </div>
+
+        <section class="exercise-panel" aria-label="Ejercicio práctico Lección 8.3">
+          <div class="exercise-head">
+            <h3 class="section-kicker">🏋️ Ejercicio práctico · Mongosh o MongoDB Compass (<code class="inline-code">db.prestamos</code>)</h3>
+            <button type="button" class="btn-practice-done" id="practice-btn-8-3" onclick="togglePractice('8-3', this)">Marcar práctica completada</button>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">Paso 1 · Preparar referencias</span>
+              <p>Verifica que los documentos de <code class="inline-code">prestamos</code> tengan un campo <code class="inline-code">equipo_id</code> (o <code class="inline-code">codigo_patrimonial</code>) que exista en <code class="inline-code">equipos</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 2 · Etapa $lookup</span>
+              <p>Crea un pipeline en <code class="inline-code">db.prestamos</code> con <code class="inline-code">$lookup</code> hacia <code class="inline-code">from: "equipos"</code>, enlazando <code class="inline-code">localField</code> y <code class="inline-code">foreignField</code> en <code class="inline-code">as: "equipo_info"</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 3 · Aplanamiento y proyección</span>
+              <p>Agrega <code class="inline-code">{ $unwind: "$equipo_info" }</code> y un <code class="inline-code">$project</code> que muestre <code class="inline-code">codigo_prestamo</code>, <code class="inline-code">estado</code> y <code class="inline-code">equipo_info.marca</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="quiz-panel" aria-label="Cuestionario Lección 8.3">
+          <div class="quiz-header">
+            <h3 class="section-kicker">🧠 Cuestionario de autoevaluación (8.3)</h3>
+            <span class="quiz-score-badge" id="score-8-3">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-list" id="quiz-list-8-3"></div>
+          <p class="answer-key">Clave de respuestas: 1: a | 2: b | 3: a | 4: a | 5: a</p>
+        </section>
+      </article>
+
+      <!-- ==================== LECCIÓN 8.4 ==================== -->
+      <article class="leccion" id="leccion-8-4" aria-labelledby="title-8-4">
+        <div class="leccion-header">
+          <div>
+            <div class="leccion-id-row">
+              <span class="leccion-badge">LECCIÓN 8.4</span>
+              <span class="leccion-sector">SECTOR 04 // AUDITORÍA · EXPLAIN · ALLOWDISKUSE</span>
+            </div>
+            <h2 class="leccion-title" id="title-8-4">Construcción y validación de pipelines</h2>
+          </div>
+          <div class="operator-chips" aria-label="Herramientas clave">
+            <span class="op-chip">Prueba incremental</span>
+            <span class="op-chip">countDocuments()</span>
+            <span class="op-chip">allowDiskUse: true</span>
+            <span class="op-chip">explain("executionStats")</span>
+          </div>
+        </div>
+
+        <div class="concept-grid">
+          <section class="sub-panel is-objective">
+            <h3 class="section-kicker">🎯 Objetivo</h3>
+            <p>Diseñar pipelines complejos paso a paso y verificar la exactitud de sus cálculos y rendimiento probando etapas aisladas, contrastando muestras reales y auditando planes de ejecución.</p>
+          </section>
+
+          <section class="sub-panel is-analogy">
+            <h3 class="section-kicker">💡 Explicación sencilla</h3>
+            <p><strong>Analogía de armar una receta paso a paso:</strong> no mezclas todos los ingredientes a ciegas sin probar; verificas el corte, el sofrito y el sazón en cada paso. Tres reglas clave:</p>
+            <ul>
+              <li><strong>Prueba incremental:</strong> ejecuta <code class="inline-code">$match</code>, luego suma <code class="inline-code">$group</code>, <code class="inline-code">$project</code> y al final <code class="inline-code">$sort</code>/<code class="inline-code">$limit</code>.</li>
+              <li><strong>Cruce manual:</strong> valida 1 o 2 documentos con <code class="inline-code">findOne()</code> o <code class="inline-code">countDocuments()</code>.</li>
+              <li><strong>Verificación técnica:</strong> usa <code class="inline-code">explain("executionStats")</code> y <code class="inline-code">allowDiskUse: true</code>.</li>
+            </ul>
+          </section>
+
+          <section class="sub-panel is-importance">
+            <h3 class="section-kicker">⚠️ ¿Por qué es importante?</h3>
+            <ul>
+              <li><strong>Auditorías confiables:</strong> detecta a tiempo si un <code class="inline-code">$unwind</code> multiplicó filas y duplicó sumas o conteos de inventario.</li>
+              <li><strong>Estabilidad en producción:</strong> <code class="inline-code">allowDiskUse: true</code> e índices previos evitan caídas por exceso de memoria RAM al crecer los registros históricos.</li>
+              <li><strong>Calidad de salida:</strong> validar el <code class="inline-code">$project</code> final impide filtrar campos sensibles, <code class="inline-code">null</code> o <code class="inline-code">NaN</code> hacia la interfaz.</li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="terminal-panel" aria-label="Ejemplo práctico Lección 8.4">
+            <div class="terminal-bar">
+              <span class="terminal-dots"><span class="dot-indicator is-amber"></span> 💻 Ejemplo práctico · mongosh // Auditoría + explain()</span>
+              <button type="button" class="btn-copy" onclick="copyCode('code-8-4', this)">
+                <i data-lucide="copy" width="14" height="14" aria-hidden="true"></i>
+                Copiar código
+              </button>
+            </div>
+            <pre class="terminal-body" id="code-8-4"><span class="tok-op">const</span> pipelineAuditoria = [
+  <span class="tok-cmt">// 1. Filtrar préstamos con días de retraso mayores a 0</span>
+  { <span class="tok-op">$match</span>: { dias_retraso: { <span class="tok-op">$gt</span>: <span class="tok-num">0</span> } } },
+  <span class="tok-cmt">// 2. Unir con equipos para obtener su categoría</span>
+  {
+    <span class="tok-op">$lookup</span>: {
+      from: <span class="tok-str">"equipos"</span>,
+      localField: <span class="tok-str">"equipo_id"</span>,
+      foreignField: <span class="tok-str">"_id"</span>,
+      as: <span class="tok-str">"equipo_doc"</span>
+    }
+  },
+  { <span class="tok-op">$unwind</span>: <span class="tok-str">"$equipo_doc"</span> },
+  <span class="tok-cmt">// 3. Agrupar por categoría y calcular métricas de retraso</span>
+  {
+    <span class="tok-op">$group</span>: {
+      _id: <span class="tok-str">"$equipo_doc.categoria"</span>,
+      casos_con_retraso: { <span class="tok-op">$sum</span>: <span class="tok-num">1</span> },
+      promedio_retraso: { <span class="tok-op">$avg</span>: <span class="tok-str">"$dias_retraso"</span> }
+    }
+  },
+  <span class="tok-cmt">// 4. Formatear salida final y ordenar por incidencia</span>
+  {
+    <span class="tok-op">$project</span>: {
+      _id: <span class="tok-num">0</span>,
+      categoria: <span class="tok-str">"$_id"</span>,
+      casos_con_retraso: <span class="tok-num">1</span>,
+      promedio_retraso: { <span class="tok-op">$round</span>: [<span class="tok-str">"$promedio_retraso"</span>, <span class="tok-num">1</span>] }
+    }
+  },
+  { <span class="tok-op">$sort</span>: { casos_con_retraso: <span class="tok-num">-1</span> } }
+];
+
+<span class="tok-cmt">// Ejecución segura y verificación del plan de ejecución</span>
+<span class="tok-cmd">db.prestamos.aggregate</span>(pipelineAuditoria, { allowDiskUse: <span class="tok-num">true</span> });
+<span class="tok-cmd">db.prestamos.explain</span>(<span class="tok-str">"executionStats"</span>).<span class="tok-cmd">aggregate</span>(pipelineAuditoria);</pre>
+            <p class="terminal-caption">Audita los retrasos por categoría habilitando respaldo en disco (<code class="inline-code">allowDiskUse: true</code>) e inspeccionando estadísticas reales de ejecución con <code class="inline-code">explain("executionStats")</code>.</p>
+          </section>
+
+          <section class="lab-panel" aria-label="Inspector de Validación Lección 8.4">
+            <div class="lab-header">
+              <h4 class="lab-title">Consola de Validación y Auditoría Técnica</h4>
+            </div>
+            <div class="lab-controls" id="lab-84-modes">
+              <button type="button" class="lab-btn is-active" onclick="selectLab84Mode('incremental', this)">1. Prueba incremental</button>
+              <button type="button" class="lab-btn" onclick="selectLab84Mode('crosscheck', this)">2. Cruce countDocuments()</button>
+              <button type="button" class="lab-btn" onclick="selectLab84Mode('explain', this)">3. explain() + DiskUse</button>
+              <button type="button" class="lab-btn is-danger" onclick="selectLab84Mode('unwind_bug', this)">Alerta: $unwind xN</button>
+            </div>
+            <div class="lab-output" id="lab-84-output"></div>
+          </section>
+        </div>
+
+        <section class="exercise-panel" aria-label="Ejercicio práctico Lección 8.4">
+          <div class="exercise-head">
+            <h3 class="section-kicker">🏋️ Ejercicio práctico · Mongosh o MongoDB Compass (colección <code class="inline-code">equipos</code>)</h3>
+            <button type="button" class="btn-practice-done" id="practice-btn-8-4" onclick="togglePractice('8-4', this)">Marcar práctica completada</button>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">Paso 1 · Construcción incremental</span>
+              <p>Ejecuta primero solo dos etapas: <code class="inline-code">{ $match: { estado: "Disponible" } }</code> y <code class="inline-code">{ $group: { _id: "$categoria", total: { $sum: 1 } } }</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 2 · Validación cruzada manual</span>
+              <p>Elige una categoría (ej. <code class="inline-code">"Laptop"</code>) y verifica que <code class="inline-code">db.equipos.countDocuments({ estado: "Disponible", categoria: "Laptop" })</code> coincida exactamente.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Paso 3 · Ampliación y auditoría</span>
+              <p>Añade <code class="inline-code">{ $sort: { total: -1 } }</code> y <code class="inline-code">{ $limit: 3 }</code>, y audita el plan anteponiendo <code class="inline-code">db.equipos.explain("executionStats").aggregate([...])</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="quiz-panel" aria-label="Cuestionario Lección 8.4">
+          <div class="quiz-header">
+            <h3 class="section-kicker">🧠 Cuestionario de autoevaluación (8.4)</h3>
+            <span class="quiz-score-badge" id="score-8-4">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-list" id="quiz-list-8-4"></div>
+          <p class="answer-key">Clave de respuestas: 1: b | 2: a | 3: a | 4: a | 5: a</p>
+        </section>
+      </article>
+    </div>
+
+    <footer class="source-footer">
+      <span>Fuente: Guías de estudio universitarias — Bases de Datos NoSQL (MongoDB), Módulo II Tema 8 (Lecciones 8.1 a 8.4).</span>
+      <span>Proyecto aplicado: Sistema de Gestión de Inventario y Préstamos de Equipos Tecnológicos.</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* ==================== DATA DEFINITIONS (BACKTICKS ONLY) ==================== */
+    const QUIZ_DATA = {
+      '8-1': [
+        {
+          q: `1. ¿Cuál es la diferencia fundamental entre los operadores acumuladores $push y $addToSet?`,
+          options: [
+            `a) $push agrega todos los valores (incluyendo duplicados), mientras que $addToSet agrega cada valor único evitando duplicados.`,
+            `b) $addToSet suma números y $push resta números.`,
+            `c) $push solo funciona con fechas y $addToSet solo con números enteros.`
+          ],
+          correct: 0,
+          explain: `Correcto: $push conserva todas las apariciones; $addToSet funciona como un conjunto matemático sin repetidos.`
+        },
+        {
+          q: `2. Si deseas obtener el valor más bajo y el valor más alto de un campo numérico dentro de cada grupo, ¿qué acumuladores debes usar?`,
+          options: [
+            `a) $low y $high`,
+            `b) $min y $max`,
+            `c) $first y $last`
+          ],
+          correct: 1,
+          explain: `Correcto: $min y $max evalúan magnitudes numéricas (o fechas) y extraen los extremos del grupo.`
+        },
+        {
+          q: `3. ¿Por qué es importante colocar una etapa $sort antes de $group cuando utilizas los acumuladores $first y $last?`,
+          options: [
+            `a) Porque $first y $last devuelven el primer y último documento según el orden actual del flujo; sin $sort previo, el orden de llegada puede ser arbitrario.`,
+            `b) Porque $first y $last no funcionan sin un ordenamiento explícito previo.`,
+            `c) Porque $sort elimina los documentos duplicados automáticamente.`
+          ],
+          correct: 0,
+          explain: `Correcto: $first y $last dependen estrictamente del orden en que llegan los documentos a $group.`
+        },
+        {
+          q: `4. ¿Cómo trata el operador $avg los documentos de un grupo donde el campo objetivo no existe o tiene valor null?`,
+          options: [
+            `a) Los cuenta como si tuvieran valor cero (0) y divide entre el total de documentos.`,
+            `b) Los omite del cálculo y promedia únicamente los valores numéricos presentes.`,
+            `c) Detiene toda la agregación mostrando un error.`
+          ],
+          correct: 1,
+          explain: `Correcto: $avg ignora valores faltantes o null, protegiendo el promedio real de ceros falsos.`
+        },
+        {
+          q: `5. En el Sistema de Gestión de Inventario, ¿qué acumulador usarías para obtener en una sola consulta la inversión total en equipos por laboratorio?`,
+          options: [
+            `a) { $sum: "$precio_compra" }`,
+            `b) { $addToSet: "$precio_compra" }`,
+            `c) { $first: "$precio_compra" }`
+          ],
+          correct: 0,
+          explain: `Correcto: $sum sobre "$precio_compra" acumula el monto económico total por grupo.`
+        }
+      ],
+      '8-2': [
+        {
+          q: `1. En un pipeline de agregación, ¿cómo se declaran el ordenamiento y la limitación?`,
+          options: [
+            `a) Como etapas dentro del arreglo del pipeline: { $sort: { ... } } y { $limit: N }.`,
+            `b) Únicamente como métodos encadenados fuera de aggregate().`,
+            `c) Dentro de los paréntesis del operador $group.`
+          ],
+          correct: 0,
+          explain: `Correcto: en aggregate() se declaran como objetos de etapa dentro del arreglo del pipeline.`
+        },
+        {
+          q: `2. Si deseas obtener los 5 equipos con mayor número de préstamos, ¿en qué orden deben colocarse $sort y $limit tras agrupar?`,
+          options: [
+            `a) Primero $limit: 5 y después $sort: { total_prestamos: -1 }.`,
+            `b) Primero $sort: { total_prestamos: -1 } y después $limit: 5.`,
+            `c) El orden no afecta el resultado del top 5.`
+          ],
+          correct: 1,
+          explain: `Correcto: siempre se ordena primero de mayor a menor (-1) y después se recorta con $limit.`
+        },
+        {
+          q: `3. ¿Qué hace la etapa { $skip: 10 } dentro de un pipeline de agregación?`,
+          options: [
+            `a) Omite los primeros 10 documentos que llegan a esa etapa y deja pasar los siguientes.`,
+            `b) Elimina permanentemente 10 documentos de la colección en disco.`,
+            `c) Duplica los primeros 10 documentos del resultado.`
+          ],
+          correct: 0,
+          explain: `Correcto: $skip solo descarta los primeros N documentos del flujo de salida para paginación.`
+        },
+        {
+          q: `4. ¿Por qué conviene colocar $match antes de una etapa $sort en un pipeline de agregación?`,
+          options: [
+            `a) Porque reduce la cantidad de documentos a ordenar, ahorrando memoria y tiempo de procesamiento.`,
+            `b) Porque $sort no puede ordenar campos numéricos si no hay un $match previo.`,
+            `c) Porque $match ordena automáticamente los resultados en orden inverso.`
+          ],
+          correct: 0,
+          explain: `Correcto: filtrar temprano disminuye el volumen que llega a $sort y ayuda a no superar el límite de 100 MB.`
+        },
+        {
+          q: `5. Si un pipeline tiene las etapas $sort, $skip: 5 y $limit: 5 en ese orden, ¿qué subconjunto de documentos devuelve?`,
+          options: [
+            `a) Los documentos del puesto 1 al 5.`,
+            `b) Los documentos del puesto 6 al 10 (es decir, 5 documentos después de saltar los 5 primeros).`,
+            `c) Los documentos del puesto 5 al 15.`
+          ],
+          correct: 1,
+          explain: `Correcto: $skip: 5 salta los puestos 1–5 y $limit: 5 toma los siguientes 5 (puestos 6–10).`
+        }
+      ],
+      '8-3': [
+        {
+          q: `1. ¿Cuál es el propósito principal de la etapa $lookup dentro de un pipeline de agregación en MongoDB?`,
+          options: [
+            `a) Combinar o enlazar documentos de la colección actual con documentos coincidentes de otra colección.`,
+            `b) Crear un índice único sobre todos los campos numéricos de una colección.`,
+            `c) Eliminar de forma permanente los documentos que no tienen un campo _id.`
+          ],
+          correct: 0,
+          explain: `Correcto: $lookup realiza un cruce izquierdo entre colecciones directamente en el servidor.`
+        },
+        {
+          q: `2. En una etapa $lookup, ¿qué representa el parámetro as?`,
+          options: [
+            `a) El nombre de la colección externa desde donde se leen los datos.`,
+            `b) El nombre del nuevo campo (en forma de arreglo) donde se insertarán los documentos coincidentes encontrados.`,
+            `c) El límite máximo de documentos que puede devolver la consulta.`
+          ],
+          correct: 1,
+          explain: `Correcto: "as" nombra el arreglo destino que contendrá los documentos enlazados.`
+        },
+        {
+          q: `3. ¿Qué diferencia existe entre localField y foreignField dentro de $lookup?`,
+          options: [
+            `a) localField es el campo de la colección actual (origen) y foreignField es el campo correspondiente en la colección externa (destino).`,
+            `b) localField se usa solo en servidores locales y foreignField solo en la nube.`,
+            `c) No hay diferencia; ambos deben apuntar al mismo campo de la colección externa.`
+          ],
+          correct: 0,
+          explain: `Correcto: localField lee la referencia del documento actual y la compara contra foreignField en "from".`
+        },
+        {
+          q: `4. ¿Qué tipo de dato produce por defecto el campo definido en as al ejecutarse $lookup?`,
+          options: [
+            `a) Un arreglo (Array) que contiene los documentos coincidentes (o vacío [] si no hubo coincidencias).`,
+            `b) Un número entero con el conteo de coincidencias.`,
+            `c) Un valor booleano (true o false).`
+          ],
+          correct: 0,
+          explain: `Correcto: $lookup siempre devuelve un Array, aunque exista solo una coincidencia.`
+        },
+        {
+          q: `5. ¿Por qué suele encadenarse la etapa $unwind después de un $lookup cuando sabemos que hay un único documento relacionado?`,
+          options: [
+            `a) Para desempaquetar el arreglo de un elemento y convertirlo en un subdocumento directo, facilitando acceder a sus propiedades con notación de punto.`,
+            `b) Para encriptar los datos antes de enviarlos a la aplicación.`,
+            `c) Para ordenar los resultados en orden alfabético inverso.`
+          ],
+          correct: 0,
+          explain: `Correcto: $unwind aplana el arreglo y permite usar rutas simples como "$detalle_equipo.nombre".`
+        }
+      ],
+      '8-4': [
+        {
+          q: `1. ¿Cuál es la forma más efectiva y segura de construir un pipeline de agregación complejo?`,
+          options: [
+            `a) Escribir las 10 etapas juntas de una vez y probarlo solo cuando termine todo el proyecto.`,
+            `b) Construirlo de forma incremental (etapa por etapa), verificando la salida intermedia y contrastando muestras con datos reales.`,
+            `c) Evitar el uso de $match y $project durante las pruebas.`
+          ],
+          correct: 1,
+          explain: `Correcto: probar incrementalmente detecta de inmediato en qué etapa nace un null, un filtro errado o un conteo duplicado.`
+        },
+        {
+          q: `2. ¿Para qué sirve la opción { allowDiskUse: true } pasada al método aggregate()?`,
+          options: [
+            `a) Para permitir que las etapas del pipeline que superen el límite de memoria RAM utilicen archivos temporales en disco en lugar de fallar.`,
+            `b) Para borrar automáticamente los documentos temporales de la colección original.`,
+            `c) Para desactivar todos los índices de la base de datos durante la consulta.`
+          ],
+          correct: 0,
+          explain: `Correcto: evita errores de exceso de RAM en etapas pesadas como $sort o $group sobre grandes volúmenes.`
+        },
+        {
+          q: `3. ¿Cómo se diagnostica el plan de ejecución de un pipeline de agregación en la consola de MongoDB?`,
+          options: [
+            `a) Usando db.coleccion.explain("executionStats").aggregate(pipeline)`,
+            `b) Usando db.coleccion.validatePipeline(pipeline)`,
+            `c) Usando db.coleccion.getIndexes(pipeline)`
+          ],
+          correct: 0,
+          explain: `Correcto: explain("executionStats") muestra documentos examinados, índices usados y tiempos por etapa.`
+        },
+        {
+          q: `4. Si tras ejecutar un pipeline con $unwind observas que un conteo con $sum: 1 se multiplicó inesperadamente, ¿qué debes revisar?`,
+          options: [
+            `a) Si el arreglo desempaquetado con $unwind contenía múltiples elementos por documento, generando varias filas por cada documento original.`,
+            `b) Si el campo _id de la colección original era un número entero.`,
+            `c) Si el servidor necesita reiniciarse.`
+          ],
+          correct: 0,
+          explain: `Correcto: un arreglo de 3 elementos genera 3 filas tras $unwind, triplicando cualquier $sum: 1 posterior.`
+        },
+        {
+          q: `5. ¿Por qué es fundamental contrastar los resultados de un pipeline contra consultas simples (como countDocuments() o findOne()) durante la validación?`,
+          options: [
+            `a) Para confirmar que la lógica de filtros, agrupaciones y fórmulas matemáticas no contiene errores de interpretación ni campos mal referenciados.`,
+            `b) Porque MongoDB exige ejecutar countDocuments() antes de cada agregación.`,
+            `c) Para convertir los documentos BSON en archivos CSV automáticamente.`
+          ],
+          correct: 0,
+          explain: `Correcto: el cruce manual con datos reales garantiza la confiabilidad del reporte ante auditorías.`
+        }
+      ]
+    };
+
+    const PRESTAMOS_81 = [
+      { fecha: `2026-02-04`, carrera: `Ing. Sistemas`, retraso: 2 },
+      { fecha: `2026-03-11`, carrera: `Ing. Industrial`, retraso: 4 },
+      { fecha: `2026-04-19`, carrera: `Ing. Sistemas`, retraso: null },
+      { fecha: `2026-05-02`, carrera: `Diseño Digital`, retraso: 6 }
+    ];
+
+    const RANKING_82 = [
+      { codigo: `EQ-LAP-01`, nombre: `Laptop ThinkPad T14`, total: 42 },
+      { codigo: `EQ-PRO-04`, nombre: `Proyector Epson X41`, total: 35 },
+      { codigo: `EQ-CAM-02`, nombre: `Cámara Sony Alpha`, total: 29 },
+      { codigo: `EQ-OSC-07`, nombre: `Osciloscopio Rigol`, total: 21 },
+      { codigo: `EQ-TAB-09`, nombre: `Tableta Wacom Intuos`, total: 16 },
+      { codigo: `EQ-MIC-03`, nombre: `Micrófono Shure MV7`, total: 11 },
+      { codigo: `EQ-VR-05`, nombre: `Visor Meta Quest 3`, total: 7 },
+      { codigo: `EQ-IMP-12`, nombre: `Impresora 3D Prusa`, total: 4 }
+    ];
+
+    /* ==================== STATE ==================== */
+    let appState = {
+      answers: {},
+      practices: {
+        '8-1': false,
+        '8-2': false,
+        '8-3': false,
+        '8-4': false
+      },
+      lab81Null: true,
+      lab81Op: 'all',
+      lab82Order: 'correct'
+    };
+
+    /* ==================== PERSISTENCE HELPERS ==================== */
+    async function saveAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          /* Silently ignore in standalone preview */
+        }
+      }
+    }
+
+    async function loadAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.answers && typeof saved.answers === 'object') {
+              appState.answers = saved.answers;
+            }
+            if (saved.practices && typeof saved.practices === 'object') {
+              appState.practices = Object.assign({}, appState.practices, saved.practices);
+            }
+            if (typeof saved.lab81Null === 'boolean') {
+              appState.lab81Null = saved.lab81Null;
+            }
+            if (typeof saved.lab81Op === 'string') {
+              appState.lab81Op = saved.lab81Op;
+            }
+            if (typeof saved.lab82Order === 'string') {
+              appState.lab82Order = saved.lab82Order;
+            }
+          }
+        } catch (err) {
+          /* Fallback to default empty state */
+        }
+      }
+    }
+
+    /* ==================== COPY CODE HANDLER ==================== */
+    function copyCode(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || '';
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(function() {
+          showCopyFeedback(btn);
+        }).catch(function() {
+          showCopyFeedback(btn);
+        });
+      } else {
+        showCopyFeedback(btn);
+      }
+    }
+
+    function showCopyFeedback(btn) {
+      const original = btn.innerHTML;
+      btn.classList.add('is-copied');
+      btn.textContent = `Copiado ✓`;
+      setTimeout(function() {
+        btn.classList.remove('is-copied');
+        btn.innerHTML = original;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }, 1500);
+    }
+
+    /* ==================== LAB 8.1: ACCUMULATORS ==================== */
+    function setLab81NullMode(includeNull) {
+      appState.lab81Null = includeNull;
+      const btnOn = document.getElementById('btn-81-null-on');
+      const btnOff = document.getElementById('btn-81-null-off');
+      if (btnOn) btnOn.classList.toggle('is-active', includeNull);
+      if (btnOff) btnOff.classList.toggle('is-active', !includeNull);
+      renderLab81();
+      saveAppState();
+    }
+
+    function selectLab81Op(opKey, btn) {
+      appState.lab81Op = opKey;
+      const group = document.getElementById('lab-81-ops');
+      if (group && btn) {
+        const buttons = group.querySelectorAll('.lab-btn');
+        buttons.forEach(function(b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      }
+      renderLab81();
+      saveAppState();
+    }
+
+    function renderLab81() {
+      const out = document.getElementById('lab-81-output');
+      if (!out) return;
+
+      const rows = appState.lab81Null
+        ? PRESTAMOS_81
+        : PRESTAMOS_81.filter(function(r) { return r.retraso !== null; });
+
+      const validDelays = rows
+        .map(function(r) { return r.retraso; })
+        .filter(function(v) { return typeof v === 'number'; });
+
+      const totalPrestamos = rows.length;
+      const avgDelay = validDelays.length
+        ? (validDelays.reduce(function(a, b) { return a + b; }, 0) / validDelays.length).toFixed(1)
+        : 0;
+      const maxDelay = validDelays.length ? Math.max.apply(null, validDelays) : 0;
+      const minDelay = validDelays.length ? Math.min.apply(null, validDelays) : 0;
+      const firstDate = rows[0].fecha;
+      const lastDate = rows[rows.length - 1].fecha;
+      const pushList = rows.map(function(r) { return r.carrera; });
+      const uniqueList = Array.from(new Set(pushList));
+
+      let html = `<table class="data-table" aria-label="Documentos fuente de EQ-LAP-01"><thead><tr><th>fecha_salida</th><th>solicitante_carrera</th><th>dias_retraso</th></tr></thead><tbody>`;
+      rows.forEach(function(r) {
+        const delayTxt = r.retraso === null ? `<span class="tok-op">null (omitido en $avg)</span>` : `<span class="tok-num">${r.retraso}</span>`;
+        html += `<tr><td>${r.fecha}</td><td>${r.carrera}</td><td>${delayTxt}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+
+      if (appState.lab81Op === 'all') {
+        html += `<div>
+          <span class="tok-cmt">// Salida de $group para _id: "EQ-LAP-01"</span><br>
+          {<br>
+          &nbsp;&nbsp;_id: <span class="tok-str">"EQ-LAP-01"</span>,<br>
+          &nbsp;&nbsp;total_prestamos (<span class="tok-op">$sum: 1</span>): <span class="tok-num">${totalPrestamos}</span>,<br>
+          &nbsp;&nbsp;promedio_dias_retraso (<span class="tok-op">$avg</span>): <span class="tok-num">${avgDelay}</span>,<br>
+          &nbsp;&nbsp;mayor_retraso_dias (<span class="tok-op">$max</span>): <span class="tok-num">${maxDelay}</span>,<br>
+          &nbsp;&nbsp;menor_retraso_dias (<span class="tok-op">$min</span>): <span class="tok-num">${minDelay}</span>,<br>
+          &nbsp;&nbsp;primer_prestamo_fecha (<span class="tok-op">$first</span>): <span class="tok-str">"${firstDate}"</span>,<br>
+          &nbsp;&nbsp;ultimo_prestamo_fecha (<span class="tok-op">$last</span>): <span class="tok-str">"${lastDate}"</span>,<br>
+          &nbsp;&nbsp;carreras_unicas (<span class="tok-op">$addToSet</span>): [<span class="tok-str">"${uniqueList.join('", "')}"</span>]<br>
+          }
+        </div>`;
+      } else if (appState.lab81Op === 'set_vs_push') {
+        html += `<div>
+          <span class="tok-op">$push</span> conserva los ${pushList.length} valores (con duplicados):<br>
+          [<span class="tok-str">"${pushList.join('", "')}"</span>]<br><br>
+          <span class="tok-cmd">$addToSet</span> depura a ${uniqueList.length} valores únicos:<br>
+          [<span class="tok-str">"${uniqueList.join('", "')}"</span>]
+        </div>
+        <p class="lab-note">Observa cómo "Ing. Sistemas" aparece 2 veces en $push, pero solo 1 vez en $addToSet.</p>`;
+      } else if (appState.lab81Op === 'avg_null') {
+        html += `<div>
+          Documentos en el grupo: <span class="tok-num">${totalPrestamos}</span><br>
+          Valores numéricos válidos en dias_retraso: [<span class="tok-num">${validDelays.join(', ')}</span>] (dividiendo entre <span class="tok-num">${validDelays.length}</span>)<br>
+          Resultado de <span class="tok-op">$avg</span>: <span class="tok-num">${avgDelay} días</span>
+        </div>
+        <p class="lab-note">${appState.lab81Null ? 'El registro con null NO se convierte en 0: el promedio real sigue siendo 4.0 días, no 3.0.' : 'Al excluir el registro null manualmente, el promedio numérico permanece idéntico (4.0 días).'}</p>`;
+      } else {
+        html += `<div>
+          Tras <span class="tok-op">$sort: { fecha_salida: 1 }</span>:<br>
+          • <span class="tok-op">$first</span> captura el primer registro del flujo: <span class="tok-str">"${firstDate}"</span><br>
+          • <span class="tok-op">$last</span> captura el último registro del flujo: <span class="tok-str">"${lastDate}"</span>
+        </div>
+        <p class="lab-note">Sin una etapa $sort previa, MongoDB procesaría el orden físico en disco y $first/$last perderían exactitud cronológica.</p>`;
+      }
+
+      out.innerHTML = html;
+    }
+
+    /* ==================== LAB 8.2: TOP-N & PAGINATION ==================== */
+    function setLab82Order(mode) {
+      appState.lab82Order = mode;
+      const okBtn = document.getElementById('btn-82-order-ok');
+      const badBtn = document.getElementById('btn-82-order-bad');
+      if (okBtn) okBtn.classList.toggle('is-active', mode === 'correct');
+      if (badBtn) badBtn.classList.toggle('is-active', mode === 'broken');
+      renderLab82();
+      saveAppState();
+    }
+
+    function renderLab82() {
+      const out = document.getElementById('lab-82-output');
+      const dirEl = document.getElementById('lab-82-dir');
+      const skipEl = document.getElementById('lab-82-skip');
+      const limitEl = document.getElementById('lab-82-limit');
+      const skipValEl = document.getElementById('lab-82-skip-val');
+      const limitValEl = document.getElementById('lab-82-limit-val');
+
+      if (!out || !dirEl || !skipEl || !limitEl) return;
+
+      const dir = parseInt(dirEl.value, 10);
+      const skip = parseInt(skipEl.value, 10);
+      const limit = parseInt(limitEl.value, 10);
+
+      if (skipValEl) skipValEl.textContent = String(skip);
+      if (limitValEl) limitValEl.textContent = String(limit);
+
+      let rowsHtml = `<table class="data-table" aria-label="Simulación Top-N"><thead><tr><th>Pos.</th><th>_id (equipo)</th><th>total_prestamos</th><th>Estado en salida</th></tr></thead><tbody>`;
+
+      if (appState.lab82Order === 'correct') {
+        const sorted = RANKING_82.slice().sort(function(a, b) {
+          return dir === -1 ? b.total - a.total : a.total - b.total;
+        });
+
+        sorted.forEach(function(item, idx) {
+          let rowClass = '';
+          let statusTxt = 'Fuera de límite';
+          if (idx < skip) {
+            rowClass = 'is-skipped';
+            statusTxt = 'Omitido ($skip)';
+          } else if (idx < skip + limit) {
+            rowClass = 'is-highlighted';
+            statusTxt = 'Devuelto ✓';
+          }
+          rowsHtml += `<tr class="${rowClass}"><td>#${idx + 1}</td><td>${item.codigo}</td><td class="tok-num">${item.total}</td><td>${statusTxt}</td></tr>`;
+        });
+        rowsHtml += `</tbody></table>`;
+        rowsHtml += `<p class="lab-note">Pipeline correcto: primero ordena los 8 equipos (${dir === -1 ? 'descendente' : 'ascendente'}), omite ${skip} y entrega puestos #${skip + 1} al #${Math.min(skip + limit, sorted.length)}.</p>`;
+      } else {
+        /* Antipattern: $limit runs first on unsorted natural arrival order */
+        const naturalOrder = [
+          RANKING_82[5],
+          RANKING_82[7],
+          RANKING_82[3],
+          RANKING_82[0],
+          RANKING_82[6],
+          RANKING_82[1],
+          RANKING_82[4],
+          RANKING_82[2]
+        ];
+        const cutFirst = naturalOrder.slice(0, limit).sort(function(a, b) {
+          return dir === -1 ? b.total - a.total : a.total - b.total;
+        });
+
+        cutFirst.forEach(function(item, idx) {
+          rowsHtml += `<tr class="is-error-row"><td>#${idx + 1}</td><td>${item.codigo}</td><td class="tok-num">${item.total}</td><td>¡Podio sesgado!</td></tr>`;
+        });
+        rowsHtml += `</tbody></table>`;
+        rowsHtml += `<p class="lab-note">Error crítico: al ejecutar $limit: ${limit} antes que $sort, MongoDB cortó los primeros ${limit} documentos al azar y dejó fuera equipos con más préstamos.</p>`;
+      }
+
+      out.innerHTML = rowsHtml;
+    }
+
+    /* ==================== LAB 8.3: $LOOKUP STEPPER ==================== */
+    function selectLab83Stage(stageNum, btn) {
+      const group = document.getElementById('lab-83-stages');
+      if (group && btn) {
+        const buttons = group.querySelectorAll('.lab-btn');
+        buttons.forEach(function(b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      }
+
+      const out = document.getElementById('lab-83-output');
+      if (!out) return;
+
+      let content = '';
+      if (stageNum === 1) {
+        content = `<span class="tok-cmt">// Etapa 1: $match filtra solo préstamos activos</span>
+{
+  _id: <span class="tok-str">"PREST-901"</span>,
+  codigo_prestamo: <span class="tok-str">"PR-2026-088"</span>,
+  estado: <span class="tok-str">"Activo"</span>,
+  <span class="tok-op">equipo_id</span>: <span class="tok-str">"EQ-77"</span>, <span class="tok-cmt">// ← localField</span>
+  fecha_devolucion_limite: <span class="tok-str">"2026-06-15"</span>
+}
+<p class="lab-note">Aún no tenemos el nombre ni la categoría del equipo; solo la referencia "EQ-77".</p>`;
+      } else if (stageNum === 2) {
+        content = `<span class="tok-cmt">// Etapa 2: $lookup cruza equipo_id === equipos._id</span>
+{
+  codigo_prestamo: <span class="tok-str">"PR-2026-088"</span>,
+  estado: <span class="tok-str">"Activo"</span>,
+  fecha_devolucion_limite: <span class="tok-str">"2026-06-15"</span>,
+  <span class="tok-cmd">detalle_equipo</span>: [ <span class="tok-cmt">// ← SIEMPRE devuelve un Array</span>
+    {
+      _id: <span class="tok-str">"EQ-77"</span>, <span class="tok-cmt">// ← foreignField</span>
+      nombre: <span class="tok-str">"Laptop Dell Latitude 5540"</span>,
+      categoria: <span class="tok-str">"Cómputo Portátil"</span>,
+      costo_interno_privado: <span class="tok-num">1450</span>
+    }
+  ]
+}
+<p class="lab-note">El documento externo llega encapsulado dentro del arreglo detalle_equipo[0].</p>`;
+      } else if (stageNum === 3) {
+        content = `<span class="tok-cmt">// Etapa 3: $unwind desempaqueta el arreglo en objeto directo</span>
+{
+  codigo_prestamo: <span class="tok-str">"PR-2026-088"</span>,
+  estado: <span class="tok-str">"Activo"</span>,
+  fecha_devolucion_limite: <span class="tok-str">"2026-06-15"</span>,
+  <span class="tok-cmd">detalle_equipo</span>: {
+    _id: <span class="tok-str">"EQ-77"</span>,
+    nombre: <span class="tok-str">"Laptop Dell Latitude 5540"</span>,
+    categoria: <span class="tok-str">"Cómputo Portátil"</span>,
+    costo_interno_privado: <span class="tok-num">1450</span>
+  }
+}
+<p class="lab-note">Ahora detalle_equipo es un subdocumento directo, listo para ser proyectado con notación de punto.</p>`;
+      } else {
+        content = `<span class="tok-cmt">// Etapa 4: $project limpia campos internos y expone solo el reporte</span>
+{
+  codigo_prestamo: <span class="tok-str">"PR-2026-088"</span>,
+  fecha_devolucion_limite: <span class="tok-str">"2026-06-15"</span>,
+  nombre_equipo: <span class="tok-str">"Laptop Dell Latitude 5540"</span>,
+  categoria_equipo: <span class="tok-str">"Cómputo Portátil"</span>
+}
+<p class="lab-note">Campos privados como costo_interno_privado y _id quedan excluidos antes de llegar a la app.</p>`;
+      }
+
+      out.innerHTML = content;
+    }
+
+    /* ==================== LAB 8.4: VALIDATION INSPECTOR ==================== */
+    function selectLab84Mode(modeKey, btn) {
+      const group = document.getElementById('lab-84-modes');
+      if (group && btn) {
+        const buttons = group.querySelectorAll('.lab-btn');
+        buttons.forEach(function(b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      }
+
+      const out = document.getElementById('lab-84-output');
+      if (!out) return;
+
+      let html = '';
+      if (modeKey === 'incremental') {
+        html = `<span class="tok-cmt">// Prueba por estaciones antes de unir todo</span>
+Etapa 1 (<span class="tok-op">$match</span>): 18 préstamos con dias_retraso &gt; 0 ✓
+Etapa 2 (<span class="tok-op">$lookup + $unwind</span>): 18 documentos enlazados (0 huérfanos) ✓
+Etapa 3 (<span class="tok-op">$group</span>): 3 categorías consolidadas ✓
+Etapa 4 (<span class="tok-op">$project + $sort</span>): sin campos null ni NaN ✓
+<p class="lab-note">Construir etapa por etapa permite aislar de inmediato en qué paso desaparece o se altera un campo.</p>`;
+      } else if (modeKey === 'crosscheck') {
+        html = `<span class="tok-cmt">// Verificación cruzada manual contra colección real</span>
+&gt; db.equipos.countDocuments({ estado: <span class="tok-str">"Disponible"</span>, categoria: <span class="tok-str">"Laptop"</span> })
+<span class="tok-num">14</span>
+
+&gt; Resultado de $group para _id: <span class="tok-str">"Laptop"</span>
+{ _id: <span class="tok-str">"Laptop"</span>, total: <span class="tok-num">14</span> }  <span class="tok-str">[COINCIDE EXACTAMENTE ✓]</span>
+<p class="lab-note">Si los totales no cuadran contra countDocuments() o findOne(), hay un error de filtro o referencia en el pipeline.</p>`;
+      } else if (modeKey === 'explain') {
+        html = `<span class="tok-cmt">// Salida resumida de explain("executionStats")</span>
+{
+  winningPlan: <span class="tok-str">"IXSCAN { dias_retraso: 1 }"</span>,
+  totalDocsExamined: <span class="tok-num">18</span>,
+  nReturned: <span class="tok-num">3</span>,
+  executionTimeMillis: <span class="tok-num">2</span>,
+  allowDiskUse: <span class="tok-num">true</span>
+}
+<p class="lab-note">Un índice sobre el campo de $match evita escanear toda la colección (COLLSCAN) y allowDiskUse: true protege contra picos de memoria.</p>`;
+      } else {
+        html = `<span class="tok-cmt">// Diagnóstico: conteo multiplicado tras $unwind</span>
+Documento original: 1 préstamo con arreglo accesorios: [<span class="tok-str">"Cable"</span>, <span class="tok-str">"Bolso"</span>, <span class="tok-str">"Mouse"</span>]
+Después de <span class="tok-op">$unwind: "$accesorios"</span> → genera <span class="tok-op">3 filas</span>
+Si luego aplicas { <span class="tok-op">$sum: 1</span> } → reportará <span class="tok-op">3 préstamos en lugar de 1</span> ⚠
+<p class="lab-note">Solución: agrupa antes de hacer $unwind sobre arreglos de múltiples ítems o cuenta por _id único con $addToSet.</p>`;
+      }
+
+      out.innerHTML = html;
+    }
+
+    /* ==================== QUIZZES ==================== */
+    function renderAllQuizzes() {
+      ['8-1', '8-2', '8-3', '8-4'].forEach(function(lessonId) {
+        renderQuiz(lessonId);
+      });
+      updateHudScores();
+    }
+
+    function renderQuiz(lessonId) {
+      const container = document.getElementById(`quiz-list-${lessonId}`);
+      if (!container) return;
+      const questions = QUIZ_DATA[lessonId];
+      if (!questions) return;
+
+      let html = '';
+      questions.forEach(function(item, qIdx) {
+        const key = `${lessonId}-q${qIdx}`;
+        const chosen = appState.answers[key];
+        const spanClass = qIdx === 4 ? ' is-full-span' : '';
+        html += `<div class="quiz-item${spanClass}">
+          <p class="quiz-question">${item.q}</p>
+          <div class="quiz-options">`;
+
+        item.options.forEach(function(optText, optIdx) {
+          let cls = 'quiz-opt';
+          if (chosen !== undefined) {
+            if (optIdx === item.correct) {
+              cls += ' is-correct';
+            } else if (optIdx === chosen) {
+              cls += ' is-wrong';
+            }
+          }
+          const letter = optText.slice(0, 2);
+          const bodyText = optText.slice(3);
+          html += `<button type="button" class="${cls}" onclick="answerQuestion('${lessonId}', ${qIdx}, ${optIdx})">
+            <span class="opt-letter">${letter}</span>
+            <span>${bodyText}</span>
+          </button>`;
+        });
+
+        let fbClass = 'quiz-feedback';
+        let fbText = '';
+        if (chosen !== undefined) {
+          if (chosen === item.correct) {
+            fbClass += ' is-ok';
+            fbText = item.explain;
+          } else {
+            fbClass += ' is-err';
+            fbText = `Incorrecto. Revisa la opción correcta resaltada en verde.`;
+          }
+        }
+
+        html += `</div>
+          <div class="${fbClass}">${fbText}</div>
+        </div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function answerQuestion(lessonId, qIdx, optIdx) {
+      const key = `${lessonId}-q${qIdx}`;
+      appState.answers[key] = optIdx;
+      renderQuiz(lessonId);
+      updateHudScores();
+      saveAppState();
+    }
+
+    /* ==================== PRACTICE TOGGLES & GLOBAL HUD ==================== */
+    function togglePractice(lessonId, btn) {
+      const next = !appState.practices[lessonId];
+      appState.practices[lessonId] = next;
+      if (btn) {
+        btn.classList.toggle('is-completed', next);
+        btn.textContent = next ? 'Práctica completada ✓' : 'Marcar práctica completada';
+      }
+      updateHudScores();
+      saveAppState();
+    }
+
+    function syncPracticeButtons() {
+      ['8-1', '8-2', '8-3', '8-4'].forEach(function(id) {
+        const btn = document.getElementById(`practice-btn-${id}`);
+        if (!btn) return;
+        const done = Boolean(appState.practices[id]);
+        btn.classList.toggle('is-completed', done);
+        btn.textContent = done ? 'Práctica completada ✓' : 'Marcar práctica completada';
+      });
+    }
+
+    function updateHudScores() {
+      let totalCorrect = 0;
+
+      ['8-1', '8-2', '8-3', '8-4'].forEach(function(lessonId) {
+        let lessonCorrect = 0;
+        const questions = QUIZ_DATA[lessonId];
+        questions.forEach(function(item, qIdx) {
+          const chosen = appState.answers[`${lessonId}-q${qIdx}`];
+          if (chosen === item.correct) {
+            lessonCorrect += 1;
+          }
+        });
+        totalCorrect += lessonCorrect;
+        const scoreEl = document.getElementById(`score-${lessonId}`);
+        if (scoreEl) {
+          scoreEl.textContent = `Aciertos: ${lessonCorrect} / 5`;
+        }
+      });
+
+      let practiceCount = 0;
+      ['8-1', '8-2', '8-3', '8-4'].forEach(function(id) {
+        if (appState.practices[id]) practiceCount += 1;
+      });
+
+      const quizHud = document.getElementById('hud-quiz-score');
+      if (quizHud) quizHud.textContent = `${totalCorrect} / 20`;
+
+      const pracHud = document.getElementById('hud-practice-score');
+      if (pracHud) pracHud.textContent = `${practiceCount} / 4`;
+
+      const totalSteps = 24;
+      const doneSteps = totalCorrect + practiceCount;
+      const pct = Math.round((doneSteps / totalSteps) * 100);
+
+      const progLabel = document.getElementById('hud-progress-label');
+      if (progLabel) progLabel.textContent = `Progreso total: ${pct}%`;
+
+      const progFill = document.getElementById('hud-progress-fill');
+      if (progFill) progFill.style.width = `${pct}%`;
+
+      const progBar = document.getElementById('hud-progress-bar');
+      if (progBar) progBar.setAttribute('aria-valuenow', String(pct));
+
+      const rankEl = document.getElementById('hud-rank');
+      if (rankEl) {
+        if (pct === 100) {
+          rankEl.textContent = `RANGO: RADIANTE MONGODB`;
+        } else if (pct >= 70) {
+          rankEl.textContent = `RANGO: INMORTAL EN PIPELINES`;
+        } else if (pct >= 35) {
+          rankEl.textContent = `RANGO: CENTINELA DE DATOS`;
+        } else {
+          rankEl.textContent = `AGENTE EN ENTRENAMIENTO`;
+        }
+      }
+    }
+
+    function handleGlobalReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('is-armed');
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function() {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.classList.remove('is-armed');
+            btn.innerHTML = `<i data-lucide="rotate-ccw" width="14" height="14" aria-hidden="true"></i> Reiniciar progreso`;
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons();
+            }
+          }
+        }, 4000);
+        return;
+      }
+
+      btn.dataset.armed = 'false';
+      btn.classList.remove('is-armed');
+      btn.innerHTML = `<i data-lucide="rotate-ccw" width="14" height="14" aria-hidden="true"></i> Reiniciar progreso`;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      appState.answers = {};
+      appState.practices = { '8-1': false, '8-2': false, '8-3': false, '8-4': false };
+      renderAllQuizzes();
+      syncPracticeButtons();
+      updateHudScores();
+      saveAppState();
+    }
+
+    /* ==================== INIT ==================== */
+    async function initArtifact() {
+      await loadAppState();
+
+      const btnOn = document.getElementById('btn-81-null-on');
+      const btnOff = document.getElementById('btn-81-null-off');
+      if (btnOn) btnOn.classList.toggle('is-active', appState.lab81Null);
+      if (btnOff) btnOff.classList.toggle('is-active', !appState.lab81Null);
+
+      renderLab81();
+      setLab82Order(appState.lab82Order);
+      selectLab83Stage(1, document.querySelector('#lab-83-stages .lab-btn'));
+      selectLab84Mode('incremental', document.querySelector('#lab-84-modes .lab-btn'));
+      renderAllQuizzes();
+      syncPracticeButtons();
+      updateHudScores();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initArtifact);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 08</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

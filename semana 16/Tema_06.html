@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo II · Tema 6: Índices y optimización de consultas en MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1 & 2. Neon Noir + Valorant Tactical Palette */
+      --background: #0f1923;
+      --surface-container-low: #14202c;
+      --surface-container: #182635;
+      --surface-container-high: #213245;
+
+      /* Text */
+      --on-surface: #ece8e1;
+      --on-surface-variant: #a6b4c3;
+
+      /* Lines */
+      --outline: #4c5e70;
+      --outline-variant: #293949;
+
+      /* Valorant Tactical Accents */
+      --primary: #ff4655;
+      --primary-bright: #ff7581;
+      --on-primary: #0f1923;
+      --primary-container: #5c1922;
+      --on-primary-container: #ffd9dc;
+
+      --secondary: #38e8b5;
+      --on-secondary: #062119;
+      --secondary-container: #113a35;
+
+      --tertiary: #f5c451;
+      --tertiary-container: #3d3012;
+
+      --error: #ff4655;
+      --on-error: #0f1923;
+
+      /* Data series */
+      --data-1: #ff4655;
+      --data-2: #38e8b5;
+      --data-3: #f5c451;
+      --data-4: #7aa2f7;
+      --data-context: #5b6d80;
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #38e8b5;
+      --warning: #f5c451;
+      --focus: #38e8b5;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.5rem;
+      --chamfer-sm: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+      --chamfer-lg: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+
+      /* Effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 65%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-inset: inset 0 0 14px color-mix(in srgb, var(--primary) 8%, transparent);
+      --cyan-inset: inset 0 0 14px color-mix(in srgb, var(--secondary) 8%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px);
+      --hud-grid: linear-gradient(to right, color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px, transparent 1px),
+                  linear-gradient(to bottom, color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px, transparent 1px);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.15rem, 1.35rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.15rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.09375rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    /* Page background with subtle HUD coordinate grid & scanlines */
+    body {
+      background-image: var(--scanlines);
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0 0 var(--space-sm) 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .tactical-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+    }
+
+    code, pre {
+      font-family: var(--font-label);
+    }
+
+    p code, li code, td code, span code {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: 0.08rem 0.35rem;
+      border-radius: var(--rounded);
+      color: var(--secondary);
+      font-size: 0.88em;
+    }
+
+    /* Hero Header */
+    .hero-dossier {
+      position: relative;
+      background-color: var(--surface-container-low);
+      background-image: var(--hud-grid);
+      background-size: 36px 36px;
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-xl);
+      clip-path: var(--chamfer-lg);
+    }
+
+    .hero-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .protocol-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--on-primary);
+      background: var(--primary);
+      padding: var(--space-xs) var(--space-md);
+      font-weight: 700;
+      clip-path: var(--chamfer-sm);
+    }
+
+    .hud-score-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .hud-counter {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .hud-counter strong {
+      color: var(--secondary);
+      font-size: 0.95rem;
+    }
+
+    .hero-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      text-transform: uppercase;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+
+    .hero-title .accent-word {
+      color: var(--primary);
+    }
+
+    .hero-lede {
+      max-width: 62ch;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg) 0;
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+    }
+
+    /* Quick Jump Tactical Nav */
+    .tactical-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .nav-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+      clip-path: var(--chamfer-sm);
+    }
+
+    .nav-chip:hover {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+      box-shadow: var(--glow-primary);
+    }
+
+    .nav-chip-num {
+      color: var(--primary-bright);
+      font-weight: 700;
+    }
+
+    /* Hero Radar / Benchmark Widget */
+    .benchmark-panel {
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      padding: var(--space-lg);
+      border-radius: var(--rounded-lg);
+    }
+
+    .panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .panel-title-sm {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      margin: 0;
+    }
+
+    .range-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    .range-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .bench-bars {
+      display: grid;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .bench-metric {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .bench-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .bar-track {
+      height: 12px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .bar-fill.is-collscan {
+      background: var(--data-1);
+    }
+
+    .bar-fill.is-ixscan {
+      background: var(--data-2);
+    }
+
+    .bench-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .mini-kpi {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+    }
+
+    .mini-kpi .kpi-val {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: block;
+      margin-top: var(--space-xs);
+    }
+
+    /* Buttons */
+    .btn-tactical {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .btn-tactical:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+      box-shadow: var(--glow-primary);
+    }
+
+    .btn-tactical.is-cyan {
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+      color: var(--secondary);
+    }
+
+    .btn-tactical.is-cyan:hover:not(:disabled) {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-tactical.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-tactical.is-cyan.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      border-color: var(--secondary);
+    }
+
+    .btn-tactical:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Lesson Card Architecture */
+    .lesson-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-top: 3px solid var(--primary);
+      padding: var(--space-xl);
+      position: relative;
+      display: grid;
+      gap: var(--space-xl);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+
+    .lesson-card.is-cyan-accent {
+      border-top-color: var(--secondary);
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .lesson-code-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--primary-bright);
+      display: inline-block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .lesson-card.is-cyan-accent .lesson-code-badge {
+      color: var(--secondary);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lesson-status-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded);
+    }
+
+    /* 6-Part Grid inside each Lesson */
+    .lesson-sections-flow {
+      display: grid;
+      gap: var(--space-xl);
+    }
+
+    .two-col-tactical {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .part-block {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      border-radius: var(--rounded-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .part-block.has-crimson-spine {
+      border-left: 3px solid var(--primary);
+    }
+
+    .part-block.has-cyan-spine {
+      border-left: 3px solid var(--secondary);
+    }
+
+    .part-block.has-amber-spine {
+      border-left: 3px solid var(--warning);
+    }
+
+    .part-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      letter-spacing: -0.01em;
+    }
+
+    .part-body p {
+      margin: 0 0 var(--space-sm) 0;
+      max-width: 68ch;
+      color: var(--on-surface);
+    }
+
+    .part-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .tactical-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      max-width: 68ch;
+    }
+
+    .tactical-list li {
+      color: var(--on-surface);
+    }
+
+    .tactical-list strong {
+      color: var(--secondary);
+    }
+
+    .part-block.has-amber-spine .tactical-list strong {
+      color: var(--tertiary);
+    }
+
+    /* Interactive Micro-Labs inside Lessons */
+    .lab-box {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      padding: var(--space-lg);
+      border-radius: var(--rounded-lg);
+      margin-top: var(--space-sm);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .lab-box.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .lab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Lab 6.1 Visual Grid */
+    .scan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .doc-node {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      border-radius: var(--rounded);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .doc-node.is-scanned {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .doc-node.is-skipped {
+      opacity: 0.38;
+    }
+
+    .doc-node.is-target {
+      border-color: var(--secondary);
+      background: var(--secondary-container);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      transform: translateY(-2px);
+    }
+
+    .telemetry-readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .telemetry-readout span strong {
+      color: var(--secondary);
+    }
+
+    .telemetry-readout span.is-bad strong {
+      color: var(--primary-bright);
+    }
+
+    /* Lab 6.2 ESR Visualizer */
+    .esr-slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .esr-slot {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+    }
+
+    .esr-badge {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-xs);
+    }
+
+    .esr-badge.is-e { background: var(--secondary-container); color: var(--secondary); border: 1px solid var(--secondary); }
+    .esr-badge.is-s { background: var(--tertiary-container); color: var(--tertiary); border: 1px solid var(--tertiary); }
+    .esr-badge.is-r { background: var(--primary-container); color: var(--on-primary-container); border: 1px solid var(--primary); }
+
+    /* Lab 6.3 Table */
+    .hud-table-wrap {
+      overflow-x: auto;
+    }
+
+    .hud-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .hud-table th {
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline);
+      background: var(--surface-container-low);
+    }
+
+    .hud-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+    }
+
+    .hud-table tr.is-highlighted {
+      background: var(--surface-container-high);
+    }
+
+    .status-chip {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+    }
+
+    .status-chip.is-ok {
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    .status-chip.is-warn {
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+
+    .status-chip.is-err {
+      color: var(--primary-bright);
+      border-color: var(--primary);
+    }
+
+    /* Code Block */
+    .code-terminal {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .code-lang {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .btn-copy {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-copy:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .code-pre {
+      margin: 0;
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+    }
+
+    /* Interactive Checklist (Ejercicio práctico) */
+    .checklist-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .check-step {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .check-step:hover {
+      border-color: var(--secondary);
+      background: var(--surface-container-high);
+    }
+
+    .check-step input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--secondary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .check-step.is-done {
+      border-color: var(--secondary);
+      background: var(--secondary-container);
+    }
+
+    /* Quiz Styling */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-q-title {
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      line-height: 1.45;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt-btn:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .quiz-opt-btn .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      flex-shrink: 0;
+    }
+
+    .quiz-opt-btn.is-correct {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--on-surface);
+    }
+
+    .quiz-opt-btn.is-correct .opt-letter {
+      color: var(--secondary);
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .quiz-opt-btn.is-wrong .opt-letter {
+      color: var(--primary-bright);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.2em;
+    }
+
+    .quiz-feedback.is-ok { color: var(--secondary); }
+    .quiz-feedback.is-err { color: var(--primary-bright); }
+
+    .answer-key-drawer {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      margin-top: var(--space-sm);
+    }
+
+    .answer-key-drawer summary {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      cursor: pointer;
+      font-weight: 700;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .answer-key-list {
+      margin: var(--space-sm) 0 0 0;
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+    }
+
+    .answer-key-pill {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    .answer-key-pill strong {
+      color: var(--secondary);
+    }
+
+    /* Footer */
+    .dossier-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .hero-main-grid,
+      .two-col-tactical,
+      .esr-slots {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero-dossier,
+      .lesson-card {
+        padding: var(--space-md);
+      }
+      .part-block {
+        padding: var(--space-md);
+      }
+      .bench-kpi-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--primary-bright:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--on-secondary:#ffffff;--secondary-container:#e0f3ec;--tertiary:#855600;--tertiary-container:#fcf0d2;--error:#b3261e;--on-error:#ffffff;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#1d5f99;--data-context:#45554d;--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;--scanlines:repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px);--hud-grid:linear-gradient(to right, color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px, transparent 1px),
+                  linear-gradient(to bottom, color-mix(in srgb, var(--outline-variant) 45%, transparent) 1px, transparent 1px);}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hud-score-strip,.hero-lede,.tactical-nav{display:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- TACTICAL BRIEFING HERO -->
+    <header class="hero-dossier">
+      <div class="hero-top-bar">
+        <span class="protocol-tag">PROTOCOLO // MÓDULO II · TEMA 6</span>
+        <div class="hud-score-strip">
+          <div class="hud-counter" id="hud-quiz-score">
+            <span>ACIERTOS QUIZ:</span>
+            <strong id="total-score-val">0 / 20</strong>
+          </div>
+          <div class="hud-counter" id="hud-exercise-score">
+            <span>PRÁCTICA:</span>
+            <strong id="total-steps-val">0 / 12</strong>
+          </div>
+          <button type="button" class="btn-tactical" id="btn-reset-progress" onclick="resetProgress(this)">
+            Reiniciar progreso
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-main-grid">
+        <div>
+          <p class="kicker">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="2" x2="12" y2="6"></line>
+              <line x1="12" y1="18" x2="12" y2="22"></line>
+              <line x1="2" y1="12" x2="6" y2="12"></line>
+              <line x1="18" y1="12" x2="22" y2="12"></line>
+            </svg>
+            BASES DE DATOS NOSQL (MONGODB) · GUÍA TÁCTICA INTERACTIVA
+          </p>
+          <h1 class="hero-title">
+            ÍNDICES Y <span class="accent-word">OPTIMIZACIÓN</span> DE CONSULTAS
+          </h1>
+          <p class="hero-lede">
+            Domina las cuatro operaciones clave del Tema 6 (Lecciones 6.1 a 6.4) aplicadas al
+            <strong>Sistema de Gestión de Inventario y Préstamos de Equipos Tecnológicos</strong>:
+            elimina los lentos escaneos <code>COLLSCAN</code> y alcanza precisión milimétrica con <code>IXSCAN</code>.
+          </p>
+
+          <nav class="tactical-nav" aria-label="Navegación rápida de lecciones">
+            <a class="nav-chip" href="#leccion-6-1"><span class="nav-chip-num">6.1</span> ¿Qué son los índices?</a>
+            <a class="nav-chip" href="#leccion-6-2"><span class="nav-chip-num">6.2</span> Simples y compuestos</a>
+            <a class="nav-chip" href="#leccion-6-3"><span class="nav-chip-num">6.3</span> Únicos y administración</a>
+            <a class="nav-chip" href="#leccion-6-4"><span class="nav-chip-num">6.4</span> Análisis con explain()</a>
+          </nav>
+        </div>
+
+        <!-- Interactive Benchmark Panel -->
+        <aside class="benchmark-panel" aria-label="Simulador de impacto COLLSCAN vs IXSCAN">
+          <div class="panel-header-row">
+            <h2 class="panel-title-sm">TELEMETRÍA COMPARATIVA // ESCANEO DE INVENTARIO</h2>
+            <span class="status-chip is-ok">TIEMPO REAL</span>
+          </div>
+
+          <div class="range-group">
+            <div class="range-label-row">
+              <label for="slider-docs" class="tactical-label">Documentos en db.equipos</label>
+              <strong id="label-docs-count" class="tactical-label" style="color: var(--on-surface);">100,000 equipos</strong>
+            </div>
+            <input type="range" id="slider-docs" min="1000" max="500000" step="1000" value="100000" oninput="updateHeroBenchmark(this.value)">
+          </div>
+
+          <div class="bench-bars">
+            <div class="bench-metric">
+              <div class="bench-meta">
+                <span>COLLSCAN (Sin índice)</span>
+                <span id="meta-collscan" style="color: var(--primary-bright);">100,000 docs · ~185 ms</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill is-collscan" id="bar-collscan" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <div class="bench-metric">
+              <div class="bench-meta">
+                <span>IXSCAN (Índice B-Tree)</span>
+                <span id="meta-ixscan" style="color: var(--secondary);">1 doc · ~1 ms</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill is-ixscan" id="bar-ixscan" style="width: 4%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bench-kpi-row">
+            <div class="mini-kpi">
+              <span class="tactical-label">Altura Árbol B-Tree</span>
+              <span class="kpi-val" id="kpi-btree-hops" style="color: var(--secondary);">~3 saltos</span>
+            </div>
+            <div class="mini-kpi">
+              <span class="tactical-label">Costo de escritura</span>
+              <span class="kpi-val" id="kpi-write-cost" style="color: var(--tertiary);">+RAM / +Index</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         LECCIÓN 6.1
+         ============================================================ -->
+    <article class="lesson-card" id="leccion-6-1">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code-badge">OPERACIÓN 01 // LECCIÓN 6.1</span>
+          <h2 class="lesson-title">¿Qué son los índices en MongoDB?</h2>
+        </div>
+        <span class="lesson-status-pill" id="status-6-1">QUIZ: 0/5 · PRÁCTICA: 0/3</span>
+      </div>
+
+      <div class="lesson-sections-flow">
+        <!-- 1. Objetivo + 3. Importancia -->
+        <div class="two-col-tactical">
+          <section class="part-block has-cyan-spine">
+            <h3 class="part-heading">🎯 Objetivo</h3>
+            <div class="part-body">
+              <p>
+                El estudiante comprenderá qué son los índices en MongoDB y cómo funcionan internamente para acelerar las búsquedas, siendo capaz de crear, listar y verificar el uso de índices básicos sobre una colección.
+              </p>
+            </div>
+          </section>
+
+          <section class="part-block has-amber-spine">
+            <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+            <div class="part-body">
+              <p>
+                Cuando una base de datos pasa de 50 registros de prueba a cientos de miles de documentos en producción, la ausencia de índices paraliza el sistema. En nuestro <strong>Sistema de Gestión de Inventario y Préstamos</strong>:
+              </p>
+              <ul class="tactical-list">
+                <li><strong>Respuesta instantánea en escaneo de inventario:</strong> Al escanear el código de barras de una laptop (<code>codigo_patrimonial</code>), el índice reduce la búsqueda de segundos a milisegundos.</li>
+                <li><strong>Unicidad e integridad de los datos:</strong> Un índice con <code>unique: true</code> impide a nivel de base de datos que dos equipos compartan el mismo <code>codigo_patrimonial</code> o dos usuarios el mismo <code>correo_institucional</code>.</li>
+                <li><strong>Ordenamientos sin saturar la memoria:</strong> Listar préstamos por <code>fecha_salida</code> entrega resultados pre-ordenados sin gastar memoria RAM extra ordenando al vuelo.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- 2. Explicación sencilla + Simulador Interactivo -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              Un <strong>índice</strong> en MongoDB es una estructura de datos especial que guarda una pequeña parte de la información de tus documentos (el valor de uno o varios campos) ordenada de forma muy eficiente, junto con la ubicación exacta donde está guardado cada documento completo.
+            </p>
+            <ul class="tactical-list">
+              <li><strong>La analogía del índice de un libro:</strong> Imagina una enciclopedia de 1,000 páginas donde buscas «Proyectores». Sin índice debes leer página por página desde la 1 hasta la 1,000 (<strong>escaneo de colección o <code>COLLSCAN</code></strong>). Con un índice alfabético al final, vas directo a la letra P, ves «Página 432» y abres justo ahí en dos segundos (<strong>escaneo de índice o <code>IXSCAN</code></strong>).</li>
+              <li><strong>Índice automático por defecto:</strong> Al crear una colección, MongoDB crea automáticamente un índice único sobre el campo <code>_id</code>. Por eso buscar por <code>_id</code> siempre es instantáneo.</li>
+              <li><strong>Equilibrio (Trade-off):</strong> Los índices hacen que las lecturas (<code>find</code>) sean extremadamente rápidas, pero consumen espacio en memoria RAM y hacen que las escrituras (<code>insert</code>, <code>update</code>, <code>delete</code>) tarden un poco más porque actualizan tanto el documento como su índice.</li>
+            </ul>
+          </div>
+
+          <div class="lab-box">
+            <div class="lab-toolbar">
+              <span class="panel-title-sm">SIMULADOR TÁCTICO 6.1 // BUSCAR <code>codigo_patrimonial: "INV-LAP-042"</code></span>
+              <div class="btn-row">
+                <button type="button" class="btn-tactical is-active" id="btn-sim61-collscan" onclick="runLab61('COLLSCAN')">
+                  Sin índice (COLLSCAN)
+                </button>
+                <button type="button" class="btn-tactical is-cyan" id="btn-sim61-ixscan" onclick="runLab61('IXSCAN')">
+                  Con índice (IXSCAN)
+                </button>
+              </div>
+            </div>
+            <div class="scan-grid" id="grid-lab-61"></div>
+            <div class="telemetry-readout" id="telemetry-lab-61">
+              <span>Etapa: <strong>COLLSCAN</strong></span>
+              <span class="is-bad">Documentos examinados: <strong>8 / 8</strong></span>
+              <span>Lecturas: <strong>Lentas O(n)</strong></span>
+              <span>Escrituras: <strong>Sin sobrecosto extra</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Ejemplo práctico -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">💻 Ejemplo práctico en MongoDB (Inventario de equipos tecnológicos)</h3>
+          <div class="part-body">
+            <p>
+              Creación de un índice único sobre <code>codigo_patrimonial</code> en la colección <code>equipos</code>, listado de índices activos y comprobación de uso mediante <code>explain()</code>:
+            </p>
+          </div>
+          <div class="code-terminal">
+            <div class="code-header">
+              <span class="code-lang">MONGOSH // db.equipos</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-6-1', this)">Copiar código</button>
+            </div>
+            <pre class="code-pre" id="code-6-1">// 1. Crear un índice ascendente (1) y único sobre codigo_patrimonial
+db.equipos.createIndex(
+  { codigo_patrimonial: 1 },
+  { unique: true, name: "idx_codigo_patrimonial_unico" }
+);
+
+// 2. Listar todos los índices creados en la colección equipos
+db.equipos.getIndexes();
+
+// 3. Verificar con explain() que la consulta usa el índice (IXSCAN)
+db.equipos.find({ codigo_patrimonial: "INV-LAP-042" }).explain("executionStats");</pre>
+          </div>
+          <div class="part-body">
+            <p>
+              <strong>¿Qué hace este código?</strong> El primer comando construye una estructura ordenada (tipo árbol B-Tree) para <code>codigo_patrimonial</code> y bloquea futuros duplicados. El segundo muestra el índice por defecto <code>_id_</code> junto al nuevo índice creado. El tercero ejecuta un diagnóstico donde observaremos en <code>winningPlan.stage</code> el valor <code>"IXSCAN"</code> en lugar de un lento <code>"COLLSCAN"</code>.
+            </p>
+          </div>
+        </section>
+
+        <!-- 5. Ejercicio práctico -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+          <div class="part-body">
+            <p>Abre la terminal <strong>Mongosh</strong> o la pestaña <strong>Indexes / Explain Plan</strong> en <strong>MongoDB Compass</strong> y marca cada paso completado:</p>
+          </div>
+          <div class="checklist-grid">
+            <label class="check-step" id="wrap-step-61-1">
+              <input type="checkbox" id="step-61-1" onchange="toggleExerciseStep('61-1', this)">
+              <span><strong>Paso 1 (Diagnóstico sin índice):</strong> Ejecuta <code>db.prestamos.find({ codigo_prestamo: "PREST-2026-089" }).explain("executionStats")</code> y observa cuántos documentos examinó (<code>totalDocsExamined</code>) y si la etapa fue <code>COLLSCAN</code>.</span>
+            </label>
+            <label class="check-step" id="wrap-step-61-2">
+              <input type="checkbox" id="step-61-2" onchange="toggleExerciseStep('61-2', this)">
+              <span><strong>Paso 2 (Creación del índice):</strong> Crea un índice ascendente y único sobre el campo <code>codigo_prestamo</code> en la colección <code>prestamos</code> utilizando <code>db.prestamos.createIndex()</code>.</span>
+            </label>
+            <label class="check-step" id="wrap-step-61-3">
+              <input type="checkbox" id="step-61-3" onchange="toggleExerciseStep('61-3', this)">
+              <span><strong>Paso 3 (Comprobación de mejora):</strong> Vuelve a ejecutar exactamente la misma consulta con <code>.explain("executionStats")</code> del Paso 1 y verifica que ahora la etapa sea <code>IXSCAN</code> y que <code>totalDocsExamined</code> sea igual a <code>1</code> (o <code>0</code> si no existe el código).</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. Cuestionario de 5 preguntas -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">🧠 Cuestionario de 5 preguntas de opción múltiple con respuestas al final</h3>
+          <div class="quiz-grid" id="quiz-container-6-1"></div>
+          <details class="answer-key-drawer">
+            <summary>Ver clave de respuestas — Lección 6.1</summary>
+            <div class="answer-key-list">
+              <span class="answer-key-pill">1: <strong>b</strong></span>
+              <span class="answer-key-pill">2: <strong>c</strong></span>
+              <span class="answer-key-pill">3: <strong>b</strong></span>
+              <span class="answer-key-pill">4: <strong>a</strong></span>
+              <span class="answer-key-pill">5: <strong>b</strong></span>
+            </div>
+          </details>
+        </section>
+      </div>
+    </article>
+
+    <!-- ============================================================
+         LECCIÓN 6.2
+         ============================================================ -->
+    <article class="lesson-card is-cyan-accent" id="leccion-6-2">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code-badge">OPERACIÓN 02 // LECCIÓN 6.2</span>
+          <h2 class="lesson-title">Creación de índices simples y compuestos</h2>
+        </div>
+        <span class="lesson-status-pill" id="status-6-2">QUIZ: 0/5 · PRÁCTICA: 0/3</span>
+      </div>
+
+      <div class="lesson-sections-flow">
+        <!-- 1. Objetivo + 3. Importancia -->
+        <div class="two-col-tactical">
+          <section class="part-block has-cyan-spine">
+            <h3 class="part-heading">🎯 Objetivo</h3>
+            <div class="part-body">
+              <p>
+                El estudiante aprenderá a diseñar y crear índices simples (de un solo campo) e índices compuestos (de múltiples campos) en MongoDB, siendo capaz de aplicar la regla ESR (Igualdad, Ordenamiento, Rango) para optimizar consultas complejas.
+              </p>
+            </div>
+          </section>
+
+          <section class="part-block has-amber-spine">
+            <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+            <div class="part-body">
+              <p>
+                En aplicaciones reales como el <strong>Sistema de Gestión de Inventario y Préstamos</strong>, los usuarios combinan múltiples filtros y ordenamientos simultáneos:
+              </p>
+              <ul class="tactical-list">
+                <li><strong>Consultas multicriterio ultrarrápidas:</strong> Filtrar equipos por <code>categoria</code>, <code>estado</code> y ordenar por <code>fecha_ingreso</code> evita que MongoDB cargue miles de registros en RAM para ordenarlos manualmente.</li>
+                <li><strong>Prevención de duplicados combinados:</strong> Impide que un mismo <code>usuario_id</code> tenga dos préstamos activos simultáneos del mismo <code>equipo_id</code> mediante un índice compuesto único.</li>
+                <li><strong>Ahorro de recursos del servidor:</strong> Un solo índice compuesto bien diseñado acelera tres o cuatro consultas distintas que compartan el mismo prefijo inicial.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- 2. Explicación sencilla + Simulador ESR y Prefijo -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <ul class="tactical-list">
+              <li><strong>Índice simple (Single Field Index):</strong> Creado sobre un único campo, como una agenda ordenada por Apellido. Funciona igual si ordenas de la A a la Z (<code>1</code>) o de la Z a la A (<code>-1</code>).</li>
+              <li><strong>Índice compuesto (Compound Index):</strong> Combina varios campos en orden específico, como un directorio universitario ordenado primero por <em>Facultad</em> y, dentro de cada facultad, por <em>Apellido</em>.</li>
+              <li><strong>La regla del prefijo (El orden sí importa):</strong> Si buscas por <em>Facultad</em> o por <em>Facultad + Apellido</em>, el índice funciona perfecto. Si buscas únicamente por <em>Apellido</em> saltándote la Facultad, el índice no sirve porque los apellidos están repartidos dentro de cada facultad.</li>
+              <li><strong>Regla ESR para índices compuestos:</strong> Coloca primero los campos de <strong>Igualdad</strong> (<code>estado: "Activo"</code>), luego los de <strong>Ordenamiento</strong> (<code>.sort({ fecha: -1 })</code>) y al final los de <strong>Rango</strong> (<code>$gt</code>, <code>$lt</code>).</li>
+            </ul>
+          </div>
+
+          <div class="lab-box is-cyan">
+            <div class="lab-toolbar">
+              <span class="panel-title-sm">SIMULADOR TÁCTICO 6.2 // REGLA ESR Y PREFIJOS</span>
+              <span class="status-chip is-ok">ÍNDICE: { categoria: 1, marca: 1, precio: -1 }</span>
+            </div>
+
+            <div class="esr-slots">
+              <div class="esr-slot">
+                <span class="esr-badge is-e">E · IGUALDAD</span>
+                <p class="tactical-label" style="margin:0; color: var(--on-surface);">1.° Campos exactos</p>
+                <p style="margin: var(--space-xs) 0 0 0; font-size: 0.88rem; color: var(--on-surface-variant);"><code>estado: "Activo"</code>, <code>categoria: "Laptop"</code></p>
+              </div>
+              <div class="esr-slot">
+                <span class="esr-badge is-s">S · ORDENAMIENTO</span>
+                <p class="tactical-label" style="margin:0; color: var(--on-surface);">2.° Cláusula .sort()</p>
+                <p style="margin: var(--space-xs) 0 0 0; font-size: 0.88rem; color: var(--on-surface-variant);"><code>.sort({ fecha_devolucion_limite: 1 })</code></p>
+              </div>
+              <div class="esr-slot">
+                <span class="esr-badge is-r">R · RANGO</span>
+                <p class="tactical-label" style="margin:0; color: var(--on-surface);">3.° Operadores de rango</p>
+                <p style="margin: var(--space-xs) 0 0 0; font-size: 0.88rem; color: var(--on-surface-variant);"><code>$gt</code>, <code>$lt</code>, <code>$gte</code>, <code>$lte</code></p>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn-tactical is-cyan is-active" id="btn-prefix-1" onclick="testPrefix62(1)">
+                find({ categoria: "Laptop" })
+              </button>
+              <button type="button" class="btn-tactical is-cyan" id="btn-prefix-2" onclick="testPrefix62(2)">
+                find({ categoria: "Laptop", marca: "Dell" })
+              </button>
+              <button type="button" class="btn-tactical" id="btn-prefix-3" onclick="testPrefix62(3)">
+                find({ marca: "Dell" })
+              </button>
+              <button type="button" class="btn-tactical is-cyan" id="btn-prefix-4" onclick="testPrefix62(4)">
+                find({ categoria: "Laptop" }).sort({ marca: 1 })
+              </button>
+            </div>
+
+            <div class="telemetry-readout" id="telemetry-lab-62">
+              <span>Plan: <strong>IXSCAN (Prefijo válido)</strong></span>
+              <span>Campos usados: <strong>categoria</strong></span>
+              <span>Resultado: <strong>Índice aprovechado al 100% sin SORT en memoria.</strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Ejemplo práctico -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">💻 Ejemplo práctico en MongoDB (Inventario de equipos tecnológicos)</h3>
+          <div class="part-body">
+            <p>
+              Índice simple para búsquedas individuales por número de serie e índice compuesto siguiendo la regla ESR para listar préstamos filtrados por <code>estado</code> y ordenados por fecha límite de devolución:
+            </p>
+          </div>
+          <div class="code-terminal">
+            <div class="code-header">
+              <span class="code-lang">MONGOSH // db.equipos &amp; db.prestamos</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-6-2', this)">Copiar código</button>
+            </div>
+            <pre class="code-pre" id="code-6-2">// 1. Índice SIMPLE sobre el número de serie del equipo
+db.equipos.createIndex({ numero_serie: 1 });
+
+// 2. Índice COMPUESTO en préstamos: Igualdad (estado) + Ordenamiento (fecha_devolucion_limite)
+db.prestamos.createIndex(
+  { estado: 1, fecha_devolucion_limite: 1 },
+  { name: "idx_estado_fecha_devolucion" }
+);
+
+// 3. Consulta optimizada que aprovecha el índice compuesto al 100%
+db.prestamos.find({ estado: "Activo" }).sort({ fecha_devolucion_limite: 1 });</pre>
+          </div>
+          <div class="part-body">
+            <p>
+              <strong>¿Qué hace este código?</strong> El primer comando acelera cualquier búsqueda exacta por <code>numero_serie</code>. El segundo construye un índice compuesto donde los préstamos se agrupan primero por <code>estado</code> y dentro de cada estado quedan pre-ordenados cronológicamente por <code>fecha_devolucion_limite</code>, ejecutando el paso 3 sin esfuerzo adicional de ordenamiento en memoria.
+            </p>
+          </div>
+        </section>
+
+        <!-- 5. Ejercicio práctico -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+          <div class="part-body">
+            <p>En <strong>MongoDB Compass</strong> o la terminal <strong>Mongosh</strong>, optimiza las búsquedas del catálogo de inventario en <code>equipos</code>:</p>
+          </div>
+          <div class="checklist-grid">
+            <label class="check-step" id="wrap-step-62-1">
+              <input type="checkbox" id="step-62-1" onchange="toggleExerciseStep('62-1', this)">
+              <span><strong>Paso 1 (Análisis de la consulta):</strong> En la aplicación web, los estudiantes buscan equipos disponibles filtrando por <code>categoria</code> y <code>marca</code>, y ordenando los resultados por <code>modelo</code> ascendente (<code>1</code>).</span>
+            </label>
+            <label class="check-step" id="wrap-step-62-2">
+              <input type="checkbox" id="step-62-2" onchange="toggleExerciseStep('62-2', this)">
+              <span><strong>Paso 2 (Creación del índice compuesto):</strong> Crea un índice compuesto en <code>db.equipos</code> que incluya <code>categoria: 1</code>, <code>marca: 1</code> y <code>modelo: 1</code> (siguiendo la regla ESR).</span>
+            </label>
+            <label class="check-step" id="wrap-step-62-3">
+              <input type="checkbox" id="step-62-3" onchange="toggleExerciseStep('62-3', this)">
+              <span><strong>Paso 3 (Prueba de prefijo con explain()):</strong> Ejecuta <code>db.equipos.find({ categoria: "Laptop" }).explain("executionStats")</code> y comprueba que MongoDB reutiliza este mismo índice compuesto (<code>IXSCAN</code>) gracias a que <code>categoria</code> es el prefijo inicial.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. Cuestionario de 5 preguntas -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">🧠 Cuestionario de 5 preguntas de opción múltiple con respuestas al final</h3>
+          <div class="quiz-grid" id="quiz-container-6-2"></div>
+          <details class="answer-key-drawer">
+            <summary>Ver clave de respuestas — Lección 6.2</summary>
+            <div class="answer-key-list">
+              <span class="answer-key-pill">1: <strong>c</strong></span>
+              <span class="answer-key-pill">2: <strong>b</strong></span>
+              <span class="answer-key-pill">3: <strong>a</strong></span>
+              <span class="answer-key-pill">4: <strong>b</strong></span>
+              <span class="answer-key-pill">5: <strong>b</strong></span>
+            </div>
+          </details>
+        </section>
+      </div>
+    </article>
+
+    <!-- ============================================================
+         LECCIÓN 6.3
+         ============================================================ -->
+    <article class="lesson-card" id="leccion-6-3">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code-badge">OPERACIÓN 03 // LECCIÓN 6.3</span>
+          <h2 class="lesson-title">Índices únicos y administración</h2>
+        </div>
+        <span class="lesson-status-pill" id="status-6-3">QUIZ: 0/5 · PRÁCTICA: 0/3</span>
+      </div>
+
+      <div class="lesson-sections-flow">
+        <!-- 1. Objetivo + 3. Importancia -->
+        <div class="two-col-tactical">
+          <section class="part-block has-cyan-spine">
+            <h3 class="part-heading">🎯 Objetivo</h3>
+            <div class="part-body">
+              <p>
+                El estudiante aprenderá a implementar índices únicos (<code>unique</code>) y parciales para garantizar la integridad de los datos en MongoDB, siendo capaz de inspeccionar, auditar el uso y eliminar índices obsoletos para mantener saludable el rendimiento del servidor.
+              </p>
+            </div>
+          </section>
+
+          <section class="part-block has-amber-spine">
+            <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+            <div class="part-body">
+              <p>
+                En producción, dentro del <strong>Sistema de Gestión de Inventario y Préstamos</strong>, los índices únicos y su administración garantizan seguridad operativa y eficiencia del hardware:
+              </p>
+              <ul class="tactical-list">
+                <li><strong>Cero duplicidad en registros críticos:</strong> Impide registrar dos usuarios con el mismo <code>codigo_universitario</code> o correo, y evita prestar un mismo equipo dos veces simultáneamente mediante un índice parcial único sobre préstamos activos.</li>
+                <li><strong>Liberación de memoria RAM y velocidad de escritura:</strong> Eliminar índices redundantes o sin uso reduce el consumo de memoria y acelera los registros en almacén.</li>
+                <li><strong>Prevención de fallos silenciosos:</strong> Si intentas crear un índice único sobre datos ya duplicados, MongoDB rechaza la creación alertando para limpiar datos corruptos antes de salir a producción.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- 2. Explicación sencilla + Consola de Auditoría -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <ul class="tactical-list">
+              <li><strong>Índice único (El guardia de seguridad en la puerta):</strong> Como un club donde cada socio tiene un carnet irrepetible; si alguien intenta registrarse con uno existente, recibe un error de clave duplicada <code>E11000</code>. Se configura con <code>{ unique: true }</code>.</li>
+              <li><strong>Índice parcial (Indexar solo lo que importa):</strong> De 10,000 fichas en un archivador, si solo buscas rápido entre las 200 fichas «Activas», un índice parcial (<code>partialFilterExpression</code>) indexa únicamente los documentos que cumplen esa condición, ahorrando memoria.</li>
+              <li><strong>Administración y limpieza (<code>getIndexes</code>, <code>$indexStats</code> y <code>dropIndex</code>):</strong> Auditar qué índices se utilizan realmente y borrar los obsoletos es como vaciar carpetas inútiles del escritorio para liberar espacio de trabajo.</li>
+            </ul>
+          </div>
+
+          <div class="lab-box">
+            <div class="lab-toolbar">
+              <span class="panel-title-sm">CONSOLA DE AUDITORÍA 6.3 // <code>$indexStats</code> &amp; GUARDIA ÚNICO</span>
+              <div class="btn-row">
+                <button type="button" class="btn-tactical is-cyan" onclick="simulateLoan63('Devuelto')">
+                  + Insertar préstamo "Devuelto"
+                </button>
+                <button type="button" class="btn-tactical" onclick="simulateLoan63('Activo')">
+                  + Insertar préstamo "Activo" duplicado
+                </button>
+              </div>
+            </div>
+
+            <div class="telemetry-readout" id="telemetry-lab-63">
+              <span>Estado del guardia único: <strong>EQUIPO EQ-042 tiene 1 préstamo "Activo"</strong></span>
+              <span>Prueba insertar un historial "Devuelto" o provocar el error E11000.</span>
+            </div>
+
+            <div class="hud-table-wrap">
+              <table class="hud-table" aria-label="Auditoría simulada de índices">
+                <thead>
+                  <tr>
+                    <th>Nombre del índice</th>
+                    <th>Clave</th>
+                    <th>Regla</th>
+                    <th>Accesos ($indexStats)</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-index-audit">
+                  <tr class="is-highlighted">
+                    <td>_id_</td>
+                    <td>{ _id: 1 }</td>
+                    <td><span class="status-chip is-ok">ÚNICO · SISTEMA</span></td>
+                    <td>94,210 ops</td>
+                    <td><span class="tactical-label">Protegido (Inmutable)</span></td>
+                  </tr>
+                  <tr>
+                    <td>idx_equipo_prestamo_activo_unico</td>
+                    <td>{ equipo_id: 1 }</td>
+                    <td><span class="status-chip is-ok">UNIQUE + PARCIAL</span></td>
+                    <td>18,540 ops</td>
+                    <td><span class="tactical-label">Activo en uso</span></td>
+                  </tr>
+                  <tr id="row-obsolete-idx">
+                    <td>idx_antiguo_sin_uso</td>
+                    <td>{ color_caja: 1 }</td>
+                    <td><span class="status-chip is-warn">OBSOLETO</span></td>
+                    <td>0 ops</td>
+                    <td>
+                      <button type="button" class="btn-tactical" id="btn-drop-obsolete" onclick="dropObsoleteIndex63()">
+                        dropIndex()
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Ejemplo práctico -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">💻 Ejemplo práctico en MongoDB (Inventario de equipos tecnológicos)</h3>
+          <div class="part-body">
+            <p>
+              Protección de unicidad en usuarios, bloqueo de préstamos activos duplicados mediante índice parcial único y auditoría/limpieza de índices obsoletos:
+            </p>
+          </div>
+          <div class="code-terminal">
+            <div class="code-header">
+              <span class="code-lang">MONGOSH // db.usuarios, db.prestamos &amp; db.equipos</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-6-3', this)">Copiar código</button>
+            </div>
+            <pre class="code-pre" id="code-6-3">// 1. Índice único en usuarios para evitar correos institucionales repetidos
+db.usuarios.createIndex(
+  { correo_institucional: 1 },
+  { unique: true, name: "idx_correo_unico" }
+);
+
+// 2. Índice parcial único: un equipo solo puede tener UN préstamo en estado "Activo"
+db.prestamos.createIndex(
+  { equipo_id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { estado: "Activo" },
+    name: "idx_equipo_prestamo_activo_unico"
+  }
+);
+
+// 3. Administración: auditar estadísticas de uso y eliminar un índice obsoleto
+db.equipos.aggregate([{ $indexStats: {} }]);
+db.equipos.dropIndex("idx_antiguo_sin_uso");</pre>
+          </div>
+          <div class="part-body">
+            <p>
+              <strong>¿Qué hace este código?</strong> El primer bloque impide registrar dos usuarios con el mismo correo. El segundo permite que un equipo tenga muchos préstamos históricos en estado <code>"Devuelto"</code>, pero bloquea cualquier intento de crear un segundo préstamo simultáneo mientras exista uno <code>"Activo"</code>. El tercer bloque audita cuántas veces se usó cada índice y elimina uno obsoleto por su nombre.
+            </p>
+          </div>
+        </section>
+
+        <!-- 5. Ejercicio práctico -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+          <div class="part-body">
+            <p>Abre la terminal <strong>Mongosh</strong> o la pestaña <strong>Indexes</strong> en <strong>MongoDB Compass</strong> y ejecuta estas tareas administrativas:</p>
+          </div>
+          <div class="checklist-grid">
+            <label class="check-step" id="wrap-step-63-1">
+              <input type="checkbox" id="step-63-1" onchange="toggleExerciseStep('63-1', this)">
+              <span><strong>Paso 1 (Prueba de protección única):</strong> Verifica que exista un índice único sobre <code>codigo_patrimonial</code> en <code>db.equipos</code>. Luego intenta insertar con <code>insertOne()</code> un equipo usando un <code>codigo_patrimonial</code> existente y observa el error <code>E11000 duplicate key error</code>.</span>
+            </label>
+            <label class="check-step" id="wrap-step-63-2">
+              <input type="checkbox" id="step-63-2" onchange="toggleExerciseStep('63-2', this)">
+              <span><strong>Paso 2 (Auditoría de índices):</strong> Ejecuta <code>db.equipos.getIndexes()</code> para anotar los nombres exactos de todos los índices actuales de la colección.</span>
+            </label>
+            <label class="check-step" id="wrap-step-63-3">
+              <input type="checkbox" id="step-63-3" onchange="toggleExerciseStep('63-3', this)">
+              <span><strong>Paso 3 (Creación y eliminación):</strong> Crea un índice temporal llamado <code>"idx_temporal_prueba"</code> sobre el campo <code>color</code> y luego elimínalo usando <code>db.equipos.dropIndex("idx_temporal_prueba")</code>, verificando con <code>getIndexes()</code> que haya desaparecido.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. Cuestionario de 5 preguntas -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">🧠 Cuestionario de 5 preguntas de opción múltiple con respuestas al final</h3>
+          <div class="quiz-grid" id="quiz-container-6-3"></div>
+          <details class="answer-key-drawer">
+            <summary>Ver clave de respuestas — Lección 6.3</summary>
+            <div class="answer-key-list">
+              <span class="answer-key-pill">1: <strong>b</strong></span>
+              <span class="answer-key-pill">2: <strong>b</strong></span>
+              <span class="answer-key-pill">3: <strong>a</strong></span>
+              <span class="answer-key-pill">4: <strong>a</strong></span>
+              <span class="answer-key-pill">5: <strong>b</strong></span>
+            </div>
+          </details>
+        </section>
+      </div>
+    </article>
+
+    <!-- ============================================================
+         LECCIÓN 6.4
+         ============================================================ -->
+    <article class="lesson-card is-cyan-accent" id="leccion-6-4">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code-badge">OPERACIÓN 04 // LECCIÓN 6.4</span>
+          <h2 class="lesson-title">Análisis de consultas con explain()</h2>
+        </div>
+        <span class="lesson-status-pill" id="status-6-4">QUIZ: 0/5 · PRÁCTICA: 0/3</span>
+      </div>
+
+      <div class="lesson-sections-flow">
+        <!-- 1. Objetivo + 3. Importancia -->
+        <div class="two-col-tactical">
+          <section class="part-block has-cyan-spine">
+            <h3 class="part-heading">🎯 Objetivo</h3>
+            <div class="part-body">
+              <p>
+                El estudiante aprenderá a diagnosticar el rendimiento interno de las consultas en MongoDB mediante el método <code>.explain()</code>, siendo capaz de interpretar planes de ejecución, identificar cuellos de botella (<code>COLLSCAN</code>, <code>SORT</code>) y validar la eficiencia de sus índices.
+              </p>
+            </div>
+          </section>
+
+          <section class="part-block has-amber-spine">
+            <h3 class="part-heading">⚠️ ¿Por qué es importante?</h3>
+            <div class="part-body">
+              <p>
+                En el <strong>Sistema de Gestión de Inventario y Préstamos</strong>, confiar en que «la consulta funciona rápido en mi computadora con 20 registros» es un error grave:
+              </p>
+              <ul class="tactical-list">
+                <li><strong>Detección temprana de consultas lentas:</strong> Descubre antes de producción si una búsqueda provoca un <code>COLLSCAN</code> o un <code>SORT</code> en memoria capaz de colapsar el servidor bajo alta concurrencia.</li>
+                <li><strong>Comprobación objetiva de los índices:</strong> Con <code>.explain("executionStats")</code> confirmamos matemáticamente que el optimizador aprovecha el índice y reduce <code>executionTimeMillis</code>.</li>
+                <li><strong>Estabilidad y protección contra denegación de servicio:</strong> Evita que consultas mal diseñadas consuman el 100% de CPU y memoria RAM del servidor.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- 2. Explicación sencilla + Inspector explain() -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">💡 Explicación sencilla</h3>
+          <div class="part-body">
+            <p>
+              El método <code>.explain()</code> es una herramienta de diagnóstico que muestra cómo trabaja MongoDB por dentro cuando ejecuta una búsqueda, entregando el <strong>reporte médico de la consulta</strong> (como una radiografía y un cronómetro sobre un archivo de 10,000 carpetas).
+            </p>
+            <ul class="tactical-list">
+              <li><strong><code>"queryPlanner"</code> (Por defecto):</strong> Muestra qué plan eligió el optimizador, sin ejecutar realmente la búsqueda.</li>
+              <li><strong><code>"executionStats"</code> (El más útil):</strong> Ejecuta la consulta y entrega métricas exactas: milisegundos totales, documentos examinados (<code>totalDocsExamined</code>) y devueltos (<code>nReturned</code>).</li>
+              <li><strong><code>"allPlansExecution"</code>:</strong> Muestra todos los planes alternativos que MongoDB probó antes de elegir el ganador.</li>
+              <li><strong>Indicadores clave de salud:</strong> Lo ideal es observar la etapa <code>IXSCAN</code> y una relación <code>totalDocsExamined</code> a <code>nReturned</code> cercana a <strong>1 a 1</strong> (no revisar 50,000 fichas para entregar solo 3).</li>
+            </ul>
+          </div>
+
+          <div class="lab-box is-cyan">
+            <div class="lab-toolbar">
+              <span class="panel-title-sm">INSPECTOR RADIOGRÁFICO 6.4 // <code>.explain("executionStats")</code></span>
+              <div class="btn-row">
+                <button type="button" class="btn-tactical" id="btn-exp-1" onclick="runLab64('collscan')">
+                  1. Sin índice (COLLSCAN + SORT)
+                </button>
+                <button type="button" class="btn-tactical" id="btn-exp-2" onclick="runLab64('partial')">
+                  2. Índice incompleto (IXSCAN + SORT)
+                </button>
+                <button type="button" class="btn-tactical is-cyan is-active" id="btn-exp-3" onclick="runLab64('optimal')">
+                  3. Índice ESR óptimo (1:1)
+                </button>
+              </div>
+            </div>
+
+            <div class="telemetry-readout" id="telemetry-lab-64">
+              <span>winningPlan: <strong>FETCH &larr; IXSCAN</strong></span>
+              <span>nReturned: <strong>12</strong></span>
+              <span>totalDocsExamined: <strong>12</strong></span>
+              <span>executionTimeMillis: <strong>1 ms</strong></span>
+              <span>Selectividad: <strong>1:1 ÓPTIMA</strong></span>
+            </div>
+
+            <div class="code-terminal">
+              <div class="code-header">
+                <span class="code-lang" id="lab64-json-title">SALIDA DE DIAGNÓSTICO // idx_estado_fecha_devolucion</span>
+              </div>
+              <pre class="code-pre" id="lab64-json-output">{
+  "queryPlanner": {
+    "winningPlan": {
+      "stage": "FETCH",
+      "inputStage": { "stage": "IXSCAN", "indexName": "idx_estado_fecha_devolucion" }
+    }
+  },
+  "executionStats": {
+    "nReturned": 12,
+    "executionTimeMillis": 1,
+    "totalKeysExamined": 12,
+    "totalDocsExamined": 12
+  }
+}</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Ejemplo práctico -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">💻 Ejemplo práctico en MongoDB (Inventario de equipos tecnológicos)</h3>
+          <div class="part-body">
+            <p>
+              Diagnóstico completo sobre la colección <code>prestamos</code> para evaluar una consulta que busca préstamos vencidos ordenados por fecha límite:
+            </p>
+          </div>
+          <div class="code-terminal">
+            <div class="code-header">
+              <span class="code-lang">MONGOSH // db.prestamos.explain("executionStats")</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-6-4', this)">Copiar código</button>
+            </div>
+            <pre class="code-pre" id="code-6-4">// Analizar estadísticas reales de ejecución de una consulta crítica
+db.prestamos.find({ estado: "Vencido" })
+  .sort({ fecha_devolucion_limite: 1 })
+  .explain("executionStats");
+
+/* Fragmento clave de la respuesta que debemos inspeccionar:
+{
+  queryPlanner: {
+    winningPlan: {
+      stage: "FETCH",
+      inputStage: { stage: "IXSCAN", indexName: "idx_estado_fecha_devolucion" }
+    }
+  },
+  executionStats: {
+    nReturned: 12,
+    executionTimeMillis: 1,
+    totalKeysExamined: 12,
+    totalDocsExamined: 12
+  }
+}
+*/</pre>
+          </div>
+          <div class="part-body">
+            <p>
+              <strong>¿Qué hace este comando?</strong> Ejecuta el plan y entrega la radiografía exacta: la etapa interna es <code>IXSCAN</code> (usando nuestro índice compuesto), no aparece ninguna etapa pesada de ordenamiento en memoria (<code>SORT</code>) y examinó exactamente 12 documentos para devolver 12 resultados en 1 milisegundo (eficiencia perfecta 1:1).
+            </p>
+          </div>
+        </section>
+
+        <!-- 5. Ejercicio práctico -->
+        <section class="part-block has-crimson-spine">
+          <h3 class="part-heading">🏋️ Ejercicio práctico</h3>
+          <div class="part-body">
+            <p>Utilizando <strong>Mongosh</strong> o la pestaña <strong>Explain Plan</strong> de <strong>MongoDB Compass</strong>, audita esta consulta sobre <code>equipos</code>:</p>
+          </div>
+          <div class="checklist-grid">
+            <label class="check-step" id="wrap-step-64-1">
+              <input type="checkbox" id="step-64-1" onchange="toggleExerciseStep('64-1', this)">
+              <span><strong>Paso 1 (Medición inicial):</strong> Ejecuta <code>db.equipos.find({ estado: "En mantenimiento", marca: "HP" }).explain("executionStats")</code> y anota los valores de <code>winningPlan.stage</code>, <code>totalDocsExamined</code> y <code>nReturned</code>.</span>
+            </label>
+            <label class="check-step" id="wrap-step-64-2">
+              <input type="checkbox" id="step-64-2" onchange="toggleExerciseStep('64-2', this)">
+              <span><strong>Paso 2 (Optimización):</strong> Crea un índice compuesto sobre <code>{ estado: 1, marca: 1 }</code> en la colección <code>equipos</code> usando <code>createIndex()</code>.</span>
+            </label>
+            <label class="check-step" id="wrap-step-64-3">
+              <input type="checkbox" id="step-64-3" onchange="toggleExerciseStep('64-3', this)">
+              <span><strong>Paso 3 (Validación comparativa):</strong> Vuelve a correr exactamente el comando del Paso 1 y verifica que <code>inputStage.stage</code> haya cambiado a <code>"IXSCAN"</code> y que <code>totalDocsExamined</code> coincida exactamente con <code>nReturned</code>.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. Cuestionario de 5 preguntas -->
+        <section class="part-block has-cyan-spine">
+          <h3 class="part-heading">🧠 Cuestionario de 5 preguntas de opción múltiple con respuestas al final</h3>
+          <div class="quiz-grid" id="quiz-container-6-4"></div>
+          <details class="answer-key-drawer">
+            <summary>Ver clave de respuestas — Lección 6.4</summary>
+            <div class="answer-key-list">
+              <span class="answer-key-pill">1: <strong>b</strong></span>
+              <span class="answer-key-pill">2: <strong>b</strong></span>
+              <span class="answer-key-pill">3: <strong>b</strong></span>
+              <span class="answer-key-pill">4: <strong>a</strong></span>
+              <span class="answer-key-pill">5: <strong>b</strong></span>
+            </div>
+          </details>
+        </section>
+      </div>
+    </article>
+
+    <footer class="dossier-footer">
+      <span>Fuente: Guía de Estudio Universitaria de Bases de Datos NoSQL (MongoDB) — Módulo II, Tema 6 (Lecciones 6.1, 6.2, 6.3 y 6.4).</span>
+      <span class="tactical-label" id="persist-indicator">Estado guardado en sesión</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZ_DATA = {
+      '6-1': [
+        {
+          q: `1. ¿Qué ocurre cuando ejecutas una consulta find() filtrando por un campo que NO tiene ningún índice creado?`,
+          opts: [
+            { k: `a`, text: `MongoDB devuelve un error indicando que el campo no es buscable.` },
+            { k: `b`, text: `MongoDB realiza un escaneo completo de la colección (COLLSCAN), revisando documento por documento.` },
+            { k: `c`, text: `MongoDB crea un índice permanente de forma automática en esa misma milésima de segundo.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `2. ¿Sobre qué campo crea MongoDB un índice único de manera automática en toda colección nueva?`,
+          opts: [
+            { k: `a`, text: `nombre` },
+            { k: `b`, text: `fecha_creacion` },
+            { k: `c`, text: `_id` }
+          ],
+          ans: `c`
+        },
+        {
+          q: `3. ¿Cuál es el costo o desventaja principal de crear demasiados índices innecesarios en una colección?`,
+          opts: [
+            { k: `a`, text: `Hacen que las consultas de lectura find() sean mucho más lentas.` },
+            { k: `b`, text: `Consumen más memoria RAM/almacenamiento y ralentizan las operaciones de escritura (inserciones y actualizaciones).` },
+            { k: `c`, text: `Impiden el uso de documentos embebidos y arreglos.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `4. En el Sistema de Gestión de Inventario, ¿qué opción debemos pasar a createIndex() para garantizar que no existan dos equipos con el mismo codigo_patrimonial?`,
+          opts: [
+            { k: `a`, text: `{ unique: true }` },
+            { k: `b`, text: `{ sparse: true }` },
+            { k: `c`, text: `{ noDuplicates: 1 }` }
+          ],
+          ans: `a`
+        },
+        {
+          q: `5. ¿Qué método se encadena al final de una consulta find() para inspeccionar si MongoDB utilizó un índice (IXSCAN) y cuántos documentos examinó?`,
+          opts: [
+            { k: `a`, text: `.getIndexes()` },
+            { k: `b`, text: `.explain("executionStats")` },
+            { k: `c`, text: `.verifyIndex()` }
+          ],
+          ans: `b`
+        }
+      ],
+      '6-2': [
+        {
+          q: `1. Si tienes un índice compuesto definido como { categoria: 1, marca: 1, precio: -1 }, ¿cuál de las siguientes consultas NO podrá aprovechar eficientemente dicho índice?`,
+          opts: [
+            { k: `a`, text: `db.equipos.find({ categoria: "Laptop" })` },
+            { k: `b`, text: `db.equipos.find({ categoria: "Laptop", marca: "Dell" })` },
+            { k: `c`, text: `db.equipos.find({ marca: "Dell" }) (omitir el primer campo del índice)` }
+          ],
+          ans: `c`
+        },
+        {
+          q: `2. ¿Qué significan las siglas de la regla ESR recomendada para diseñar índices compuestos en MongoDB?`,
+          opts: [
+            { k: `a`, text: `Estructura, Seguridad y Respaldo (Structure, Security, Recovery).` },
+            { k: `b`, text: `Igualdad, Ordenamiento y Rango (Equality, Sort, Range).` },
+            { k: `c`, text: `Escaneo, Selección y Respuesta (Examined, Selected, Returned).` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `3. En un índice simple de un solo campo { codigo: 1 }, ¿importa si la consulta ordena los resultados de forma ascendente (1) o descendente (-1)?`,
+          opts: [
+            { k: `a`, text: `No importa, MongoDB puede recorrer un índice simple en ambas direcciones con la misma eficiencia.` },
+            { k: `b`, text: `Sí importa, para ordenar descendente siempre debes crear un segundo índice con -1.` },
+            { k: `c`, text: `Los índices simples no pueden utilizarse para operaciones .sort().` }
+          ],
+          ans: `a`
+        },
+        {
+          q: `4. ¿Qué ocurre si intentas crear un índice compuesto con la opción { unique: true } sobre { usuario_id: 1, equipo_id: 1 }?`,
+          opts: [
+            { k: `a`, text: `Impide que el mismo usuario se registre dos veces en la colección.` },
+            { k: `b`, text: `Impide que exista más de un documento con la misma combinación exacta de usuario_id y equipo_id.` },
+            { k: `c`, text: `Borra todos los documentos que tengan campos nulos.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `5. ¿Por qué es importante el orden en el que se declaran los campos dentro de un índice compuesto?`,
+          opts: [
+            { k: `a`, text: `Porque MongoDB exige ordenarlos alfabéticamente según el nombre del campo.` },
+            { k: `b`, text: `Porque el índice se ordena jerárquicamente de izquierda a derecha, determinando qué prefijos de consulta pueden utilizarlo.` },
+            { k: `c`, text: `Porque los campos numéricos siempre deben ir antes que los de texto.` }
+          ],
+          ans: `b`
+        }
+      ],
+      '6-3': [
+        {
+          q: `1. ¿Qué ocurre cuando intentas insertar un documento cuyo campo indexado como { unique: true } contiene un valor que ya existe en la colección?`,
+          opts: [
+            { k: `a`, text: `MongoDB sobrescribe automáticamente el documento antiguo con los datos nuevos.` },
+            { k: `b`, text: `MongoDB rechaza la inserción y devuelve un error de clave duplicada (E11000).` },
+            { k: `c`, text: `MongoDB guarda ambos documentos pero desactiva el índice único.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `2. ¿Qué comando permite eliminar un índice específico de la colección equipos utilizando su nombre?`,
+          opts: [
+            { k: `a`, text: `db.equipos.deleteIndex("nombre_indice")` },
+            { k: `b`, text: `db.equipos.dropIndex("nombre_indice")` },
+            { k: `c`, text: `db.equipos.removeIndex("nombre_indice")` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `3. ¿Cuál de los siguientes índices NO puede ser eliminado nunca en MongoDB?`,
+          opts: [
+            { k: `a`, text: `El índice por defecto creado sobre el campo _id.` },
+            { k: `b`, text: `Cualquier índice compuesto de más de dos campos.` },
+            { k: `c`, text: `Los índices creados desde MongoDB Compass.` }
+          ],
+          ans: `a`
+        },
+        {
+          q: `4. ¿Para qué sirve la opción partialFilterExpression al crear un índice?`,
+          opts: [
+            { k: `a`, text: `Para indexar únicamente los documentos que cumplen una condición específica, ahorrando memoria y permitiendo unicidad condicional.` },
+            { k: `b`, text: `Para ocultar los resultados de una consulta a usuarios sin permisos.` },
+            { k: `c`, text: `Para dividir una colección grande en dos servidores distintos.` }
+          ],
+          ans: `a`
+        },
+        {
+          q: `5. ¿Qué etapa de agregación permite auditar cuántas veces ha sido utilizado cada índice desde que inició el servidor?`,
+          opts: [
+            { k: `a`, text: `$explainPlan` },
+            { k: `b`, text: `$indexStats` },
+            { k: `c`, text: `$checkMemory` }
+          ],
+          ans: `b`
+        }
+      ],
+      '6-4': [
+        {
+          q: `1. ¿Qué modo de verbosidad debes pasar a .explain() para obtener el tiempo real de ejecución en milisegundos y la cantidad exacta de documentos examinados?`,
+          opts: [
+            { k: `a`, text: `"queryPlanner"` },
+            { k: `b`, text: `"executionStats"` },
+            { k: `c`, text: `"indexOnly"` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `2. En el reporte de .explain(), ¿qué significa observar la etapa COLLSCAN?`,
+          opts: [
+            { k: `a`, text: `Que la consulta utilizó un índice compuesto de forma óptima.` },
+            { k: `b`, text: `Que MongoDB tuvo que leer todos los documentos de la colección uno por uno porque no usó ningún índice.` },
+            { k: `c`, text: `Que la colección está vacía y no tiene documentos.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `3. Si una consulta devuelve nReturned: 5 pero reporta totalDocsExamined: 45000, ¿qué conclusión técnica debes sacar?`,
+          opts: [
+            { k: `a`, text: `La consulta es altamente eficiente porque examinó toda la base de datos por seguridad.` },
+            { k: `b`, text: `La consulta está muy mal optimizada: revisó 45,000 documentos para entregar apenas 5, por lo que requiere un índice adecuado.` },
+            { k: `c`, text: `El método limit(5) está mal escrito.` }
+          ],
+          ans: `b`
+        },
+        {
+          q: `4. ¿Qué indica la presencia de una etapa explícita llamada SORT (fuera del IXSCAN) dentro del winningPlan?`,
+          opts: [
+            { k: `a`, text: `Que MongoDB no pudo usar un índice para entregar los datos ya ordenados y tuvo que ordenarlos manualmente en memoria RAM.` },
+            { k: `b`, text: `Que los resultados fueron ordenados exitosamente gracias al índice único _id.` },
+            { k: `c`, text: `Que la consulta eliminó los registros duplicados automáticamente.` }
+          ],
+          ans: `a`
+        },
+        {
+          q: `5. ¿Cuándo se considera que una consulta indexada tiene una selectividad o eficiencia ideal entre documentos examinados y devueltos?`,
+          opts: [
+            { k: `a`, text: `Cuando totalDocsExamined es diez veces mayor que nReturned.` },
+            { k: `b`, text: `Cuando totalDocsExamined es igual (o muy cercano) a nReturned.` },
+            { k: `c`, text: `Cuando nReturned es siempre igual a cero.` }
+          ],
+          ans: `b`
+        }
+      ]
+    };
+
+    const LAB_61_DOCS = [
+      `INV-MON-008`, `INV-PRO-014`, `INV-LAP-019`, `INV-IMP-023`,
+      `INV-ROU-031`, `INV-TAB-037`, `INV-LAP-042`, `INV-CAM-055`
+    ];
+
+    let appState = {
+      answers: {},
+      steps: {},
+      obsoleteDropped: false
+    };
+
+    async function persistState() {
+      const indicator = document.getElementById('persist-indicator');
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+          if (indicator) indicator.textContent = `Progreso sincronizado`;
+        } catch (err) {
+          if (indicator) indicator.textContent = `Progreso activo en memoria`;
+        }
+      }
+    }
+
+    function updateProgressCounters() {
+      const lessons = ['6-1', '6-2', '6-3', '6-4'];
+      let totalCorrect = 0;
+      let totalSteps = 0;
+
+      lessons.forEach(function(lid) {
+        let lCorrect = 0;
+        const questions = QUIZ_DATA[lid];
+        questions.forEach(function(item, idx) {
+          const chosen = appState.answers[lid + '-' + idx];
+          if (chosen && chosen === item.ans) {
+            lCorrect += 1;
+            totalCorrect += 1;
+          }
+        });
+
+        const stepPrefix = lid.replace('-', '');
+        let lSteps = 0;
+        for (let s = 1; s <= 3; s += 1) {
+          if (appState.steps[stepPrefix + '-' + s]) {
+            lSteps += 1;
+            totalSteps += 1;
+          }
+        }
+
+        const pill = document.getElementById('status-' + lid);
+        if (pill) {
+          pill.textContent = `QUIZ: ` + lCorrect + `/5 · PRÁCTICA: ` + lSteps + `/3`;
+        }
+      });
+
+      const scoreEl = document.getElementById('total-score-val');
+      if (scoreEl) scoreEl.textContent = totalCorrect + ` / 20`;
+
+      const stepsEl = document.getElementById('total-steps-val');
+      if (stepsEl) stepsEl.textContent = totalSteps + ` / 12`;
+    }
+
+    function renderQuizzes() {
+      Object.keys(QUIZ_DATA).forEach(function(lid) {
+        const container = document.getElementById('quiz-container-' + lid);
+        if (!container) return;
+        container.innerHTML = '';
+
+        QUIZ_DATA[lid].forEach(function(item, idx) {
+          const qKey = lid + '-' + idx;
+          const savedChoice = appState.answers[qKey];
+
+          const card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          const title = document.createElement('p');
+          title.className = 'quiz-q-title';
+          title.textContent = item.q;
+          card.appendChild(title);
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-options';
+
+          const feedback = document.createElement('div');
+          feedback.className = 'quiz-feedback';
+          feedback.id = 'fb-' + qKey;
+
+          item.opts.forEach(function(opt) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt-btn';
+            btn.setAttribute('data-qkey', qKey);
+            btn.setAttribute('data-choice', opt.k);
+
+            if (savedChoice) {
+              if (opt.k === item.ans && savedChoice === opt.k) {
+                btn.classList.add('is-correct');
+              } else if (savedChoice === opt.k && opt.k !== item.ans) {
+                btn.classList.add('is-wrong');
+              } else if (opt.k === item.ans) {
+                btn.classList.add('is-correct');
+              }
+            }
+
+            const letter = document.createElement('span');
+            letter.className = 'opt-letter';
+            letter.textContent = opt.k + `)`;
+
+            const txt = document.createElement('span');
+            txt.textContent = opt.text;
+
+            btn.appendChild(letter);
+            btn.appendChild(txt);
+            btn.onclick = function() {
+              selectQuizOption(lid, idx, opt.k);
+            };
+            optsWrap.appendChild(btn);
+          });
+
+          if (savedChoice) {
+            if (savedChoice === item.ans) {
+              feedback.textContent = `✓ Correcto (${item.ans.toUpperCase()})`;
+              feedback.classList.add('is-ok');
+            } else {
+              feedback.textContent = `✕ Seleccionaste ${savedChoice.toUpperCase()}. La respuesta correcta es ${item.ans.toUpperCase()}.`;
+              feedback.classList.add('is-err');
+            }
+          }
+
+          card.appendChild(optsWrap);
+          card.appendChild(feedback);
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function selectQuizOption(lid, idx, choice) {
+      const qKey = lid + '-' + idx;
+      appState.answers[qKey] = choice;
+      renderQuizzes();
+      updateProgressCounters();
+      persistState();
+    }
+
+    function toggleExerciseStep(stepId, checkboxEl) {
+      appState.steps[stepId] = Boolean(checkboxEl && checkboxEl.checked);
+      const wrap = document.getElementById('wrap-step-' + stepId);
+      if (wrap) {
+        if (appState.steps[stepId]) {
+          wrap.classList.add('is-done');
+        } else {
+          wrap.classList.remove('is-done');
+        }
+      }
+      updateProgressCounters();
+      persistState();
+    }
+
+    function restoreExerciseCheckboxes() {
+      const ids = [
+        '61-1', '61-2', '61-3',
+        '62-1', '62-2', '62-3',
+        '63-1', '63-2', '63-3',
+        '64-1', '64-2', '64-3'
+      ];
+      ids.forEach(function(id) {
+        const cb = document.getElementById('step-' + id);
+        const wrap = document.getElementById('wrap-step-' + id);
+        const checked = Boolean(appState.steps[id]);
+        if (cb) cb.checked = checked;
+        if (wrap) {
+          if (checked) wrap.classList.add('is-done');
+          else wrap.classList.remove('is-done');
+        }
+      });
+    }
+
+    function resetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmar reinicio`;
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `Reiniciar progreso`;
+      appState = { answers: {}, steps: {}, obsoleteDropped: false };
+      restoreExerciseCheckboxes();
+      renderQuizzes();
+      updateProgressCounters();
+      const rowObs = document.getElementById('row-obsolete-idx');
+      if (rowObs) rowObs.style.display = '';
+      persistState();
+    }
+
+    /* Hero Benchmark Updater */
+    function updateHeroBenchmark(val) {
+      const docs = parseInt(val, 10) || 100000;
+      const formatted = docs.toLocaleString('es-MX');
+      const labelEl = document.getElementById('label-docs-count');
+      if (labelEl) labelEl.textContent = formatted + ` equipos`;
+
+      const collMs = Math.max(2, Math.round(docs * 0.00185));
+      const btreeHops = Math.max(2, Math.ceil(Math.log(docs) / Math.log(32)));
+      const metaColl = document.getElementById('meta-collscan');
+      const metaIx = document.getElementById('meta-ixscan');
+      const barIx = document.getElementById('bar-ixscan');
+      const hopsEl = document.getElementById('kpi-btree-hops');
+
+      if (metaColl) metaColl.textContent = formatted + ` docs · ~` + collMs + ` ms`;
+      if (metaIx) metaIx.textContent = `1 doc · ~1 ms`;
+      if (barIx) barIx.style.width = Math.max(2, Math.min(8, Math.round((1 / docs) * 5000))) + `%`;
+      if (hopsEl) hopsEl.textContent = `~` + btreeHops + ` saltos`;
+    }
+
+    /* Lab 6.1: COLLSCAN vs IXSCAN */
+    function runLab61(mode) {
+      const grid = document.getElementById('grid-lab-61');
+      const tel = document.getElementById('telemetry-lab-61');
+      const btnColl = document.getElementById('btn-sim61-collscan');
+      const btnIx = document.getElementById('btn-sim61-ixscan');
+      if (!grid || !tel) return;
+
+      if (btnColl) btnColl.classList.toggle('is-active', mode === 'COLLSCAN');
+      if (btnIx) btnIx.classList.toggle('is-active', mode === 'IXSCAN');
+
+      grid.innerHTML = '';
+      LAB_61_DOCS.forEach(function(code, idx) {
+        const node = document.createElement('div');
+        node.className = 'doc-node';
+        const isTarget = code === 'INV-LAP-042';
+        if (mode === 'COLLSCAN') {
+          if (idx <= 6) {
+            node.classList.add(isTarget ? 'is-target' : 'is-scanned');
+          } else {
+            node.classList.add('is-skipped');
+          }
+        } else {
+          node.classList.add(isTarget ? 'is-target' : 'is-skipped');
+        }
+        node.textContent = `#` + (idx + 1) + ` ` + code;
+        grid.appendChild(node);
+      });
+
+      if (mode === 'COLLSCAN') {
+        tel.innerHTML = `<span>Etapa: <strong>COLLSCAN</strong></span>` +
+          `<span class="is-bad">Documentos examinados: <strong>7 / 8 (hasta hallarlo)</strong></span>` +
+          `<span>Lecturas: <strong>Lentas O(n)</strong></span>` +
+          `<span>Escrituras: <strong>Sin sobrecosto extra</strong></span>`;
+      } else {
+        tel.innerHTML = `<span>Etapa: <strong>IXSCAN</strong></span>` +
+          `<span>Documentos examinados: <strong>1 / 8 (salto directo B-Tree)</strong></span>` +
+          `<span>Lecturas: <strong>Ultrarrápidas O(log n)</strong></span>` +
+          `<span>Equilibrio: <strong>+RAM y leve costo en insert/update</strong></span>`;
+      }
+    }
+
+    /* Lab 6.2: Prefix evaluator */
+    function testPrefix62(caseNum) {
+      const tel = document.getElementById('telemetry-lab-62');
+      for (let i = 1; i <= 4; i += 1) {
+        const b = document.getElementById('btn-prefix-' + i);
+        if (b) b.classList.toggle('is-active', i === caseNum);
+      }
+      if (!tel) return;
+
+      if (caseNum === 1) {
+        tel.innerHTML = `<span>Plan: <strong>IXSCAN (Prefijo válido)</strong></span>` +
+          `<span>Campos usados: <strong>categoria</strong></span>` +
+          `<span>Resultado: <strong>Reutiliza el índice compuesto desde la izquierda.</strong></span>`;
+      } else if (caseNum === 2) {
+        tel.innerHTML = `<span>Plan: <strong>IXSCAN (Prefijo válido)</strong></span>` +
+          `<span>Campos usados: <strong>categoria + marca</strong></span>` +
+          `<span>Resultado: <strong>Coincide con los dos primeros campos del índice.</strong></span>`;
+      } else if (caseNum === 3) {
+        tel.innerHTML = `<span class="is-bad">Plan: <strong>COLLSCAN (Prefijo roto)</strong></span>` +
+          `<span class="is-bad">Campos usados: <strong>Ninguno (omitió categoria)</strong></span>` +
+          `<span>Resultado: <strong>Las marcas están dispersas dentro de cada categoría.</strong></span>`;
+      } else {
+        tel.innerHTML = `<span>Plan: <strong>IXSCAN sin SORT en RAM</strong></span>` +
+          `<span>Regla ESR: <strong>E (categoria) + S (marca)</strong></span>` +
+          `<span>Resultado: <strong>Entrega resultados ya ordenados por marca.</strong></span>`;
+      }
+    }
+
+    /* Lab 6.3: Partial Unique Guard & dropIndex */
+    function simulateLoan63(estado) {
+      const tel = document.getElementById('telemetry-lab-63');
+      if (!tel) return;
+      if (estado === 'Devuelto') {
+        tel.innerHTML = `<span>Operación: <strong>insertOne({ equipo_id: "EQ-042", estado: "Devuelto" })</strong></span>` +
+          `<span>Resultado: <strong>PERMITIDO (El filtro parcial solo vigila "Activo")</strong></span>`;
+      } else {
+        tel.innerHTML = `<span class="is-bad">Operación: <strong>insertOne({ equipo_id: "EQ-042", estado: "Activo" })</strong></span>` +
+          `<span class="is-bad">Resultado: <strong>RECHAZADO · E11000 duplicate key error (idx_equipo_prestamo_activo_unico)</strong></span>`;
+      }
+    }
+
+    function dropObsoleteIndex63() {
+      const row = document.getElementById('row-obsolete-idx');
+      const tel = document.getElementById('telemetry-lab-63');
+      if (row) row.style.display = 'none';
+      if (tel) {
+        tel.innerHTML = `<span>Comando: <strong>db.equipos.dropIndex("idx_antiguo_sin_uso")</strong></span>` +
+          `<span>Resultado: <strong>Índice eliminado · RAM liberada y escrituras más rápidas</strong></span>`;
+      }
+      appState.obsoleteDropped = true;
+      persistState();
+    }
+
+    /* Lab 6.4: explain() Inspector */
+    function runLab64(mode) {
+      const tel = document.getElementById('telemetry-lab-64');
+      const title = document.getElementById('lab64-json-title');
+      const pre = document.getElementById('lab64-json-output');
+
+      const b1 = document.getElementById('btn-exp-1');
+      const b2 = document.getElementById('btn-exp-2');
+      const b3 = document.getElementById('btn-exp-3');
+      if (b1) b1.classList.toggle('is-active', mode === 'collscan');
+      if (b2) b2.classList.toggle('is-active', mode === 'partial');
+      if (b3) b3.classList.toggle('is-active', mode === 'optimal');
+
+      if (!tel || !title || !pre) return;
+
+      if (mode === 'collscan') {
+        tel.innerHTML = `<span class="is-bad">winningPlan: <strong>SORT &larr; COLLSCAN</strong></span>` +
+          `<span>nReturned: <strong>12</strong></span>` +
+          `<span class="is-bad">totalDocsExamined: <strong>45,000</strong></span>` +
+          `<span class="is-bad">executionTimeMillis: <strong>148 ms</strong></span>` +
+          `<span class="is-bad">Alerta: <strong>Cuello de botella crítico</strong></span>`;
+        title.textContent = `SALIDA DE DIAGNÓSTICO // SIN ÍNDICE`;
+        pre.textContent = `{\n  "queryPlanner": {\n    "winningPlan": {\n      "stage": "SORT",\n      "inputStage": { "stage": "COLLSCAN" }\n    }\n  },\n  "executionStats": {\n    "nReturned": 12,\n    "executionTimeMillis": 148,\n    "totalKeysExamined": 0,\n    "totalDocsExamined": 45000\n  }\n}`;
+      } else if (mode === 'partial') {
+        tel.innerHTML = `<span>winningPlan: <strong>SORT &larr; FETCH &larr; IXSCAN</strong></span>` +
+          `<span>nReturned: <strong>12</strong></span>` +
+          `<span>totalDocsExamined: <strong>320</strong></span>` +
+          `<span class="is-bad">Alerta: <strong>SORT en memoria RAM</strong></span>`;
+        title.textContent = `SALIDA DE DIAGNÓSTICO // SOLO { estado: 1 }`;
+        pre.textContent = `{\n  "queryPlanner": {\n    "winningPlan": {\n      "stage": "SORT",\n      "inputStage": {\n        "stage": "FETCH",\n        "inputStage": { "stage": "IXSCAN", "indexName": "idx_estado" }\n      }\n    }\n  },\n  "executionStats": {\n    "nReturned": 12,\n    "executionTimeMillis": 19,\n    "totalKeysExamined": 320,\n    "totalDocsExamined": 320\n  }\n}`;
+      } else {
+        tel.innerHTML = `<span>winningPlan: <strong>FETCH &larr; IXSCAN</strong></span>` +
+          `<span>nReturned: <strong>12</strong></span>` +
+          `<span>totalDocsExamined: <strong>12</strong></span>` +
+          `<span>executionTimeMillis: <strong>1 ms</strong></span>` +
+          `<span>Selectividad: <strong>1:1 ÓPTIMA</strong></span>`;
+        title.textContent = `SALIDA DE DIAGNÓSTICO // idx_estado_fecha_devolucion`;
+        pre.textContent = `{\n  "queryPlanner": {\n    "winningPlan": {\n      "stage": "FETCH",\n      "inputStage": { "stage": "IXSCAN", "indexName": "idx_estado_fecha_devolucion" }\n    }\n  },\n  "executionStats": {\n    "nReturned": 12,\n    "executionTimeMillis": 1,\n    "totalKeysExamined": 12,\n    "totalDocsExamined": 12\n  }\n}`;
+      }
+    }
+
+    /* Copy code helper */
+    function copyCodeBlock(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || '';
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = `¡Copiado!`;
+          setTimeout(function() { btn.textContent = `Copiar código`; }, 1500);
+        }).catch(function() {
+          btn.textContent = `Listo para copiar`;
+        });
+      } else {
+        btn.textContent = `Seleccionado`;
+      }
+    }
+
+    /* Init */
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState.answers = saved.answers || {};
+            appState.steps = saved.steps || {};
+            appState.obsoleteDropped = Boolean(saved.obsoleteDropped);
+          }
+        } catch (err) {
+          // fallback to clean initial state
+        }
+      }
+
+      if (appState.obsoleteDropped) {
+        const rowObs = document.getElementById('row-obsolete-idx');
+        if (rowObs) rowObs.style.display = 'none';
+      }
+
+      restoreExerciseCheckboxes();
+      renderQuizzes();
+      updateProgressCounters();
+      updateHeroBenchmark(100000);
+      runLab61('COLLSCAN');
+      testPrefix62(1);
+      runLab64('optimal');
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 06</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

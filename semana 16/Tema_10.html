@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo III · Tema 10: Servicios Web REST y Operaciones CRUD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Neon Noir base adapted to Survival Horror / Bio-Lab HUD */
+      --background: #07090b;
+      --surface-container-low: #0c1014;
+      --surface-container: #11161c;
+      --surface-container-high: #19212a;
+
+      /* Text */
+      --on-surface: #e6edf3;
+      --on-surface-variant: #9aa7b4;
+
+      /* Lines */
+      --outline: #495664;
+      --outline-variant: #252e38;
+
+      /* 2. User-requested accents: Virus Crimson Red & Biohazard Neon Green */
+      --primary: #ff3b4e;
+      --on-primary: #1a0205;
+      --primary-container: #6b0f1b;
+      --on-primary-container: #ffe2e5;
+      --secondary: #22ff7a;
+      --secondary-container: #0c3d22;
+      --on-secondary-container: #d8ffea;
+      --tertiary: #f5c542;
+      --error: #ff4d5e;
+      --on-error: #1a0004;
+
+      /* Data & syntax tokens */
+      --data-1: #ff3b4e;
+      --data-2: #22ff7a;
+      --data-3: #f5c542;
+      --data-4: #7ec8ff;
+      --data-context: #667380;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape: machined tactical HUD panels */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.5rem;
+
+      /* Style effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 58%, transparent);
+      --neon-border-bio: 1px solid color-mix(in srgb, var(--secondary) 34%, transparent);
+      --neon-inset: inset 0 0 14px color-mix(in srgb, var(--primary) 10%, transparent);
+      --neon-inset-bio: inset 0 0 14px color-mix(in srgb, var(--secondary) 9%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );
+
+      /* 3. Shared tokens */
+      --positive: #22ff7a;
+      --warning: #f5c542;
+      --focus: #22ff7a;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.15rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.08rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Top Bio-Lab HUD Header */
+    .hud-header {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+      position: relative;
+    }
+
+    .hud-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .umbrella-crest {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0;
+    }
+
+    .hud-meta-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .hud-status-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .hud-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .hud-chip.is-virus {
+      border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+      color: var(--primary);
+    }
+
+    .hud-chip.is-bio {
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+      color: var(--secondary);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+
+    .hero-title .accent-word {
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+    }
+
+    .hero-lede {
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    /* Telemetry summary tiles */
+    .telemetry-panel {
+      background: var(--surface-container-low);
+      border: var(--neon-border-bio);
+      box-shadow: var(--neon-inset-bio);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .telemetry-stat {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .telemetry-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+
+    .telemetry-value.is-red {
+      color: var(--primary);
+    }
+
+    /* Quick navigation bar inside HUD */
+    .hud-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+
+    .nav-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      text-decoration: none;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+
+    .nav-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    .nav-btn.is-sim {
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+      color: var(--secondary);
+    }
+
+    .nav-btn.is-sim:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    /* Architecture Pipeline Schematic */
+    .schematic-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .section-eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .pipeline-node {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .pipeline-node.is-bio {
+      border-left-color: var(--secondary);
+    }
+
+    .pipeline-step {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+    }
+
+    .pipeline-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .pipeline-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Lesson Cards */
+    .lessons-stack {
+      display: grid;
+      gap: var(--space-2xl);
+    }
+
+    .lesson-card-wrapper {
+      container-type: inline-size;
+    }
+
+    .lesson-card {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+
+    .lesson-card.is-bio-accent {
+      border: var(--neon-border-bio);
+      box-shadow: var(--neon-inset-bio);
+    }
+
+    .lesson-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .lesson-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .lesson-card.is-bio-accent .lesson-code {
+      color: var(--secondary);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lesson-status-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .lesson-status-pill.is-done {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    /* 6-Section Grid inside each Lesson Card */
+    .six-sections-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .sub-block {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .sub-block.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .sub-block.is-objective {
+      border-left: 3px solid var(--secondary);
+    }
+
+    .sub-block.is-importance {
+      border-left: 3px solid var(--tertiary);
+    }
+
+    .sub-block-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .sub-block p {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    .sub-block strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .tactical-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+    }
+
+    .tactical-list li strong {
+      color: var(--on-surface);
+    }
+
+    .inline-code {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 0 var(--space-xs);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    /* HTTP Method Reference Badges inside 10.2 */
+    .method-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .method-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+    }
+
+    .method-tag.m-get { border-color: var(--secondary); color: var(--secondary); }
+    .method-tag.m-post { border-color: var(--data-4); color: var(--data-4); }
+    .method-tag.m-put { border-color: var(--tertiary); color: var(--tertiary); }
+    .method-tag.m-patch { border-color: var(--secondary); color: var(--secondary); }
+    .method-tag.m-delete { border-color: var(--primary); color: var(--primary); }
+
+    /* Terminal Code Block */
+    .terminal-shell {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      background: var(--surface-container-high);
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .terminal-copy-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 36px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .terminal-copy-btn:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .terminal-pre {
+      margin: 0;
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+    }
+
+    .tok-cm { color: var(--data-context); }
+    .tok-kw { color: var(--primary); }
+    .tok-fn { color: var(--secondary); }
+    .tok-str { color: var(--tertiary); }
+    .tok-num { color: var(--data-4); }
+
+    .code-explain {
+      font-size: 0.92rem;
+      color: var(--on-surface-variant);
+      padding-top: var(--space-xs);
+    }
+
+    /* Interactive Lab Exercise Checklist */
+    .exercise-steps {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .exercise-step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .exercise-step-item:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+
+    .exercise-step-item.is-checked {
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+    }
+
+    .exercise-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .exercise-step-text {
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+    }
+
+    .exercise-step-item.is-checked .exercise-step-text {
+      color: var(--on-surface);
+    }
+
+    /* Quiz Section */
+    .quiz-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .quiz-score-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      border: 1px solid color-mix(in srgb, var(--secondary) 45%, transparent);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+    }
+
+    .quiz-reset-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-reset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .quiz-questions-list {
+      display: grid;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    .quiz-question-box {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-q-prompt {
+      margin: 0;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-size: 0.96rem;
+    }
+
+    .quiz-options-grid {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-option-btn {
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      text-align: left;
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-option-btn:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .quiz-option-btn.is-correct {
+      border-color: var(--secondary);
+      background: color-mix(in srgb, var(--secondary-container) 65%, var(--surface-container));
+      color: var(--on-surface);
+    }
+
+    .quiz-option-btn.is-wrong {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary-container) 65%, var(--surface-container));
+      color: var(--on-surface);
+    }
+
+    .quiz-opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .quiz-option-btn.is-correct .quiz-opt-letter {
+      color: var(--secondary);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.04em;
+      min-height: 1.2em;
+    }
+
+    .quiz-feedback.is-ok { color: var(--secondary); }
+    .quiz-feedback.is-err { color: var(--primary); }
+
+    /* Small print answer key at bottom of each card */
+    .card-answer-key {
+      border-top: 1px dashed var(--outline-variant);
+      padding-top: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Interactive Tactical Lab Simulator */
+    .simulator-card {
+      background: var(--surface-container);
+      border: var(--neon-border-bio);
+      box-shadow: var(--neon-inset-bio);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-wrapper {
+      container-type: inline-size;
+    }
+
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .sim-controls-panel,
+    .sim-output-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+
+    .preset-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 38px;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-btn:hover,
+    .preset-btn.is-active {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .sim-form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .hud-input,
+    .hud-select {
+      font-family: var(--font-label);
+      font-size: 0.88rem;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-bottom: 2px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      width: 100%;
+    }
+
+    .hud-select {
+      padding-right: var(--space-xl);
+    }
+
+    .hud-input:focus,
+    .hud-select:focus {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      outline: none;
+    }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn-exec {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--surface-container);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-lg);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  text-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-exec:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      text-shadow: var(--glow-text);
+    }
+
+    .btn-secondary-hud {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--surface-container);
+      color: var(--secondary);
+      border: var(--neon-border-bio);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-secondary-hud:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .http-status-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .status-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--secondary);
+      color: var(--secondary);
+    }
+
+    .status-badge.is-warn {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+
+    .status-badge.is-err {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .db-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      margin-top: var(--space-xs);
+    }
+
+    .hud-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    .hud-table th {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline);
+    }
+
+    .hud-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+
+    .hud-table tr:nth-child(even) td {
+      background: var(--surface-container-low);
+    }
+
+    .hud-table tr.is-highlighted td {
+      background: var(--surface-container-high);
+      border-left: 2px solid var(--secondary);
+    }
+
+    .state-pill {
+      display: inline-block;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      font-size: 0.74rem;
+    }
+
+    .state-pill.is-disp { border-color: var(--secondary); color: var(--secondary); }
+    .state-pill.is-prest { border-color: var(--tertiary); color: var(--tertiary); }
+    .state-pill.is-mant { border-color: var(--primary); color: var(--primary); }
+
+    /* Footer */
+    .hud-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding: var(--space-lg) 0 var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Container Queries */
+    @container (max-width: 740px) {
+      .six-sections-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sim-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @container (max-width: 500px) {
+      .sim-form-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .hud-header,
+      .lesson-card,
+      .simulator-card {
+        padding: var(--space-md);
+      }
+      .hero-grid,
+      .pipeline-flow {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--secondary-container:#e0f3ec;--on-secondary-container:#1b2621;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#1d5f99;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lede,.telemetry-panel,.hud-nav{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- TACTICAL BIO-LAB HEADER -->
+    <header class="hud-header">
+      <div class="hud-top-bar">
+        <div class="hud-brand">
+          <svg class="umbrella-crest" viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="32,4 52,12 60,32 52,52 32,60 12,52 4,32 12,12" fill="none" stroke="var(--outline)" stroke-width="2"/>
+            <path d="M32,6 L49,13 L32,32 Z" fill="var(--primary)"/>
+            <path d="M49,13 L58,32 L32,32 Z" fill="var(--on-surface)"/>
+            <path d="M58,32 L49,51 L32,32 Z" fill="var(--primary)"/>
+            <path d="M49,51 L32,58 L32,32 Z" fill="var(--on-surface)"/>
+            <path d="M32,58 L15,51 L32,32 Z" fill="var(--primary)"/>
+            <path d="M15,51 L6,32 L32,32 Z" fill="var(--on-surface)"/>
+            <path d="M6,32 L15,13 L32,32 Z" fill="var(--primary)"/>
+            <path d="M15,13 L32,6 L32,32 Z" fill="var(--on-surface)"/>
+            <circle cx="32" cy="32" r="5" fill="var(--background)" stroke="var(--secondary)" stroke-width="2"/>
+          </svg>
+          <div>
+            <p class="kicker">SISTEMA TÁCTICO // MÓDULO III · TEMA 10</p>
+            <p class="hud-meta-tag">BASES DE DATOS NOSQL (MONGODB) · PROYECTO INVENTARIO Y PRÉSTAMOS</p>
+          </div>
+        </div>
+        <div class="hud-status-chips">
+          <span class="hud-chip is-virus">NIVEL DE ACCESO: CRUD-REST</span>
+          <span class="hud-chip is-bio">ENLACE MONGODB: ACTIVO</span>
+        </div>
+      </div>
+
+      <div class="hero-grid">
+        <div>
+          <h1 class="hero-title">Desarrollo de Servicios Web y <span class="accent-word">Operaciones CRUD</span></h1>
+          <p class="hero-lede">
+            Expediente interactivo de laboratorio para conectar aplicaciones cliente con <strong>MongoDB</strong> mediante una <strong>API REST</strong> en <strong>Express.js</strong>, mapeando cada verbo HTTP y validando cada respuesta con <strong>Postman</strong> sobre el Sistema de Gestión de Inventario y Préstamos.
+          </p>
+        </div>
+
+        <aside class="telemetry-panel" aria-label="Telemetría de estudio">
+          <p class="kicker">TELEMETRÍA DE SESIÓN</p>
+          <div class="telemetry-grid">
+            <div class="telemetry-stat">
+              <span class="telemetry-label">Cuestionario Global</span>
+              <span class="telemetry-value" id="hud-total-score">0 / 20</span>
+            </div>
+            <div class="telemetry-stat">
+              <span class="telemetry-label">Prácticas Completadas</span>
+              <span class="telemetry-value is-red" id="hud-total-labs">0 / 12</span>
+            </div>
+          </div>
+          <div id="hud-progress-msg" class="hud-meta-tag">Responde las autoevaluaciones y marca tus pasos de Mongosh / Postman para registrar tu avance.</div>
+        </aside>
+      </div>
+
+      <nav class="hud-nav" aria-label="Navegación rápida entre lecciones">
+        <a class="nav-btn" href="#leccion-10-1">10.1 · API REST</a>
+        <a class="nav-btn" href="#leccion-10-2">10.2 · Métodos HTTP</a>
+        <a class="nav-btn" href="#leccion-10-3">10.3 · CRUD Express.js</a>
+        <a class="nav-btn" href="#leccion-10-4">10.4 · Pruebas Postman</a>
+        <a class="nav-btn is-sim" href="#simulador-hud"><i data-lucide="terminal" width="16" height="16" aria-hidden="true"></i> Simulador REST / MongoDB</a>
+      </nav>
+    </header>
+
+    <!-- ARCHITECTURE OVERVIEW -->
+    <section class="schematic-card" aria-label="Arquitectura del flujo REST a MongoDB">
+      <div>
+        <p class="section-eyebrow">DIAGRAMA DE CONTENCIÓN // FLUJO DE PETICIÓN</p>
+        <h2 class="section-heading">Cómo viaja una petición desde el cliente hasta MongoDB</h2>
+      </div>
+      <div class="pipeline-flow">
+        <div class="pipeline-node">
+          <span class="pipeline-step">10.1 · Recurso REST</span>
+          <h3 class="pipeline-title">URL + Petición sin estado</h3>
+          <p class="pipeline-desc">El panel web, app móvil o Postman apunta a rutas claras en plural como <span class="inline-code">/api/equipos</span> o <span class="inline-code">/api/prestamos</span>.</p>
+        </div>
+        <div class="pipeline-node is-bio">
+          <span class="pipeline-step">10.2 · Verbo HTTP</span>
+          <h3 class="pipeline-title">Intención exacta</h3>
+          <p class="pipeline-desc"><span class="inline-code">GET</span> lee, <span class="inline-code">POST</span> crea, <span class="inline-code">PUT</span> reemplaza, <span class="inline-code">PATCH</span> actualiza un campo y <span class="inline-code">DELETE</span> elimina.</p>
+        </div>
+        <div class="pipeline-node">
+          <span class="pipeline-step">10.3 · Express.js + MongoDB</span>
+          <h3 class="pipeline-title">Validación y consulta</h3>
+          <p class="pipeline-desc">El controlador lee <span class="inline-code">req.params</span> y <span class="inline-code">req.body</span>, valida campos y ejecuta <span class="inline-code">find()</span>, <span class="inline-code">insertOne()</span>, <span class="inline-code">updateOne()</span> o <span class="inline-code">deleteOne()</span>.</p>
+        </div>
+        <div class="pipeline-node is-bio">
+          <span class="pipeline-step">10.4 · Auditoría Postman</span>
+          <h3 class="pipeline-title">Código HTTP + JSON</h3>
+          <p class="pipeline-desc">Devuelve códigos <span class="inline-code">200</span>, <span class="inline-code">201</span>, <span class="inline-code">400</span>, <span class="inline-code">404</span> o <span class="inline-code">409</span> y se contrasta contra la colección real en Mongosh o Compass.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 LESSON CARDS -->
+    <section class="lessons-stack" aria-label="Lecciones del Tema 10">
+
+      <!-- ==================== LECCIÓN 10.1 ==================== -->
+      <div class="lesson-card-wrapper" id="leccion-10-1">
+        <article class="lesson-card">
+          <header class="lesson-card-header">
+            <div>
+              <span class="lesson-code">EXPEDIENTE 10.1 // ARQUITECTURA DE SERVICIOS</span>
+              <h2 class="lesson-title">¿Qué es una API REST?</h2>
+            </div>
+            <span class="lesson-status-pill" id="status-10-1">0 / 5 PREGUNTAS</span>
+          </header>
+
+          <div class="six-sections-grid">
+            <!-- 1. Objetivo -->
+            <section class="sub-block is-objective">
+              <h3 class="sub-block-title">🎯 Objetivo</h3>
+              <p>Comprender los principios fundamentales de una <strong>API REST</strong> y su relación con las operaciones sobre <strong>MongoDB</strong>, siendo capaz de asociar rutas, métodos HTTP y respuestas JSON con los recursos del sistema.</p>
+            </section>
+
+            <!-- 2. Explicación sencilla -->
+            <section class="sub-block">
+              <h3 class="sub-block-title">💡 Explicación sencilla</h3>
+              <p>Una API REST es un conjunto de reglas ordenadas que permite que distintas aplicaciones (web, móvil o sistema externo) intercambien datos por internet usando el mismo lenguaje de la web.</p>
+              <ul class="tactical-list">
+                <li><strong>La ventanilla de trámites con formularios estándar:</strong> cada trámite tiene una dirección clara (<span class="inline-code">/equipos</span> o <span class="inline-code">/prestamos</span>) y una acción según el verbo: pedir datos (<span class="inline-code">GET</span>), registrar expediente (<span class="inline-code">POST</span>), actualizar (<span class="inline-code">PUT</span>/<span class="inline-code">PATCH</span>) o anular (<span class="inline-code">DELETE</span>). Las respuestas llegan en hojas <strong>JSON</strong>, muy similares a los documentos BSON/JSON de MongoDB.</li>
+                <li><strong>Recursos y direcciones claras:</strong> sustantivos en plural (<span class="inline-code">equipos</span>, <span class="inline-code">prestamos</span>), sin rutas confusas.</li>
+                <li><strong>Peticiones independientes (sin estado oculto):</strong> cada solicitud lleva toda la información necesaria para ser atendida y escalar con claridad.</li>
+              </ul>
+            </section>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <section class="sub-block is-importance full-span">
+              <h3 class="sub-block-title">⚠️ ¿Por qué es importante?</h3>
+              <ul class="tactical-list">
+                <li><strong>Desacoplamiento entre interfaz y base de datos:</strong> el panel web del encargado de almacén y una app móvil para estudiantes consumen los mismos endpoints sin duplicar la lógica de acceso a MongoDB.</li>
+                <li><strong>Control de acceso y validación por operación:</strong> cada combinación de ruta y método (por ejemplo, <span class="inline-code">POST /api/prestamos</span> o <span class="inline-code">DELETE /api/equipos/:id</span>) valida permisos, estados y datos antes de tocar la base de datos.</li>
+                <li><strong>Respuestas uniformes y códigos de estado claros:</strong> comunica con precisión éxito (<span class="inline-code">200</span>), préstamo creado (<span class="inline-code">201</span>), equipo inexistente (<span class="inline-code">404</span>) o conflicto de disponibilidad (<span class="inline-code">409</span>).</li>
+              </ul>
+            </section>
+
+            <!-- 4. Ejemplo práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">💻 Ejemplo práctico</h3>
+              <div class="terminal-shell">
+                <div class="terminal-bar">
+                  <span class="terminal-title">EXPRESS.JS + MONGODB // GET /api/equipos?estado=Disponible</span>
+                  <button type="button" class="terminal-copy-btn" onclick="copyCodeBlock('code-10-1', this)">Copiar código</button>
+                </div>
+                <pre class="terminal-pre" id="code-10-1"><span class="tok-cm">// Ejemplo de controlador asociado a GET /api/equipos?estado=Disponible</span>
+app.<span class="tok-fn">get</span>(<span class="tok-str">"/api/equipos"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> filtro = {};
+  <span class="tok-kw">if</span> (req.query.estado) {
+    filtro.estado = req.query.estado;
+  }
+  <span class="tok-kw">const</span> equipos = <span class="tok-kw">await</span> db.equipos.<span class="tok-fn">find</span>(filtro).<span class="tok-fn">toArray</span>();
+  res.<span class="tok-fn">status</span>(<span class="tok-num">200</span>).<span class="tok-fn">json</span>({
+    total: equipos.length,
+    data: equipos
+  });
+});</pre>
+              </div>
+              <p class="code-explain"><strong>¿Qué hace este código?</strong> Atiende una petición <span class="inline-code">GET</span> a <span class="inline-code">/api/equipos</span>, construye un filtro dinámico si llega <span class="inline-code">estado</span>, ejecuta <span class="inline-code">db.equipos.find(filtro)</span> en MongoDB y devuelve un JSON con el total y los documentos encontrados.</p>
+            </section>
+
+            <!-- 5. Ejercicio práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">🏋️ Ejercicio práctico</h3>
+              <p>Prepara y comprueba en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> las consultas base de tu API de inventario y préstamos:</p>
+              <div class="exercise-steps" id="steps-10-1"></div>
+            </section>
+
+            <!-- 6. Cuestionario -->
+            <section class="sub-block full-span">
+              <div class="quiz-header-row">
+                <h3 class="sub-block-title">🧠 Cuestionario</h3>
+                <div class="hud-status-chips">
+                  <span class="quiz-score-badge" id="score-badge-10-1">0 / 5 aciertos</span>
+                  <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('10-1')">Reiniciar</button>
+                </div>
+              </div>
+              <div class="quiz-questions-list" id="quiz-10-1"></div>
+              <div class="card-answer-key">
+                <span>CLAVE DE RESPUESTAS (10.1): 1: a | 2: a | 3: a | 4: a | 5: a</span>
+                <span>AUTOEVALUACIÓN VERIFICADA</span>
+              </div>
+            </section>
+          </div>
+        </article>
+      </div>
+
+      <!-- ==================== LECCIÓN 10.2 ==================== -->
+      <div class="lesson-card-wrapper" id="leccion-10-2">
+        <article class="lesson-card is-bio-accent">
+          <header class="lesson-card-header">
+            <div>
+              <span class="lesson-code">EXPEDIENTE 10.2 // PROTOCOLO DE ACCIONES</span>
+              <h2 class="lesson-title">Métodos HTTP: GET, POST, PUT, PATCH y DELETE</h2>
+            </div>
+            <span class="lesson-status-pill" id="status-10-2">0 / 5 PREGUNTAS</span>
+          </header>
+
+          <div class="six-sections-grid">
+            <!-- 1. Objetivo -->
+            <section class="sub-block is-objective">
+              <h3 class="sub-block-title">🎯 Objetivo</h3>
+              <p>Comprender el propósito de los métodos HTTP (<span class="inline-code">GET</span>, <span class="inline-code">POST</span>, <span class="inline-code">PUT</span>, <span class="inline-code">PATCH</span> y <span class="inline-code">DELETE</span>) y su correspondencia exacta con las operaciones de lectura, creación, actualización o eliminación en <strong>MongoDB</strong>.</p>
+            </section>
+
+            <!-- 2. Explicación sencilla -->
+            <section class="sub-block">
+              <h3 class="sub-block-title">💡 Explicación sencilla</h3>
+              <p>Los métodos HTTP son los verbos que indican exactamente qué queremos hacer sobre un recurso, como <strong>administrar fichas en un archivador</strong>:</p>
+              <div class="method-badges-row">
+                <span class="method-tag m-get">GET · Consultar ficha</span>
+                <span class="method-tag m-post">POST · Nueva ficha</span>
+                <span class="method-tag m-put">PUT · Reemplazo total</span>
+                <span class="method-tag m-patch">PATCH · Cambio puntual</span>
+                <span class="method-tag m-delete">DELETE · Dar de baja</span>
+              </div>
+              <ul class="tactical-list">
+                <li><strong>GET:</strong> sacas una ficha o grupo para leerlas sin alterar nada.</li>
+                <li><strong>POST:</strong> llenas una ficha nueva en blanco y la agregas al archivador.</li>
+                <li><strong>PUT:</strong> sustituyes por completo una ficha existente con todos sus datos nuevos.</li>
+                <li><strong>PATCH:</strong> corriges un dato puntual (ej. cambiar estado a <em>"Devuelto"</em>) dejando intacto el resto.</li>
+                <li><strong>DELETE:</strong> retiras o eliminas el registro según la regla del sistema.</li>
+              </ul>
+            </section>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <section class="sub-block is-importance full-span">
+              <h3 class="sub-block-title">⚠️ ¿Por qué es importante?</h3>
+              <ul class="tactical-list">
+                <li><strong>Diferencia segura entre reemplazo total (PUT) y parcial (PATCH):</strong> si actualizas un equipo con reemplazo total usando datos incompletos, puedes perder campos como serie o ubicación; <span class="inline-code">PATCH</span> protege el resto del documento.</li>
+                <li><strong>Semántica clara y auditoría por rol:</strong> permite restringir permisos (que un estudiante consulte con <span class="inline-code">GET</span>, mientras solo el encargado de almacén registre con <span class="inline-code">POST</span> o cierre/anule con <span class="inline-code">PATCH</span>/<span class="inline-code">DELETE</span>).</li>
+                <li><strong>Coherencia directa con MongoDB:</strong> cada verbo se traduce en una operación controlada sobre <span class="inline-code">equipos</span> y <span class="inline-code">prestamos</span>.</li>
+              </ul>
+            </section>
+
+            <!-- 4. Ejemplo práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">💻 Ejemplo práctico</h3>
+              <div class="terminal-shell">
+                <div class="terminal-bar">
+                  <span class="terminal-title">MONGOSH // CORRESPONDENCIA HTTP → OPERACIONES MONGODB</span>
+                  <button type="button" class="terminal-copy-btn" onclick="copyCodeBlock('code-10-2', this)">Copiar código</button>
+                </div>
+                <pre class="terminal-pre" id="code-10-2"><span class="tok-cm">// GET -&gt; Consultar equipos disponibles</span>
+db.equipos.<span class="tok-fn">find</span>({ estado: <span class="tok-str">"Disponible"</span> });
+
+<span class="tok-cm">// POST -&gt; Registrar un nuevo préstamo activo</span>
+db.prestamos.<span class="tok-fn">insertOne</span>({
+  codigo_prestamo: <span class="tok-str">"PREST-2026-105"</span>,
+  equipo_codigo: <span class="tok-str">"INV-PRJ-012"</span>,
+  estado: <span class="tok-str">"Activo"</span>
+});
+
+<span class="tok-cm">// PATCH -&gt; Actualizar parcialmente solo el estado del préstamo al devolverlo</span>
+db.prestamos.<span class="tok-fn">updateOne</span>(
+  { codigo_prestamo: <span class="tok-str">"PREST-2026-105"</span> },
+  { $set: { estado: <span class="tok-str">"Devuelto"</span> } }
+);
+
+<span class="tok-cm">// PUT -&gt; Reemplazar íntegramente el documento de un equipo con datos completos</span>
+db.equipos.<span class="tok-fn">replaceOne</span>(
+  { codigo_patrimonial: <span class="tok-str">"INV-PRJ-012"</span> },
+  { codigo_patrimonial: <span class="tok-str">"INV-PRJ-012"</span>, nombre: <span class="tok-str">"Proyector HD"</span>, marca: <span class="tok-str">"Epson"</span>, estado: <span class="tok-str">"Disponible"</span> }
+);
+
+<span class="tok-cm">// DELETE -&gt; Eliminar un registro de prueba de préstamos</span>
+db.prestamos.<span class="tok-fn">deleteOne</span>({ codigo_prestamo: <span class="tok-str">"PREST-2026-105"</span> });</pre>
+              </div>
+              <p class="code-explain"><strong>¿Qué hace este código?</strong> Mapea cada verbo HTTP con su operador nativo en MongoDB: <span class="inline-code">find()</span> (GET), <span class="inline-code">insertOne()</span> (POST), <span class="inline-code">updateOne()</span> con <span class="inline-code">$set</span> (PATCH), <span class="inline-code">replaceOne()</span> (PUT) y <span class="inline-code">deleteOne()</span> (DELETE).</p>
+            </section>
+
+            <!-- 5. Ejercicio práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">🏋️ Ejercicio práctico</h3>
+              <p>Practica en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> el ciclo completo equivalente a <span class="inline-code">POST</span>, <span class="inline-code">GET</span>, <span class="inline-code">PATCH</span> y <span class="inline-code">DELETE</span> sobre un documento de prueba en <span class="inline-code">prestamos</span>:</p>
+              <div class="exercise-steps" id="steps-10-2"></div>
+            </section>
+
+            <!-- 6. Cuestionario -->
+            <section class="sub-block full-span">
+              <div class="quiz-header-row">
+                <h3 class="sub-block-title">🧠 Cuestionario</h3>
+                <div class="hud-status-chips">
+                  <span class="quiz-score-badge" id="score-badge-10-2">0 / 5 aciertos</span>
+                  <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('10-2')">Reiniciar</button>
+                </div>
+              </div>
+              <div class="quiz-questions-list" id="quiz-10-2"></div>
+              <div class="card-answer-key">
+                <span>CLAVE DE RESPUESTAS (10.2): 1: a | 2: a | 3: a | 4: a | 5: a</span>
+                <span>AUTOEVALUACIÓN VERIFICADA</span>
+              </div>
+            </section>
+          </div>
+        </article>
+      </div>
+
+      <!-- ==================== LECCIÓN 10.3 ==================== -->
+      <div class="lesson-card-wrapper" id="leccion-10-3">
+        <article class="lesson-card">
+          <header class="lesson-card-header">
+            <div>
+              <span class="lesson-code">EXPEDIENTE 10.3 // CONTROLADORES EN NODE</span>
+              <h2 class="lesson-title">Desarrollo de servicios CRUD con Express.js</h2>
+            </div>
+            <span class="lesson-status-pill" id="status-10-3">0 / 5 PREGUNTAS</span>
+          </header>
+
+          <div class="six-sections-grid">
+            <!-- 1. Objetivo -->
+            <section class="sub-block is-objective">
+              <h3 class="sub-block-title">🎯 Objetivo</h3>
+              <p>Construir rutas CRUD completas con <strong>Express.js</strong> conectadas a <strong>MongoDB</strong>, siendo capaz de recibir parámetros de ruta y cuerpos JSON, validar datos de entrada y devolver respuestas HTTP coherentes.</p>
+            </section>
+
+            <!-- 2. Explicación sencilla -->
+            <section class="sub-block">
+              <h3 class="sub-block-title">💡 Explicación sencilla</h3>
+              <p>Es armar <strong>las ventanillas de un almacén</strong> que conectan cada petición web con las operaciones de bodega (MongoDB):</p>
+              <ul class="tactical-list">
+                <li><strong>Cuatro ventanillas especializadas:</strong> una consulta el catálogo (<span class="inline-code">GET</span>), otra registra un equipo nuevo (<span class="inline-code">POST</span>), otra actualiza estado o ubicación (<span class="inline-code">PATCH</span>/<span class="inline-code">PUT</span>) y otra retira un registro (<span class="inline-code">DELETE</span>).</li>
+                <li><strong>Parámetros y cuerpo JSON:</strong> identifica registros con parámetros URL (<span class="inline-code">:codigo</span> en <span class="inline-code">req.params.codigo</span>) y lee datos JSON desde <span class="inline-code">req.body</span>.</li>
+                <li><strong>Códigos de estado HTTP claros:</strong> <span class="inline-code">200</span> (OK), <span class="inline-code">201</span> (Creado), <span class="inline-code">400</span> (Datos inválidos o faltantes) y <span class="inline-code">404</span> (No encontrado).</li>
+              </ul>
+            </section>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <section class="sub-block is-importance full-span">
+              <h3 class="sub-block-title">⚠️ ¿Por qué es importante?</h3>
+              <ul class="tactical-list">
+                <li><strong>Validación y prevención de datos corruptos:</strong> antes de llamar a <span class="inline-code">insertOne()</span> o <span class="inline-code">updateOne()</span>, el servicio exige campos obligatorios como <span class="inline-code">codigo_patrimonial</span> y <span class="inline-code">nombre</span>, evitando documentos incompletos.</li>
+                <li><strong>Respuestas claras ante errores o registros inexistentes:</strong> si <span class="inline-code">matchedCount === 0</span> o <span class="inline-code">deletedCount === 0</span>, devuelve <span class="inline-code">404</span> para que la interfaz muestre un aviso útil en lugar de colapsar.</li>
+                <li><strong>Base escalable para reglas de negocio:</strong> centralizar el CRUD facilita añadir control de roles, auditoría y sincronización automática entre préstamos y disponibilidad de equipos.</li>
+              </ul>
+            </section>
+
+            <!-- 4. Ejemplo práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">💻 Ejemplo práctico</h3>
+              <div class="terminal-shell">
+                <div class="terminal-bar">
+                  <span class="terminal-title">SERVER.JS // RUTAS CRUD EXPRESS.JS SOBRE DB.EQUIPOS</span>
+                  <button type="button" class="terminal-copy-btn" onclick="copyCodeBlock('code-10-3', this)">Copiar código</button>
+                </div>
+                <pre class="terminal-pre" id="code-10-3"><span class="tok-cm">// GET: Listar equipos (con filtro opcional por estado)</span>
+app.<span class="tok-fn">get</span>(<span class="tok-str">"/api/equipos"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> filtro = req.query.estado ? { estado: req.query.estado } : {};
+  <span class="tok-kw">const</span> lista = <span class="tok-kw">await</span> db.equipos.<span class="tok-fn">find</span>(filtro).<span class="tok-fn">toArray</span>();
+  res.<span class="tok-fn">status</span>(<span class="tok-num">200</span>).<span class="tok-fn">json</span>(lista);
+});
+
+<span class="tok-cm">// POST: Crear un nuevo equipo validando campos mínimos</span>
+app.<span class="tok-fn">post</span>(<span class="tok-str">"/api/equipos"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> { codigo_patrimonial, nombre, estado } = req.body;
+  <span class="tok-kw">if</span> (!codigo_patrimonial || !nombre) {
+    <span class="tok-kw">return</span> res.<span class="tok-fn">status</span>(<span class="tok-num">400</span>).<span class="tok-fn">json</span>({ error: <span class="tok-str">"Faltan campos obligatorios"</span> });
+  }
+  <span class="tok-kw">const</span> resultado = <span class="tok-kw">await</span> db.equipos.<span class="tok-fn">insertOne</span>({
+    codigo_patrimonial,
+    nombre,
+    estado: estado || <span class="tok-str">"Disponible"</span>
+  });
+  res.<span class="tok-fn">status</span>(<span class="tok-num">201</span>).<span class="tok-fn">json</span>({ id: resultado.insertedId });
+});
+
+<span class="tok-cm">// PATCH: Actualizar parcialmente el estado de un equipo por código</span>
+app.<span class="tok-fn">patch</span>(<span class="tok-str">"/api/equipos/:codigo"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> upd = <span class="tok-kw">await</span> db.equipos.<span class="tok-fn">updateOne</span>(
+    { codigo_patrimonial: req.params.codigo },
+    { $set: { estado: req.body.estado } }
+  );
+  <span class="tok-kw">if</span> (upd.matchedCount === <span class="tok-num">0</span>) <span class="tok-kw">return</span> res.<span class="tok-fn">status</span>(<span class="tok-num">404</span>).<span class="tok-fn">json</span>({ error: <span class="tok-str">"Equipo no encontrado"</span> });
+  res.<span class="tok-fn">status</span>(<span class="tok-num">200</span>).<span class="tok-fn">json</span>({ actualizado: <span class="tok-kw">true</span> });
+});
+
+<span class="tok-cm">// DELETE: Eliminar un equipo por código patrimonial</span>
+app.<span class="tok-fn">delete</span>(<span class="tok-str">"/api/equipos/:codigo"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> del = <span class="tok-kw">await</span> db.equipos.<span class="tok-fn">deleteOne</span>({ codigo_patrimonial: req.params.codigo });
+  <span class="tok-kw">if</span> (del.deletedCount === <span class="tok-num">0</span>) <span class="tok-kw">return</span> res.<span class="tok-fn">status</span>(<span class="tok-num">404</span>).<span class="tok-fn">json</span>({ error: <span class="tok-str">"Equipo no encontrado"</span> });
+  res.<span class="tok-fn">status</span>(<span class="tok-num">200</span>).<span class="tok-fn">json</span>({ eliminado: <span class="tok-kw">true</span> });
+});</pre>
+              </div>
+              <p class="code-explain"><strong>¿Qué hace este código?</strong> Implementa las cuatro operaciones CRUD sobre <span class="inline-code">db.equipos</span> mediante Express.js: consulta con <span class="inline-code">find()</span>, inserta con <span class="inline-code">insertOne()</span> validando campos mínimos, actualiza un campo con <span class="inline-code">updateOne()</span> + <span class="inline-code">$set</span> y elimina con <span class="inline-code">deleteOne()</span> devolviendo códigos HTTP exactos.</p>
+            </section>
+
+            <!-- 5. Ejercicio práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">🏋️ Ejercicio práctico</h3>
+              <p>Verifica en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> el comportamiento real de tus rutas CRUD sobre la colección <span class="inline-code">equipos</span>:</p>
+              <div class="exercise-steps" id="steps-10-3"></div>
+            </section>
+
+            <!-- 6. Cuestionario -->
+            <section class="sub-block full-span">
+              <div class="quiz-header-row">
+                <h3 class="sub-block-title">🧠 Cuestionario</h3>
+                <div class="hud-status-chips">
+                  <span class="quiz-score-badge" id="score-badge-10-3">0 / 5 aciertos</span>
+                  <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('10-3')">Reiniciar</button>
+                </div>
+              </div>
+              <div class="quiz-questions-list" id="quiz-10-3"></div>
+              <div class="card-answer-key">
+                <span>CLAVE DE RESPUESTAS (10.3): 1: a | 2: a | 3: a | 4: a | 5: a</span>
+                <span>AUTOEVALUACIÓN VERIFICADA</span>
+              </div>
+            </section>
+          </div>
+        </article>
+      </div>
+
+      <!-- ==================== LECCIÓN 10.4 ==================== -->
+      <div class="lesson-card-wrapper" id="leccion-10-4">
+        <article class="lesson-card is-bio-accent">
+          <header class="lesson-card-header">
+            <div>
+              <span class="lesson-code">EXPEDIENTE 10.4 // VERIFICACIÓN Y AUDITORÍA</span>
+              <h2 class="lesson-title">Pruebas de servicios web con Postman</h2>
+            </div>
+            <span class="lesson-status-pill" id="status-10-4">0 / 5 PREGUNTAS</span>
+          </header>
+
+          <div class="six-sections-grid">
+            <!-- 1. Objetivo -->
+            <section class="sub-block is-objective">
+              <h3 class="sub-block-title">🎯 Objetivo</h3>
+              <p>Probar y verificar servicios web CRUD conectados a <strong>MongoDB</strong> mediante <strong>Postman</strong>, enviando peticiones HTTP, inspeccionando códigos de estado y cuerpos JSON, y contrastando los resultados directamente con la base de datos.</p>
+            </section>
+
+            <!-- 2. Explicación sencilla -->
+            <section class="sub-block">
+              <h3 class="sub-block-title">💡 Explicación sencilla</h3>
+              <p>Postman es como <strong>el banco de pruebas de un mecánico</strong>: antes de sacar el motor a la calle (la interfaz final), conectas sensores, aceleras y compruebas que no haya fugas.</p>
+              <ul class="tactical-list">
+                <li><strong>Simulación visual sin pantallas:</strong> envía peticiones <span class="inline-code">GET</span>, <span class="inline-code">POST</span>, <span class="inline-code">PATCH</span> y <span class="inline-code">DELETE</span> hacia tu servidor local antes de construir el frontend.</li>
+                <li><strong>Qué inspeccionas en cada ensayo:</strong> método HTTP, URL con filtros o parámetros, cuerpo JSON enviado, código de estado devuelto (<span class="inline-code">200</span>, <span class="inline-code">201</span>, <span class="inline-code">400</span>, <span class="inline-code">404</span>) y JSON de respuesta.</li>
+                <li><strong>Doble verificación:</strong> una prueba sólida confirma tanto la respuesta de Postman como el estado real del documento en MongoDB.</li>
+              </ul>
+            </section>
+
+            <!-- 3. ¿Por qué es importante? -->
+            <section class="sub-block is-importance full-span">
+              <h3 class="sub-block-title">⚠️ ¿Por qué es importante?</h3>
+              <ul class="tactical-list">
+                <li><strong>Detección temprana de errores de validación y estado:</strong> comprueba qué ocurre al omitir campos obligatorios (<span class="inline-code">400</span>) o buscar un equipo inexistente (<span class="inline-code">404</span>) antes de pasar a producción.</li>
+                <li><strong>Consistencia entre API y MongoDB:</strong> confirma que cada <span class="inline-code">POST</span> o <span class="inline-code">PATCH</span> refleje con exactitud los campos y valores esperados en <span class="inline-code">equipos</span> y <span class="inline-code">prestamos</span>.</li>
+                <li><strong>Trabajo ágil en equipo:</strong> permite documentar y compartir colecciones de pruebas repetibles antes de integrar la interfaz web o móvil.</li>
+              </ul>
+            </section>
+
+            <!-- 4. Ejemplo práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">💻 Ejemplo práctico</h3>
+              <div class="terminal-shell">
+                <div class="terminal-bar">
+                  <span class="terminal-title">MONGOSH / COMPASS // AUDITORÍA TRAS PETICIONES POSTMAN</span>
+                  <button type="button" class="terminal-copy-btn" onclick="copyCodeBlock('code-10-4', this)">Copiar código</button>
+                </div>
+                <pre class="terminal-pre" id="code-10-4"><span class="tok-cm">// 1. Verificar en MongoDB un equipo recién creado mediante petición POST en Postman</span>
+db.equipos.<span class="tok-fn">findOne</span>({ codigo_patrimonial: <span class="tok-str">"INV-PM-010"</span> });
+
+<span class="tok-cm">// 2. Comprobar tras una petición PATCH que el estado cambió a "Prestado"</span>
+db.equipos.<span class="tok-fn">find</span>(
+  { codigo_patrimonial: <span class="tok-str">"INV-PM-010"</span> },
+  { _id: <span class="tok-num">0</span>, codigo_patrimonial: <span class="tok-num">1</span>, nombre: <span class="tok-num">1</span>, estado: <span class="tok-num">1</span> }
+);
+
+<span class="tok-cm">// 3. Limpiar el registro de prueba tras completar el ciclo de pruebas</span>
+db.equipos.<span class="tok-fn">deleteOne</span>({ codigo_patrimonial: <span class="tok-str">"INV-PM-010"</span> });</pre>
+              </div>
+              <p class="code-explain"><strong>¿Qué hace este código?</strong> Audita en MongoDB el efecto real de las pruebas enviadas desde Postman: localiza el documento creado con <span class="inline-code">findOne()</span>, proyecta sus campos clave con <span class="inline-code">find()</span> para confirmar el cambio de estado y elimina el registro ficticio con <span class="inline-code">deleteOne()</span>.</p>
+            </section>
+
+            <!-- 5. Ejercicio práctico -->
+            <section class="sub-block full-span">
+              <h3 class="sub-block-title">🏋️ Ejercicio práctico</h3>
+              <p>Ejecuta un ciclo de comprobación en <strong>Postman</strong> (contra tu servidor local en <span class="inline-code">localhost:3000/api/equipos</span>) y valida cada paso en <strong>Mongosh</strong> o <strong>Compass</strong>:</p>
+              <div class="exercise-steps" id="steps-10-4"></div>
+            </section>
+
+            <!-- 6. Cuestionario -->
+            <section class="sub-block full-span">
+              <div class="quiz-header-row">
+                <h3 class="sub-block-title">🧠 Cuestionario</h3>
+                <div class="hud-status-chips">
+                  <span class="quiz-score-badge" id="score-badge-10-4">0 / 5 aciertos</span>
+                  <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('10-4')">Reiniciar</button>
+                </div>
+              </div>
+              <div class="quiz-questions-list" id="quiz-10-4"></div>
+              <div class="card-answer-key">
+                <span>CLAVE DE RESPUESTAS (10.4): 1: a | 2: a | 3: a | 4: a | 5: a</span>
+                <span>AUTOEVALUACIÓN VERIFICADA</span>
+              </div>
+            </section>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE POSTMAN / EXPRESS / MONGODB HUD SIMULATOR -->
+    <section class="simulator-card" id="simulador-hud" aria-label="Simulador interactivo Postman, Express y MongoDB">
+      <div>
+        <p class="section-eyebrow">BANCO DE PRUEBAS TÁCTICO // SIMULADOR EN VIVO</p>
+        <h2 class="section-heading">Simulador Postman → Express.js → MongoDB (<span class="inline-code">equipos</span>)</h2>
+        <p class="hero-lede">Selecciona un caso de prueba o configura tu propia petición HTTP para observar la traducción exacta a comandos de MongoDB, el código de estado devuelto y los cambios en tiempo real sobre la colección.</p>
+      </div>
+
+      <div class="sim-wrapper">
+        <div class="sim-layout">
+          <!-- Request builder -->
+          <div class="sim-controls-panel">
+            <div>
+              <span class="field-label">Escenarios rápidos de prueba</span>
+              <div class="preset-row">
+                <button type="button" class="preset-btn is-active" onclick="loadSimPreset('get-disp', this)">GET ?estado=Disponible</button>
+                <button type="button" class="preset-btn" onclick="loadSimPreset('post-ok', this)">POST válido (201)</button>
+                <button type="button" class="preset-btn" onclick="loadSimPreset('post-bad', this)">POST sin nombre (400)</button>
+                <button type="button" class="preset-btn" onclick="loadSimPreset('patch-ok', this)">PATCH a Prestado</button>
+                <button type="button" class="preset-btn" onclick="loadSimPreset('put-warn', this)">PUT reemplazo total</button>
+                <button type="button" class="preset-btn" onclick="loadSimPreset('del-404', this)">DELETE inexistente (404)</button>
+              </div>
+            </div>
+
+            <div class="sim-form-row">
+              <div class="field-group">
+                <label class="field-label" for="sim-method">Método HTTP</label>
+                <select class="hud-select" id="sim-method" onchange="onSimInputChange()">
+                  <option value="GET">GET (Consultar)</option>
+                  <option value="POST">POST (Crear)</option>
+                  <option value="PATCH">PATCH (Parcial $set)</option>
+                  <option value="PUT">PUT (Reemplazo)</option>
+                  <option value="DELETE">DELETE (Eliminar)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sim-code">Código Patrimonial / Filtro</label>
+                <input class="hud-input" id="sim-code" type="text" value="Disponible" oninput="onSimInputChange()">
+              </div>
+            </div>
+
+            <div class="sim-form-row">
+              <div class="field-group">
+                <label class="field-label" for="sim-name">Nombre del equipo (JSON body)</label>
+                <input class="hud-input" id="sim-name" type="text" value="Multímetro Digital" oninput="onSimInputChange()">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="sim-estado">Estado (JSON body)</label>
+                <select class="hud-select" id="sim-estado" onchange="onSimInputChange()">
+                  <option value="Disponible">Disponible</option>
+                  <option value="Prestado">Prestado</option>
+                  <option value="Mantenimiento">Mantenimiento</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sim-actions">
+              <button type="button" class="btn-exec" onclick="executeSimRequest()"><i data-lucide="play" width="15" height="15" aria-hidden="true"></i> Ejecutar Petición HTTP</button>
+              <button type="button" class="btn-secondary-hud" onclick="resetSimDb()">Restaurar Colección</button>
+            </div>
+
+            <div class="terminal-shell">
+              <div class="terminal-bar">
+                <span class="terminal-title">OPERACIÓN TRADUCIDA EN MONGODB</span>
+              </div>
+              <pre class="terminal-pre" id="sim-mongo-preview"></pre>
+            </div>
+          </div>
+
+          <!-- Response + Live MongoDB Collection -->
+          <div class="sim-output-panel">
+            <div class="http-status-line">
+              <span class="kicker" id="sim-endpoint-label">GET /api/equipos?estado=Disponible</span>
+              <span class="status-badge" id="sim-status-badge">200 OK</span>
+            </div>
+
+            <div class="terminal-shell">
+              <div class="terminal-bar">
+                <span class="terminal-title">RESPUESTA JSON (POSTMAN)</span>
+              </div>
+              <pre class="terminal-pre" id="sim-json-output"></pre>
+            </div>
+
+            <div>
+              <span class="field-label">Estado vivo de db.equipos en MongoDB</span>
+              <div class="db-table-wrap">
+                <table class="hud-table">
+                  <thead>
+                    <tr>
+                      <th>codigo_patrimonial</th>
+                      <th>nombre</th>
+                      <th>marca</th>
+                      <th>estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sim-db-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hud-footer">
+      <span>FUENTE: BASES DE DATOS NOSQL (MONGODB) — MÓDULO III, TEMA 10 (LECCIONES 10.1 – 10.4)</span>
+      <span>PROYECTO DE REFERENCIA: SISTEMA DE GESTIÓN DE INVENTARIO Y PRÉSTAMOS</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const LESSON_DATA = {
+      '10-1': {
+        steps: [
+          `<strong>Paso 1 (Recurso de equipos):</strong> Ejecuta <span class="inline-code">db.equipos.find({ estado: "Disponible" })</span> para obtener los documentos de equipos disponibles.`,
+          `<strong>Paso 2 (Recurso de préstamos activos):</strong> Ejecuta <span class="inline-code">db.prestamos.find({ estado: "Activo" })</span> y observa los campos que identifican cada préstamo y equipo.`,
+          `<strong>Paso 3 (Búsqueda por identificador):</strong> Toma un código y ejecuta <span class="inline-code">db.equipos.findOne({ codigo_patrimonial: "INV-LAP-001" })</span> para verificar un recurso individual.`
+        ],
+        questions: [
+          {
+            q: `1. ¿Qué es una API REST en el contexto de aplicaciones conectadas a MongoDB?`,
+            options: [
+              `a) Un estilo de diseño de servicios web que expone recursos mediante URLs y métodos HTTP, intercambiando datos habitualmente en formato JSON.`,
+              `b) Un reemplazo gráfico de MongoDB Compass para editar archivos BSON sin servidor.`,
+              `c) Un tipo de índice compuesto exclusivo para colecciones con más de un millón de documentos.`
+            ],
+            answer: 0
+          },
+          {
+            q: `2. ¿Cuál es el método HTTP más habitual para consultar o leer recursos sin modificar el estado en la base de datos?`,
+            options: [`a) GET`, `b) DELETE`, `c) POST`],
+            answer: 0
+          },
+          {
+            q: `3. ¿Por qué resulta beneficioso exponer MongoDB a través de una API REST en lugar de permitir acceso directo desde el navegador?`,
+            options: [
+              `a) Porque centraliza reglas de negocio, autenticación, validación y control de errores, protegiendo los datos y la base de datos.`,
+              `b) Porque elimina por completo la necesidad de definir colecciones o documentos en MongoDB.`,
+              `c) Porque impide que las respuestas se envíen en formato JSON.`
+            ],
+            answer: 0
+          },
+          {
+            q: `4. ¿Qué formato de intercambio de datos encaja de forma natural con los documentos de MongoDB en una API REST?`,
+            options: [
+              `a) JSON (JavaScript Object Notation), por su estructura clave-valor, objetos anidados y arreglos.`,
+              `b) Imágenes bitmap sin compresión.`,
+              `c) Hojas de cálculo binarias cerradas.`
+            ],
+            answer: 0
+          },
+          {
+            q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué representa típicamente una ruta como /api/prestamos?`,
+            options: [
+              `a) El punto de acceso al recurso de préstamos donde se gestionan sus operaciones mediante métodos HTTP.`,
+              `b) La carpeta de instalación de MongoDB en el sistema operativo.`,
+              `c) Un comando exclusivo de la consola Mongosh para borrar colecciones.`
+            ],
+            answer: 0
+          }
+        ]
+      },
+      '10-2': {
+        steps: [
+          `<strong>Paso 1 (Simular POST y GET):</strong> Inserta un préstamo de prueba con <span class="inline-code">insertOne()</span> usando <span class="inline-code">codigo_prestamo: "PREST-TEST-01"</span> y <span class="inline-code">estado: "Activo"</span>, luego consúltalo con <span class="inline-code">findOne()</span>.`,
+          `<strong>Paso 2 (Simular PATCH):</strong> Actualiza solo el campo <span class="inline-code">estado</span> a <span class="inline-code">"Devuelto"</span> usando <span class="inline-code">updateOne()</span> y <span class="inline-code">$set</span>, verificando que el resto permanezca intacto.`,
+          `<strong>Paso 3 (Simular DELETE):</strong> Elimina el documento con <span class="inline-code">deleteOne({ codigo_prestamo: "PREST-TEST-01" })</span> para dejar limpia la colección.`
+        ],
+        questions: [
+          {
+            q: `1. ¿Qué método HTTP es el más adecuado para modificar únicamente un campo específico (como cambiar el estado de un préstamo a "Devuelto") sin reemplazar todo el documento?`,
+            options: [`a) PATCH`, `b) GET`, `c) DELETE`],
+            answer: 0
+          },
+          {
+            q: `2. ¿Cuál es la diferencia conceptual habitual entre PUT y PATCH al actualizar un recurso?`,
+            options: [
+              `a) PUT suele representar un reemplazo completo del recurso, mientras que PATCH aplica una actualización parcial sobre campos específicos.`,
+              `b) PUT solo se usa para borrar y PATCH solo para leer.`,
+              `c) No existe diferencia alguna en ningún caso.`
+            ],
+            answer: 0
+          },
+          {
+            q: `3. ¿Qué método HTTP se asocia habitualmente con la creación de un nuevo registro (por ejemplo, insertar un nuevo equipo o préstamo)?`,
+            options: [`a) POST`, `b) GET`, `c) HEAD`],
+            answer: 0
+          },
+          {
+            q: `4. ¿Por qué es riesgoso usar una actualización de reemplazo total (PUT / replaceOne) cuando solo deseas cambiar el estado de un equipo?`,
+            options: [
+              `a) Porque si el objeto enviado omite algún campo, dicho campo puede perderse o sobrescribirse en el documento resultante.`,
+              `b) Porque impide que se guarden cadenas de texto en MongoDB.`,
+              `c) Porque borra automáticamente toda la colección.`
+            ],
+            answer: 0
+          },
+          {
+            q: `5. ¿Qué método HTTP se utiliza típicamente para solicitar información de recursos sin modificar los datos almacenados?`,
+            options: [`a) GET`, `b) POST`, `c) PATCH`],
+            answer: 0
+          }
+        ]
+      },
+      '10-3': {
+        steps: [
+          `<strong>Paso 1 (Creación y lectura):</strong> Inserta <span class="inline-code">db.equipos.insertOne({ codigo_patrimonial: "INV-CRUD-01", nombre: "Multímetro Digital", estado: "Disponible" })</span> y consúltalo con <span class="inline-code">findOne()</span>.`,
+          `<strong>Paso 2 (Actualización parcial):</strong> Modifica su estado a <span class="inline-code">"Prestado"</span> usando <span class="inline-code">updateOne()</span> con <span class="inline-code">$set</span> y comprueba que <span class="inline-code">matchedCount</span> sea <span class="inline-code">1</span>.`,
+          `<strong>Paso 3 (Eliminación y limpieza):</strong> Elimina el documento con <span class="inline-code">db.equipos.deleteOne({ codigo_patrimonial: "INV-CRUD-01" })</span> y verifica <span class="inline-code">deletedCount: 1</span>.`
+        ],
+        questions: [
+          {
+            q: `1. En Express.js, ¿dónde se leen típicamente los datos JSON enviados por el cliente al crear un nuevo recurso mediante POST?`,
+            options: [
+              `a) En req.body (con el middleware de análisis JSON habilitado).`,
+              `b) En db.getCollectionNames().`,
+              `c) En el nombre del puerto del servidor.`
+            ],
+            answer: 0
+          },
+          {
+            q: `2. ¿Qué código de estado HTTP es apropiado devolver al crear exitosamente un nuevo documento con POST?`,
+            options: [`a) 201 (Created)`, `b) 404 (Not Found)`, `c) 500 (Internal Server Error)`],
+            answer: 0
+          },
+          {
+            q: `3. Si una ruta PATCH /api/equipos/:codigo busca un equipo por req.params.codigo y matchedCount es 0, ¿qué significa?`,
+            options: [
+              `a) Que no se encontró ningún documento en MongoDB que coincidiera con ese código.`,
+              `b) Que se eliminaron todos los documentos de la colección.`,
+              `c) Que el servidor se desconectó de la red.`
+            ],
+            answer: 0
+          },
+          {
+            q: `4. ¿Por qué es importante validar los campos obligatorios en el servicio Express.js antes de llamar a insertOne()?`,
+            options: [
+              `a) Para rechazar peticiones incompletas con un error claro (como 400) y evitar guardar registros inválidos en MongoDB.`,
+              `b) Para impedir que se puedan hacer consultas find() posteriormente.`,
+              `c) Porque MongoDB no acepta documentos con más de tres campos.`
+            ],
+            answer: 0
+          },
+          {
+            q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué método de MongoDB es ideal para cambiar únicamente el campo estado de un equipo sin alterar el resto del documento?`,
+            options: [
+              `a) updateOne() utilizando el operador $set.`,
+              `b) drop() sobre toda la colección.`,
+              `c) explain() sobre el filtro de búsqueda.`
+            ],
+            answer: 0
+          }
+        ]
+      },
+      '10-4': {
+        steps: [
+          `<strong>Paso 1 (Lectura GET):</strong> Envía un <span class="inline-code">GET</span> a <span class="inline-code">localhost:3000/api/equipos</span> en Postman, verifica estado <span class="inline-code">200</span> y compáralo con <span class="inline-code">db.equipos.find().count()</span>.`,
+          `<strong>Paso 2 (Creación POST y caso inválido):</strong> Envía un <span class="inline-code">POST</span> válido (<span class="inline-code">201</span>) y otro omitiendo un campo obligatorio para confirmar el rechazo (<span class="inline-code">400</span>).`,
+          `<strong>Paso 3 (Actualización PATCH y limpieza):</strong> Cambia el estado con <span class="inline-code">PATCH</span>, confirma en <span class="inline-code">db.equipos.findOne()</span> y elimina el registro de prueba.`
+        ],
+        questions: [
+          {
+            q: `1. ¿Cuál es la utilidad principal de Postman al desarrollar servicios web conectados a MongoDB?`,
+            options: [
+              `a) Permitir enviar peticiones HTTP (GET, POST, PATCH, DELETE), adjuntar cuerpos JSON y revisar respuestas y códigos de estado de forma sencilla.`,
+              `b) Sustituir al servidor de base de datos MongoDB para almacenar archivos sin conexión.`,
+              `c) Compilar automáticamente el código fuente de Node.js en un archivo ejecutable.`
+            ],
+            answer: 0
+          },
+          {
+            q: `2. Al probar un endpoint POST para crear un nuevo equipo, ¿qué debes verificar además de que el servidor no arroje errores?`,
+            options: [
+              `a) El código de estado HTTP devuelto (como 201), el JSON de respuesta y que el documento se haya guardado correctamente en la colección equipos de MongoDB.`,
+              `b) Que se haya borrado toda la colección prestamos.`,
+              `c) Que el navegador cierre todas las pestañas abiertas.`
+            ],
+            answer: 0
+          },
+          {
+            q: `3. ¿Por qué conviene probar también casos con datos incompletos o identificadores inexistentes en Postman?`,
+            options: [
+              `a) Para confirmar que el servicio valida entradas y responde con códigos adecuados (como 400 o 404) en lugar de aceptar datos inválidos o fallar sin control.`,
+              `b) Para desactivar temporalmente la autenticación de la base de datos.`,
+              `c) Para convertir los documentos JSON en texto plano sin estructura.`
+            ],
+            answer: 0
+          },
+          {
+            q: `4. Si envías una petición PATCH para cambiar el estado de un préstamo a "Devuelto", ¿qué debes revisar en MongoDB?`,
+            options: [
+              `a) Que el campo estado del documento correspondiente se haya actualizado a "Devuelto" conservando los demás campos intactos.`,
+              `b) Que se haya creado una base de datos nueva con el nombre del préstamo.`,
+              `c) Que el documento haya desaparecido de la colección.`
+            ],
+            answer: 0
+          },
+          {
+            q: `5. ¿Por qué es recomendable limpiar o eliminar los documentos de prueba creados durante las pruebas en la base de datos de inventario?`,
+            options: [
+              `a) Para evitar que registros ficticios contaminen las consultas, conteos o reportes reales del sistema.`,
+              `b) Porque MongoDB bloquea las inserciones si existen documentos de prueba.`,
+              `c) Para liberar espacio en la memoria RAM del navegador.`
+            ],
+            answer: 0
+          }
+        ]
+      }
+    };
+
+    const INITIAL_DB = [
+      { codigo_patrimonial: `INV-LAP-001`, nombre: `Laptop Laboratorio`, marca: `Lenovo`, estado: `Disponible` },
+      { codigo_patrimonial: `INV-PRJ-012`, nombre: `Proyector HD`, marca: `Epson`, estado: `Disponible` },
+      { codigo_patrimonial: `INV-OSC-004`, nombre: `Osciloscopio Digital`, marca: `Tektronix`, estado: `Prestado` }
+    ];
+
+    let appState = {
+      answers: {},
+      checkedSteps: {},
+      simDb: JSON.parse(JSON.stringify(INITIAL_DB)),
+      highlightedCode: ``
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Ignore persistence errors silently in local preview
+        }
+      }
+    }
+
+    function renderLessonsInteractive() {
+      const lessonIds = ['10-1', '10-2', '10-3', '10-4'];
+      lessonIds.forEach((lid) => {
+        const data = LESSON_DATA[lid];
+        const stepsEl = document.getElementById(`steps-${lid}`);
+        if (stepsEl) {
+          stepsEl.innerHTML = data.steps.map((html, idx) => {
+            const key = `${lid}-s-${idx}`;
+            const isChecked = Boolean(appState.checkedSteps[key]);
+            return `
+              <label class="exercise-step-item ${isChecked ? 'is-checked' : ''}">
+                <input type="checkbox" class="exercise-check" ${isChecked ? 'checked' : ''} onchange="toggleLabStep('${lid}', ${idx}, this.checked)">
+                <span class="exercise-step-text">${html}</span>
+              </label>
+            `;
+          }).join('');
+        }
+
+        const quizEl = document.getElementById(`quiz-${lid}`);
+        if (quizEl) {
+          quizEl.innerHTML = data.questions.map((item, qIdx) => {
+            const qKey = `${lid}-q-${qIdx}`;
+            const chosen = appState.answers[qKey];
+            const hasChosen = typeof chosen === 'number';
+            const isCorrect = hasChosen && chosen === item.answer;
+            return `
+              <div class="quiz-question-box">
+                <p class="quiz-q-prompt">${item.q}</p>
+                <div class="quiz-options-grid">
+                  ${item.options.map((optText, oIdx) => {
+                    let cls = 'quiz-option-btn';
+                    if (hasChosen && chosen === oIdx) {
+                      cls += isCorrect ? ' is-correct' : ' is-wrong';
+                    }
+                    const letter = optText.slice(0, 2);
+                    const rest = optText.slice(2);
+                    return `
+                      <button type="button" class="${cls}" onclick="selectQuizOption('${lid}', ${qIdx}, ${oIdx})">
+                        <span class="quiz-opt-letter">${letter}</span>
+                        <span>${rest}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="quiz-feedback ${hasChosen ? (isCorrect ? 'is-ok' : 'is-err') : ''}">
+                  ${hasChosen ? (isCorrect ? 'VERIFICADO: RESPUESTA CORRECTA' : 'ALERTA: REVISA LA ANALOGÍA O EL CONTROLADOR DE ESTA LECCIÓN') : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      });
+      updateTelemetry();
+    }
+
+    function toggleLabStep(lid, idx, checked) {
+      const key = `${lid}-s-${idx}`;
+      appState.checkedSteps[key] = checked;
+      renderLessonsInteractive();
+      persistState();
+    }
+
+    function selectQuizOption(lid, qIdx, optIdx) {
+      const qKey = `${lid}-q-${qIdx}`;
+      appState.answers[qKey] = optIdx;
+      renderLessonsInteractive();
+      persistState();
+    }
+
+    function resetLessonQuiz(lid) {
+      for (let i = 0; i < 5; i++) {
+        delete appState.answers[`${lid}-q-${i}`];
+      }
+      renderLessonsInteractive();
+      persistState();
+    }
+
+    function updateTelemetry() {
+      const lessonIds = ['10-1', '10-2', '10-3', '10-4'];
+      let totalCorrect = 0;
+      let totalAnswered = 0;
+
+      lessonIds.forEach((lid) => {
+        let lCorrect = 0;
+        let lAnswered = 0;
+        LESSON_DATA[lid].questions.forEach((q, idx) => {
+          const val = appState.answers[`${lid}-q-${idx}`];
+          if (typeof val === 'number') {
+            lAnswered++;
+            totalAnswered++;
+            if (val === q.answer) {
+              lCorrect++;
+              totalCorrect++;
+            }
+          }
+        });
+        const badge = document.getElementById(`score-badge-${lid}`);
+        if (badge) badge.textContent = `${lCorrect} / 5 aciertos`;
+        const status = document.getElementById(`status-${lid}`);
+        if (status) {
+          status.textContent = `${lAnswered} / 5 PREGUNTAS`;
+          status.classList.toggle('is-done', lCorrect === 5);
+        }
+      });
+
+      const labsDone = Object.values(appState.checkedSteps).filter(Boolean).length;
+      const scoreEl = document.getElementById('hud-total-score');
+      const labsEl = document.getElementById('hud-total-labs');
+      const msgEl = document.getElementById('hud-progress-msg');
+
+      if (scoreEl) scoreEl.textContent = `${totalCorrect} / 20`;
+      if (labsEl) labsEl.textContent = `${labsDone} / 12`;
+      if (msgEl) {
+        if (totalCorrect === 20 && labsDone === 12) {
+          msgEl.textContent = `PROTOCOLO COMPLETADO: 100% DE RESPUESTAS Y PRÁCTICAS VERIFICADAS.`;
+        } else if (totalAnswered > 0 || labsDone > 0) {
+          msgEl.textContent = `PROGRESO ACTIVO: ${totalAnswered}/20 PREGUNTAS RESPONDIDAS · ${labsDone}/12 PASOS DE LABORATORIO.`;
+        } else {
+          msgEl.textContent = `Responde las autoevaluaciones y marca tus pasos de Mongosh / Postman para registrar tu avance.`;
+        }
+      }
+    }
+
+    function copyCodeBlock(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.textContent || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = `Copiado`;
+          setTimeout(() => { btn.textContent = `Copiar código`; }, 1500);
+        }).catch(() => {
+          btn.textContent = `Listo para copiar`;
+        });
+      } else {
+        btn.textContent = `Copia manual habilitada`;
+      }
+    }
+
+    /* ==================== TACTICAL SIMULATOR ==================== */
+    function loadSimPreset(preset, btn) {
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
+      if (btn) btn.classList.add('is-active');
+
+      const mEl = document.getElementById('sim-method');
+      const cEl = document.getElementById('sim-code');
+      const nEl = document.getElementById('sim-name');
+      const eEl = document.getElementById('sim-estado');
+      if (!mEl || !cEl || !nEl || !eEl) return;
+
+      if (preset === 'get-disp') {
+        mEl.value = `GET`;
+        cEl.value = `Disponible`;
+        nEl.value = ``;
+        eEl.value = `Disponible`;
+      } else if (preset === 'post-ok') {
+        mEl.value = `POST`;
+        cEl.value = `INV-PM-010`;
+        nEl.value = `Multímetro Digital`;
+        eEl.value = `Disponible`;
+      } else if (preset === 'post-bad') {
+        mEl.value = `POST`;
+        cEl.value = `INV-ERR-99`;
+        nEl.value = ``;
+        eEl.value = `Disponible`;
+      } else if (preset === 'patch-ok') {
+        mEl.value = `PATCH`;
+        cEl.value = `INV-LAP-001`;
+        nEl.value = ``;
+        eEl.value = `Prestado`;
+      } else if (preset === 'put-warn') {
+        mEl.value = `PUT`;
+        cEl.value = `INV-PRJ-012`;
+        nEl.value = `Proyector HD`;
+        eEl.value = `Disponible`;
+      } else if (preset === 'del-404') {
+        mEl.value = `DELETE`;
+        cEl.value = `INV-NO-EXISTE`;
+        nEl.value = ``;
+        eEl.value = `Disponible`;
+      }
+      onSimInputChange();
+      executeSimRequest();
+    }
+
+    function onSimInputChange() {
+      const mEl = document.getElementById('sim-method');
+      const cEl = document.getElementById('sim-code');
+      const nEl = document.getElementById('sim-name');
+      const eEl = document.getElementById('sim-estado');
+      const previewEl = document.getElementById('sim-mongo-preview');
+      const epEl = document.getElementById('sim-endpoint-label');
+      if (!mEl || !cEl || !nEl || !eEl || !previewEl || !epEl) return;
+
+      const method = mEl.value;
+      const code = cEl.value.trim();
+      const name = nEl.value.trim();
+      const estado = eEl.value;
+
+      if (method === 'GET') {
+        const hasFilter = code.length > 0;
+        epEl.textContent = hasFilter ? `GET /api/equipos?estado=${code}` : `GET /api/equipos`;
+        previewEl.textContent = hasFilter
+          ? `db.equipos.find({ estado: "${code}" }).toArray()`
+          : `db.equipos.find({}).toArray()`;
+      } else if (method === 'POST') {
+        epEl.textContent = `POST /api/equipos`;
+        previewEl.textContent = `db.equipos.insertOne({\n  codigo_patrimonial: "${code}",\n  nombre: "${name}",\n  estado: "${estado}"\n})`;
+      } else if (method === 'PATCH') {
+        epEl.textContent = `PATCH /api/equipos/${code || ':codigo'}`;
+        previewEl.textContent = `db.equipos.updateOne(\n  { codigo_patrimonial: "${code}" },\n  { $set: { estado: "${estado}" } }\n)`;
+      } else if (method === 'PUT') {
+        epEl.textContent = `PUT /api/equipos/${code || ':codigo'}`;
+        previewEl.textContent = `db.equipos.replaceOne(\n  { codigo_patrimonial: "${code}" },\n  { codigo_patrimonial: "${code}", nombre: "${name}", estado: "${estado}" }\n)`;
+      } else if (method === 'DELETE') {
+        epEl.textContent = `DELETE /api/equipos/${code || ':codigo'}`;
+        previewEl.textContent = `db.equipos.deleteOne({ codigo_patrimonial: "${code}" })`;
+      }
+    }
+
+    function executeSimRequest() {
+      const mEl = document.getElementById('sim-method');
+      const cEl = document.getElementById('sim-code');
+      const nEl = document.getElementById('sim-name');
+      const eEl = document.getElementById('sim-estado');
+      const badgeEl = document.getElementById('sim-status-badge');
+      const jsonEl = document.getElementById('sim-json-output');
+      if (!mEl || !cEl || !nEl || !eEl || !badgeEl || !jsonEl) return;
+
+      const method = mEl.value;
+      const code = cEl.value.trim();
+      const name = nEl.value.trim();
+      const estado = eEl.value;
+
+      let statusText = `200 OK`;
+      let statusMode = `ok`;
+      let payload = {};
+      appState.highlightedCode = ``;
+
+      if (method === 'GET') {
+        const list = code ? appState.simDb.filter((d) => d.estado.toLowerCase() === code.toLowerCase()) : appState.simDb;
+        payload = { total: list.length, data: list };
+      } else if (method === 'POST') {
+        if (!code || !name) {
+          statusText = `400 Bad Request`;
+          statusMode = `err`;
+          payload = { error: `Faltan campos obligatorios (codigo_patrimonial y nombre)` };
+        } else if (appState.simDb.some((d) => d.codigo_patrimonial === code)) {
+          statusText = `409 Conflict`;
+          statusMode = `warn`;
+          payload = { error: `Ya existe un equipo con codigo_patrimonial ${code}` };
+        } else {
+          const doc = { codigo_patrimonial: code, nombre: name, marca: `Genérica`, estado: estado };
+          appState.simDb.push(doc);
+          appState.highlightedCode = code;
+          statusText = `201 Created`;
+          statusMode = `ok`;
+          payload = { insertedId: `obj_${code.toLowerCase()}`, data: doc };
+        }
+      } else if (method === 'PATCH') {
+        const idx = appState.simDb.findIndex((d) => d.codigo_patrimonial === code);
+        if (idx === -1) {
+          statusText = `404 Not Found`;
+          statusMode = `err`;
+          payload = { error: `Equipo no encontrado`, matchedCount: 0 };
+        } else {
+          appState.simDb[idx].estado = estado;
+          appState.highlightedCode = code;
+          payload = { matchedCount: 1, modifiedCount: 1, actualizado: true, documento: appState.simDb[idx] };
+        }
+      } else if (method === 'PUT') {
+        const idx = appState.simDb.findIndex((d) => d.codigo_patrimonial === code);
+        if (idx === -1) {
+          statusText = `404 Not Found`;
+          statusMode = `err`;
+          payload = { error: `Equipo no encontrado`, matchedCount: 0 };
+        } else {
+          appState.simDb[idx] = {
+            codigo_patrimonial: code,
+            nombre: name || `(omitido)`,
+            marca: `(campo perdido si no se envía en PUT)`,
+            estado: estado
+          };
+          appState.highlightedCode = code;
+          statusText = `200 OK (Reemplazo completo)`;
+          statusMode = `warn`;
+          payload = { reemplazado: true, advertencia: `Nota: PUT sustituye todo el documento; campos omitidos como marca se sobrescriben.`, documento: appState.simDb[idx] };
+        }
+      } else if (method === 'DELETE') {
+        const idx = appState.simDb.findIndex((d) => d.codigo_patrimonial === code);
+        if (idx === -1) {
+          statusText = `404 Not Found`;
+          statusMode = `err`;
+          payload = { error: `Equipo no encontrado`, deletedCount: 0 };
+        } else {
+          appState.simDb.splice(idx, 1);
+          payload = { deletedCount: 1, eliminado: true };
+        }
+      }
+
+      badgeEl.textContent = statusText;
+      badgeEl.className = `status-badge${statusMode === 'warn' ? ' is-warn' : statusMode === 'err' ? ' is-err' : ''}`;
+      jsonEl.textContent = JSON.stringify(payload, null, 2);
+      renderSimDbTable();
+      persistState();
+    }
+
+    function renderSimDbTable() {
+      const tbody = document.getElementById('sim-db-tbody');
+      if (!tbody) return;
+      if (appState.simDb.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4">Colección equipos vacía. Pulsa "Restaurar Colección" para recargar los registros iniciales.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = appState.simDb.map((doc) => {
+        const hl = appState.highlightedCode === doc.codigo_patrimonial ? 'is-highlighted' : '';
+        const pillCls = doc.estado === 'Disponible' ? 'is-disp' : doc.estado === 'Prestado' ? 'is-prest' : 'is-mant';
+        return `
+          <tr class="${hl}">
+            <td>${doc.codigo_patrimonial}</td>
+            <td>${doc.nombre}</td>
+            <td>${doc.marca || '—'}</td>
+            <td><span class="state-pill ${pillCls}">${doc.estado}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetSimDb() {
+      appState.simDb = JSON.parse(JSON.stringify(INITIAL_DB));
+      appState.highlightedCode = ``;
+      renderSimDbTable();
+      onSimInputChange();
+      executeSimRequest();
+      persistState();
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.checkedSteps) appState.checkedSteps = saved.checkedSteps;
+            if (Array.isArray(saved.simDb)) appState.simDb = saved.simDb;
+            if (typeof saved.highlightedCode === 'string') appState.highlightedCode = saved.highlightedCode;
+          }
+        } catch (err) {
+          // Continue with default state
+        }
+      }
+
+      renderLessonsInteractive();
+      renderSimDbTable();
+      onSimInputChange();
+      executeSimRequest();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 10</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

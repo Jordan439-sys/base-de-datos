@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo III · Tema 12 — Terminal Clasificado de MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Surfaces: obsidian dark hierarchy */
+      --background: #08090c;
+      --surface-container-low: #0e1117;
+      --surface-container: #131720;
+      --surface-container-high: #1b202d;
+      --terminal-bg: #050806;
+
+      /* High-contrast crisp text */
+      --on-surface: #f2f5f9;
+      --on-surface-variant: #c6cedb;
+
+      /* Structural lines (borders only) */
+      --outline: #4b5568;
+      --outline-variant: #262d3d;
+
+      /* Umbrella Blood Red & Toxic Terminal Green */
+      --primary: #e11d48;
+      --primary-bright: #ff6b81;
+      --on-primary: #ffffff;
+      --primary-container: #7f1d1d;
+      --on-primary-container: #ffe4e6;
+
+      --secondary: #4ade80;
+      --secondary-dim: #22c55e;
+      --secondary-container: #0b2916;
+      --on-secondary-container: #dcfce7;
+
+      --tertiary: #fbbf24;
+      --tertiary-container: #3a2705;
+      --on-tertiary-container: #fef3c7;
+
+      --error: #f87171;
+      --on-error: #1f0505;
+      --positive: #4ade80;
+      --warning: #fbbf24;
+      --focus: #ff6b81;
+
+      /* Data series */
+      --data-1: #e11d48;
+      --data-2: #4ade80;
+      --data-3: #fbbf24;
+      --data-4: #60a5fa;
+      --data-context: #64748b;
+
+      /* Print tokens */
+      --print-bg: #ffffff;
+      --print-ink: #111111;
+      --print-muted: #333333;
+      --print-surface: #f5f6f8;
+      --print-topbar: #e5e7eb;
+      --print-code: #0b4619;
+      --print-red: #8b0000;
+      --print-border: #333333;
+      --print-border-light: #bbbbbb;
+
+      /* Typography */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      --display-size: clamp(2.15rem, 1.4rem + 2.8vw, 3.35rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.15rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --code-size: clamp(0.92rem, 0.88rem + 0.15vw, 0.98rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.85rem);
+
+      /* Radii (machined terminal corners) */
+      --rounded: 0.1875rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.5rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Effects */
+      --glow-text: 0 0 8px color-mix(in srgb, currentColor 45%, transparent);
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
+      --glow-secondary: 0 0 14px color-mix(in srgb, var(--secondary) 28%, transparent);
+      --border-red: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      --border-green: 1px solid color-mix(in srgb, var(--secondary) 40%, transparent);
+      --border-subtle: 1px solid var(--outline-variant);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Classified Masthead */
+    .dossier-header {
+      background: var(--surface-container);
+      border: var(--border-red);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--border-subtle);
+      padding-bottom: var(--space-md);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .umbrella-emblem {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .umb-ring { fill: none; stroke: var(--primary); stroke-width: 2.5; }
+    .umb-red { fill: var(--primary); }
+    .umb-white { fill: var(--on-surface); }
+    .umb-core { fill: var(--background); stroke: var(--secondary); stroke-width: 2; }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--primary-bright);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .clearance-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lead-summary {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    /* Telemetry Strip & Mission Nav */
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .telemetry-cell {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .telemetry-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .telemetry-value {
+      font-family: var(--font-label);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-value.is-red {
+      color: var(--primary-bright);
+    }
+
+    .mission-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .nav-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .nav-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-reset {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--primary-bright);
+      border: var(--border-red);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .btn-reset:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Lesson Dossier Container */
+    .lesson-section {
+      background: var(--surface-container);
+      border: var(--border-subtle);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .lesson-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--border-subtle);
+      padding-bottom: var(--space-md);
+    }
+
+    .lesson-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      background: var(--secondary-container);
+      border: var(--border-green);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    .lesson-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* 6-Part Grid Layout inside each lesson */
+    .lesson-part {
+      background: var(--surface-container-low);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .lesson-part.part-objective {
+      border-left: 3px solid var(--primary);
+      background: var(--surface-container-high);
+    }
+
+    .lesson-part.part-threat {
+      border-left: 3px solid var(--tertiary);
+    }
+
+    .part-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      letter-spacing: -0.01em;
+    }
+
+    .part-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-left: auto;
+    }
+
+    .prose {
+      max-width: 68ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-sm);
+      max-width: 68ch;
+      color: var(--on-surface);
+    }
+
+    .prose-list li strong {
+      color: var(--on-surface);
+    }
+
+    .analogy-box {
+      background: var(--surface-container);
+      border: var(--border-red);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      color: var(--on-surface);
+      max-width: 68ch;
+    }
+
+    .analogy-label {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary-bright);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Two-column split for Objective + Threat on wide screens */
+    .split-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    /* Inline code inside readable prose */
+    code {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background: var(--terminal-bg);
+      color: var(--secondary);
+      padding: 0.1em 0.4em;
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    /* Toxic Green Terminal Command Block */
+    .terminal-box {
+      background: var(--terminal-bg);
+      border: var(--border-green);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      box-shadow: var(--glow-secondary);
+    }
+
+    .terminal-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--secondary-container);
+      border-bottom: var(--border-green);
+    }
+
+    .terminal-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-secondary-container);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .btn-copy {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--terminal-bg);
+      color: var(--secondary);
+      border: var(--border-green);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-copy:hover {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    .terminal-pre {
+      margin: 0;
+      padding: var(--space-md);
+      overflow-x: auto;
+      font-family: var(--font-label);
+      font-size: var(--code-size);
+      line-height: 1.65;
+      color: var(--secondary);
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    .terminal-caption {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--border-subtle);
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    /* Interactive Simulators */
+    .sim-panel {
+      background: var(--surface-container);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .btn-sim {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-sim:hover {
+      border-color: var(--secondary);
+    }
+
+    .btn-sim.is-active {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+      border-color: var(--secondary);
+    }
+
+    .btn-sim.is-danger.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-tile {
+      background: var(--terminal-bg);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .metric-tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .metric-tile-val {
+      font-family: var(--font-label);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-tile-val.is-warn {
+      color: var(--tertiary);
+    }
+
+    .metric-tile-val.is-danger {
+      color: var(--primary-bright);
+    }
+
+    .bar-track {
+      height: 10px;
+      width: 100%;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      margin-top: var(--space-xs);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--secondary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .bar-fill.is-danger {
+      background: var(--primary);
+    }
+
+    /* Dual Collection State Viewer (12.2) */
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .doc-box {
+      background: var(--terminal-bg);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .doc-box-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--primary-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .doc-json {
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--secondary);
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .status-banner {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      font-weight: 600;
+      border: 1px solid var(--secondary);
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+
+    .status-banner.is-alert {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Field Exercise Checklist */
+    .exercise-steps {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-item:hover {
+      border-color: var(--secondary);
+    }
+
+    .step-item.is-done {
+      border-color: var(--secondary);
+      background: var(--secondary-container);
+    }
+
+    .step-checkbox {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      margin-top: 2px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+    }
+
+    .step-text {
+      color: var(--on-surface);
+      font-size: var(--body-size);
+      line-height: 1.55;
+    }
+
+    /* Quiz (Prueba de Supervivencia) */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-question {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--outline);
+      background: var(--surface-container-low);
+    }
+
+    .quiz-opt.is-correct {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--on-secondary-container);
+    }
+
+    .quiz-opt.is-wrong {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--primary-bright);
+      flex-shrink: 0;
+    }
+
+    .quiz-opt.is-correct .opt-letter {
+      color: var(--secondary);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      min-height: 1.2em;
+      color: var(--on-surface-variant);
+    }
+
+    .quiz-feedback.is-ok {
+      color: var(--secondary);
+    }
+
+    .quiz-feedback.is-err {
+      color: var(--primary-bright);
+    }
+
+    /* Answer key in small legible print as required */
+    .answer-key-small {
+      margin: var(--space-xs) 0 0 0;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border-top: var(--border-subtle);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.03em;
+    }
+
+    /* Data Blueprint Table (12.3) */
+    .spec-table-wrap {
+      overflow-x: auto;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.96rem;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      border-bottom: var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .spec-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+      background: var(--terminal-bg);
+    }
+
+    .spec-table tr:nth-child(even) td {
+      background: var(--surface-container-low);
+    }
+
+    /* SVG Aggregation Chart (12.4) */
+    .agg-chart-box {
+      background: var(--terminal-bg);
+      border: var(--border-subtle);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 220px;
+    }
+
+    .agg-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Source Footer */
+    .dossier-footer {
+      background: var(--surface-container);
+      border: var(--border-subtle);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.92rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Mobile Breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .dossier-header,
+      .lesson-section {
+        padding: var(--space-md);
+      }
+      .lesson-part {
+        padding: var(--space-md);
+      }
+      .part-heading {
+        flex-wrap: wrap;
+      }
+      .part-tag {
+        margin-left: 0;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Print CSS Rule (Mandatory) */
+    @media print {
+      * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+      html, body {
+        background: var(--print-bg) !important;
+        background-image: none !important;
+        color: var(--print-ink) !important;
+        font-size: 11pt !important;
+        line-height: 1.45 !important;
+      }
+      .page-grid {
+        max-width: 100% !important;
+        padding: 0 !important;
+        gap: 14pt !important;
+      }
+      .dossier-header,
+      .lesson-section,
+      .lesson-part,
+      .analogy-box,
+      .quiz-card,
+      .dossier-footer {
+        background: var(--print-bg) !important;
+        color: var(--print-ink) !important;
+        border: 1px solid var(--print-border) !important;
+        break-inside: avoid-page;
+      }
+      .lesson-section {
+        page-break-before: always;
+      }
+      .lesson-section:first-of-type {
+        page-break-before: auto;
+      }
+      .terminal-box,
+      .doc-box,
+      .agg-chart-box {
+        background: var(--print-surface) !important;
+        border: 1px solid var(--print-border) !important;
+        break-inside: avoid;
+      }
+      .terminal-topbar {
+        background: var(--print-topbar) !important;
+        border-bottom: 1px solid var(--print-border) !important;
+      }
+      .terminal-title,
+      .terminal-pre,
+      .doc-json,
+      code {
+        background: var(--print-surface) !important;
+        color: var(--print-code) !important;
+        border-color: var(--print-border-light) !important;
+      }
+      h1, .lesson-title, .part-heading, .prose, .prose-list, .quiz-question, .quiz-opt, .step-text {
+        color: var(--print-ink) !important;
+      }
+      .kicker, .part-tag, .analogy-label, .opt-letter {
+        color: var(--print-red) !important;
+      }
+      .clearance-badge,
+      .lesson-code {
+        background: var(--print-surface) !important;
+        color: var(--print-ink) !important;
+        border: 1px solid var(--print-ink) !important;
+      }
+      .lead-summary,
+      .terminal-caption,
+      .answer-key-small,
+      .dossier-footer {
+        color: var(--print-muted) !important;
+        background: var(--print-bg) !important;
+      }
+      .quiz-opt {
+        background: var(--print-bg) !important;
+        border: 1px solid var(--print-border-light) !important;
+        min-height: auto !important;
+        padding: 3pt 6pt !important;
+      }
+      .no-print,
+      .btn-copy,
+      .btn-reset,
+      .mission-nav,
+      .sim-controls,
+      .quiz-feedback {
+        display: none !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--terminal-bg:#1e1b2e;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--primary-bright:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--secondary-dim:#0b6e5f;--secondary-container:#e0f3ec;--on-secondary-container:#1b2621;--tertiary:#855600;--tertiary-container:#fcf0d2;--on-tertiary-container:#1b2621;--error:#b3261e;--on-error:#ffffff;--positive:#0b6e5f;--warning:#855600;--focus:#0b6e5f;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#1d5f99;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 2.5%, transparent) 3px 4px
+      );}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.lead-summary,.telemetry-bar,.mission-nav{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- CLASSIFIED MASTHEAD -->
+    <header class="dossier-header">
+      <div class="masthead-top">
+        <div class="brand-lockup">
+          <svg class="umbrella-emblem" viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <polygon class="umb-ring" points="32,4 52,12 60,32 52,52 32,60 12,52 4,32 12,12"/>
+            <polygon class="umb-red" points="32,32 21,9 43,9"/>
+            <polygon class="umb-red" points="32,32 55,21 55,43"/>
+            <polygon class="umb-red" points="32,32 43,55 21,55"/>
+            <polygon class="umb-red" points="32,32 9,43 9,21"/>
+            <polygon class="umb-white" points="32,32 43,9 55,21"/>
+            <polygon class="umb-white" points="32,32 55,43 43,55"/>
+            <polygon class="umb-white" points="32,32 21,55 9,43"/>
+            <polygon class="umb-white" points="32,32 9,21 21,9"/>
+            <circle class="umb-core" cx="32" cy="32" r="5"/>
+          </svg>
+          <div>
+            <p class="kicker">DIVISIÓN DE SISTEMAS NOSQL // TERMINAL CLASIFICADO NIVEL OMEGA</p>
+            <span class="telemetry-label">PROYECTO FINAL: SISTEMA DE GESTIÓN DE INVENTARIO Y PRÉSTAMOS (MONGODB)</span>
+          </div>
+        </div>
+        <div class="clearance-badge">EXPEDIENTE: MÓDULO III · TEMA 12</div>
+      </div>
+
+      <div>
+        <h1>Optimización, pruebas y documentación técnica</h1>
+      </div>
+
+      <p class="lead-summary">
+        Infografía interactiva de entrenamiento táctico para el dominio de consultas eficientes desde el backend, validación funcional extremo a extremo, planos técnicos de datos y sustentación final en MongoDB (Lecciones 12.1 a 12.4).
+      </p>
+
+      <div class="telemetry-bar" aria-label="Indicadores de progreso de la misión">
+        <div class="telemetry-cell">
+          <span class="telemetry-label">Supervivencia (Cuestionarios)</span>
+          <span class="telemetry-value" id="hud-quiz-score">0 / 20 aciertos</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">Simulaciones de Campo</span>
+          <span class="telemetry-value" id="hud-steps-done">0 / 12 pasos</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">Estado de Contención</span>
+          <span class="telemetry-value is-red" id="hud-containment">EN PROGRESO</span>
+        </div>
+      </div>
+
+      <nav class="mission-nav no-print" aria-label="Navegación entre lecciones">
+        <div class="nav-links">
+          <a class="nav-chip" href="#leccion-12-1">12.1 Consultas Eficientes</a>
+          <a class="nav-chip" href="#leccion-12-2">12.2 Pruebas Funcionales</a>
+          <a class="nav-chip" href="#leccion-12-3">12.3 Documentación</a>
+          <a class="nav-chip" href="#leccion-12-4">12.4 Integración Final</a>
+        </div>
+        <button type="button" class="btn-reset" id="btn-reset-all" onclick="resetProgress(this)">Reiniciar progreso</button>
+      </nav>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 12.1 -->
+    <!-- =================================================================== -->
+    <section class="lesson-section" id="leccion-12-1" aria-labelledby="title-12-1">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code">LECCIÓN 12.1 // SECTOR RENDIMIENTO</span>
+          <h2 class="lesson-title" id="title-12-1">Estrategias de consultas eficientes desde el Backend</h2>
+        </div>
+      </div>
+
+      <!-- 1 & 3: Objetivo + Nivel de Amenaza -->
+      <div class="split-pair">
+        <article class="lesson-part part-objective">
+          <h3 class="part-heading">🎯 Objetivo de la Misión <span class="part-tag">01</span></h3>
+          <p class="prose">
+            Diseñar consultas rápidas y ligeras desde el backend hacia MongoDB, aplicando <strong>filtros selectivos</strong>, <strong>proyecciones de campos</strong>, <strong>paginación</strong> (<code>limit</code> y <code>skip</code>) y revisando el uso real de índices mediante <code>explain()</code>.
+          </p>
+        </article>
+
+        <article class="lesson-part part-threat">
+          <h3 class="part-heading">☣️ Nivel de Amenaza <span class="part-tag">CRÍTICO</span></h3>
+          <ul class="prose-list">
+            <li><strong>Respuesta ágil en listados:</strong> Al crecer los registros de <code>equipos</code> y movimientos, filtrar con criterios precisos respaldados por índices y limitar resultados mantiene bajos los tiempos de respuesta.</li>
+            <li><strong>Menor consumo de red y memoria:</strong> Proyectar únicamente los campos necesarios reduce el tamaño de los documentos transferidos entre MongoDB, Node.js y el cliente.</li>
+            <li><strong>Prevención de cuellos de botella:</strong> Evitar consultas sin filtro ni límite cuando decenas de usuarios consultan disponibilidad impide picos severos de CPU y RAM.</li>
+          </ul>
+        </article>
+      </div>
+
+      <!-- 2: Archivo de Investigación -->
+      <article class="lesson-part">
+        <h3 class="part-heading">🧬 Archivo de Investigación (Explicación) <span class="part-tag">02</span></h3>
+        <p class="prose">
+          Pedirle a la base de datos más información de la que realmente necesitas o revisar miles de fichas una por una vuelve lenta la aplicación. Una consulta eficiente pide solo lo necesario, busca con orden y entrega los registros en bloques manejables.
+        </p>
+        <div class="analogy-box">
+          <span class="analogy-label">Analogía de Campo: Biblioteca con Catálogo</span>
+          <p class="prose">
+            Imagina buscar tres novelas de ciencia ficción publicadas este año. No recorres estante por estante cada libro del edificio ni fotocopias prólogos y agradecimientos: usas el catálogo por tema y año (<strong>filtros e índices</strong>), anotas solo título y autor (<strong>proyección de campos</strong>) y pides de a diez libros por tanda (<strong>paginación con <code>limit</code> y <code>skip</code></strong>).
+          </p>
+        </div>
+        <ul class="prose-list">
+          <li><strong>Evitar traer todo de golpe:</strong> Si la interfaz solo muestra nombre, código y estado de equipos disponibles, no transmitas historiales largos ni notas internas.</li>
+          <li><strong>Paginación ordenada:</strong> Combinar <code>sort()</code> con <code>limit()</code> y <code>skip()</code> evita saturar la red y el navegador cuando crecen los registros.</li>
+        </ul>
+      </article>
+
+      <!-- 4: Terminal de Comandos + Simulador interactivo -->
+      <article class="lesson-part">
+        <h3 class="part-heading">💻 Terminal de Comandos (MongoDB · Inventario) <span class="part-tag">04</span></h3>
+        <div class="terminal-box">
+          <div class="terminal-topbar">
+            <span class="terminal-title">MONGOSH // DB.EQUIPOS · CONSULTA OPTIMIZADA</span>
+            <button type="button" class="btn-copy no-print" onclick="copyCode('code-12-1', this)">Copiar script</button>
+          </div>
+          <pre class="terminal-pre" id="code-12-1">// Consulta paginada y proyectada para listar equipos disponibles
+const pagina = 1;
+const tamanoPagina = 10;
+db.equipos.find(
+  { estado: "Disponible", categoria: "Laptop" },
+  { _id: 0, codigo_patrimonial: 1, nombre: 1, estado: 1, ubicacion: 1 }
+)
+.sort({ codigo_patrimonial: 1 })
+.skip((pagina - 1) * tamanoPagina)
+.limit(tamanoPagina);
+
+// Inspeccionar plan de ejecución y uso de índices de la consulta
+db.equipos.find({ estado: "Disponible", categoria: "Laptop" })
+  .explain("executionStats");</pre>
+          <p class="terminal-caption">
+            Filtra equipos disponibles de categoría <code>"Laptop"</code>, proyecta solo cuatro campos útiles, ordena por código patrimonial, pagina con <code>skip()</code> y <code>limit()</code> y audita su rendimiento con <code>explain("executionStats")</code>.
+          </p>
+        </div>
+
+        <!-- Simulador Interactivo de explain("executionStats") -->
+        <div class="sim-panel no-print" aria-label="Simulador de impacto en explain executionStats">
+          <div class="sim-controls">
+            <div class="control-group">
+              <span class="control-label">1. Estrategia de Índice y Filtro</span>
+              <div>
+                <button type="button" class="btn-sim is-active" id="sim1-idx-on" onclick="setSim1('index', true)">Filtro + Índice (IXSCAN)</button>
+                <button type="button" class="btn-sim is-danger" id="sim1-idx-off" onclick="setSim1('index', false)">Sin Índice (COLLSCAN)</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span class="control-label">2. Proyección de Campos</span>
+              <div>
+                <button type="button" class="btn-sim is-active" id="sim1-proj-on" onclick="setSim1('proj', true)">4 campos clave</button>
+                <button type="button" class="btn-sim is-danger" id="sim1-proj-off" onclick="setSim1('proj', false)">Documento completo</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span class="control-label">3. Paginación</span>
+              <div>
+                <button type="button" class="btn-sim is-active" id="sim1-lim-on" onclick="setSim1('limit', true)">limit(10)</button>
+                <button type="button" class="btn-sim is-danger" id="sim1-lim-off" onclick="setSim1('limit', false)">Sin límite (todo)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-tile">
+              <span class="metric-tile-label">Etapa del Plan</span>
+              <span class="metric-tile-val" id="sim1-stage">IXSCAN</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-tile-label">totalDocsExamined</span>
+              <span class="metric-tile-val" id="sim1-examined">10</span>
+              <div class="bar-track"><div class="bar-fill" id="sim1-bar-examined" style="width: 5%"></div></div>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-tile-label">nReturned</span>
+              <span class="metric-tile-val" id="sim1-returned">10</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-tile-label">Tráfico Red Estimado</span>
+              <span class="metric-tile-val" id="sim1-payload">1.8 KB</span>
+            </div>
+          </div>
+          <p class="terminal-caption" id="sim1-diagnosis">
+            Diagnóstico óptimo: MongoDB examina exactamente los 10 documentos necesarios usando el índice y transfiere solo 4 campos ligeros al backend.
+          </p>
+        </div>
+      </article>
+
+      <!-- 5: Simulación de Campo -->
+      <article class="lesson-part">
+        <h3 class="part-heading">🔐 Simulación de Campo (Ejercicio Práctico) <span class="part-tag">05</span></h3>
+        <p class="prose">Comprueba en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> el comportamiento real de tu base de datos de inventario marcando cada paso completado:</p>
+        <div class="exercise-steps">
+          <label class="step-item" for="step-12-1-1">
+            <input type="checkbox" class="step-checkbox" id="step-12-1-1" onchange="toggleStep('step-12-1-1')">
+            <span class="step-text"><strong>Paso 1 (Revisión de índices existentes):</strong> Ejecuta <code>db.equipos.getIndexes()</code> y <code>db.prestamos.getIndexes()</code> en Mongosh para identificar qué campos cuentan con índices.</span>
+          </label>
+          <label class="step-item" for="step-12-1-2">
+            <input type="checkbox" class="step-checkbox" id="step-12-1-2" onchange="toggleStep('step-12-1-2')">
+            <span class="step-text"><strong>Paso 2 (Consulta con proyección y límite):</strong> Ejecuta <code>db.prestamos.find({ estado: "Activo" }, { _id: 0, codigo_prestamo: 1, equipo_codigo: 1, estado: 1 }).limit(5)</code> y observa lo conciso del resultado.</span>
+          </label>
+          <label class="step-item" for="step-12-1-3">
+            <input type="checkbox" class="step-checkbox" id="step-12-1-3" onchange="toggleStep('step-12-1-3')">
+            <span class="step-text"><strong>Paso 3 (Inspección del plan de ejecución):</strong> Antepón <code>.explain("executionStats")</code> a una consulta frecuente sobre <code>equipos</code> o <code>prestamos</code> y compara <code>totalDocsExamined</code> frente a <code>nReturned</code>.</span>
+          </label>
+        </div>
+      </article>
+
+      <!-- 6: Prueba de Supervivencia -->
+      <article class="lesson-part">
+        <h3 class="part-heading">🧟 Prueba de Supervivencia (Cuestionario) <span class="part-tag">06</span></h3>
+        <div class="quiz-grid" id="quiz-12-1"></div>
+        <p class="answer-key-small">Clave de respuestas (12.1): 1: a | 2: a | 3: a | 4: a | 5: a</p>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 12.2 -->
+    <!-- =================================================================== -->
+    <section class="lesson-section" id="leccion-12-2" aria-labelledby="title-12-2">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code">LECCIÓN 12.2 // PROTOCOLO DE VALIDACIÓN</span>
+          <h2 class="lesson-title" id="title-12-2">Pruebas funcionales y validación de resultados</h2>
+        </div>
+      </div>
+
+      <div class="split-pair">
+        <article class="lesson-part part-objective">
+          <h3 class="part-heading">🎯 Objetivo de la Misión <span class="part-tag">01</span></h3>
+          <p class="prose">
+            Diseñar y ejecutar pruebas funcionales sobre flujos completos de datos en MongoDB, verificando tanto <strong>casos exitosos</strong> como <strong>casos de error</strong>, y validando que el estado final de las colecciones sea totalmente coherente.
+          </p>
+        </article>
+
+        <article class="lesson-part part-threat">
+          <h3 class="part-heading">☣️ Nivel de Amenaza <span class="part-tag">CRÍTICO</span></h3>
+          <ul class="prose-list">
+            <li><strong>Consistencia entre colecciones:</strong> Al prestar un equipo, el préstamo debe quedar <code>"Activo"</code> y el equipo <code>"Prestado"</code>; al devolverlo, pasan a <code>"Devuelto"</code> y <code>"Disponible"</code>.</li>
+            <li><strong>Control de casos no permitidos:</strong> Impide prestar un equipo marcado como <code>"Prestado"</code> o <code>"En mantenimiento"</code>, evitando dobles asignaciones.</li>
+            <li><strong>Evidencia verificable:</strong> Demuestra con datos reales en MongoDB que los flujos críticos funcionan de punta a punta antes de entregar el proyecto.</li>
+          </ul>
+        </article>
+      </div>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧬 Archivo de Investigación (Explicación) <span class="part-tag">02</span></h3>
+        <p class="prose">
+          Las pruebas funcionales comprueban que un flujo completo del sistema haga exactamente lo que promete en situaciones reales, tanto cuando todo sale bien como cuando ocurre un imprevisto.
+        </p>
+        <div class="analogy-box">
+          <span class="analogy-label">Analogía de Campo: La Máquina Expendedora</span>
+          <p class="prose">
+            Primero introduces una moneda válida y eliges un producto para verificar que lo entregue y descuente el inventario (<strong>camino feliz</strong>). Luego pruebas qué pasa sin saldo o con un producto agotado para confirmar que avise y no cobre de más (<strong>casos límite y de error</strong>).
+          </p>
+        </div>
+        <ul class="prose-list">
+          <li><strong>Validar el estado después de la acción:</strong> No basta con ver un mensaje en pantalla; hay que inspeccionar las colecciones para confirmar que ocurrieron los cambios esperados sin alterar otros registros.</li>
+          <li><strong>Pruebas repetibles y limpias:</strong> Cada prueba define datos claros de entrada, resultado esperado concreto y limpieza final para no dejar basura en la base de datos.</li>
+        </ul>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">💻 Terminal de Comandos (MongoDB · Flujo de Prueba) <span class="part-tag">04</span></h3>
+        <div class="terminal-box">
+          <div class="terminal-topbar">
+            <span class="terminal-title">MONGOSH // PRUEBA FUNCIONAL · PRÉSTAMO Y DEVOLUCIÓN</span>
+            <button type="button" class="btn-copy no-print" onclick="copyCode('code-12-2', this)">Copiar script</button>
+          </div>
+          <pre class="terminal-pre" id="code-12-2">// 1. Verificar estado inicial del equipo (debe estar "Disponible")
+db.equipos.findOne({ codigo_patrimonial: "INV-PRJ-005" });
+
+// 2. Simular registro de préstamo activo y cambio de estado del equipo
+db.prestamos.insertOne({
+  codigo_prestamo: "PREST-FUNC-001",
+  equipo_codigo: "INV-PRJ-005",
+  estado: "Activo"
+});
+db.equipos.updateOne(
+  { codigo_patrimonial: "INV-PRJ-005" },
+  { $set: { estado: "Prestado" } }
+);
+
+// 3. Validar estado intermedio tras el préstamo
+db.equipos.findOne(
+  { codigo_patrimonial: "INV-PRJ-005" },
+  { _id: 0, codigo_patrimonial: 1, estado: 1 }
+);
+db.prestamos.findOne(
+  { codigo_prestamo: "PREST-FUNC-001" },
+  { _id: 0, codigo_prestamo: 1, estado: 1 }
+);
+
+// 4. Simular devolución y limpiar datos de prueba
+db.prestamos.updateOne(
+  { codigo_prestamo: "PREST-FUNC-001" },
+  { $set: { estado: "Devuelto" } }
+);
+db.equipos.updateOne(
+  { codigo_patrimonial: "INV-PRJ-005" },
+  { $set: { estado: "Disponible" } }
+);
+db.prestamos.deleteOne({ codigo_prestamo: "PREST-FUNC-001" });</pre>
+          <p class="terminal-caption">
+            Verifica el estado inicial, ejecuta el préstamo y la sincronización de disponibilidad, valida ambos documentos y revierte/limpia los registros temporales.
+          </p>
+        </div>
+
+        <!-- Simulador Interactivo de Máquina de Estados -->
+        <div class="sim-panel no-print" aria-label="Simulador interactivo de flujo funcional">
+          <div class="sim-controls">
+            <button type="button" class="btn-sim is-active" id="sim2-btn-1" onclick="setSim2Step(1)">1. Estado Inicial</button>
+            <button type="button" class="btn-sim" id="sim2-btn-2" onclick="setSim2Step(2)">2. Prestar (Camino Feliz)</button>
+            <button type="button" class="btn-sim is-danger" id="sim2-btn-3" onclick="setSim2Step(3)">3. Caso Negativo (Doble Préstamo)</button>
+            <button type="button" class="btn-sim" id="sim2-btn-4" onclick="setSim2Step(4)">4. Devolver & Limpiar</button>
+          </div>
+
+          <div class="status-banner" id="sim2-banner">
+            PASO 1: Equipo INV-PRJ-005 verificado como "Disponible". Listo para iniciar prueba funcional.
+          </div>
+
+          <div class="state-grid">
+            <div class="doc-box">
+              <p class="doc-box-title">Colección: db.equipos</p>
+              <pre class="doc-json" id="sim2-doc-equipo">{
+  "codigo_patrimonial": "INV-PRJ-005",
+  "nombre": "Proyector Láser Lab-B",
+  "estado": "Disponible"
+}</pre>
+            </div>
+            <div class="doc-box">
+              <p class="doc-box-title">Colección: db.prestamos</p>
+              <pre class="doc-json" id="sim2-doc-prestamo">// Sin documento de prueba activo
+null</pre>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🔐 Simulación de Campo (Bloqueo ante No Disponible) <span class="part-tag">05</span></h3>
+        <p class="prose">Ejecuta en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> un caso de prueba de bloqueo ante equipo no disponible:</p>
+        <div class="exercise-steps">
+          <label class="step-item" for="step-12-2-1">
+            <input type="checkbox" class="step-checkbox" id="step-12-2-1" onchange="toggleStep('step-12-2-1')">
+            <span class="step-text"><strong>Paso 1 (Localizar un equipo no disponible):</strong> Busca con <code>db.equipos.findOne({ estado: { $ne: "Disponible" } })</code> un equipo que esté <code>"Prestado"</code> o <code>"En mantenimiento"</code> y anota su <code>codigo_patrimonial</code>.</span>
+          </label>
+          <label class="step-item" for="step-12-2-2">
+            <input type="checkbox" class="step-checkbox" id="step-12-2-2" onchange="toggleStep('step-12-2-2')">
+            <span class="step-text"><strong>Paso 2 (Verificar condición de rechazo):</strong> Comprueba que al evaluar la regla de préstamo sobre ese código patrimonial, el estado no es <code>"Disponible"</code> y por tanto no debe generarse un préstamo nuevo.</span>
+          </label>
+          <label class="step-item" for="step-12-2-3">
+            <input type="checkbox" class="step-checkbox" id="step-12-2-3" onchange="toggleStep('step-12-2-3')">
+            <span class="step-text"><strong>Paso 3 (Validar ausencia de duplicados activos):</strong> Ejecuta <code>db.prestamos.countDocuments({ equipo_codigo: "CODIGO_AQUI", estado: "Activo" })</code> sustituyendo el código encontrado para confirmar que no existan préstamos activos duplicados.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧟 Prueba de Supervivencia (Cuestionario) <span class="part-tag">06</span></h3>
+        <div class="quiz-grid" id="quiz-12-2"></div>
+        <p class="answer-key-small">Clave de respuestas (12.2): 1: a | 2: a | 3: a | 4: a | 5: a</p>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 12.3 -->
+    <!-- =================================================================== -->
+    <section class="lesson-section" id="leccion-12-3" aria-labelledby="title-12-3">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code">LECCIÓN 12.3 // PLANOS DE ARQUITECTURA</span>
+          <h2 class="lesson-title" id="title-12-3">Documentación del diseño de datos y servicios</h2>
+        </div>
+      </div>
+
+      <div class="split-pair">
+        <article class="lesson-part part-objective">
+          <h3 class="part-heading">🎯 Objetivo de la Misión <span class="part-tag">01</span></h3>
+          <p class="prose">
+            Documentar con claridad el modelo de datos de MongoDB y los servicios del backend, registrando <strong>colecciones</strong>, <strong>campos clave</strong>, <strong>índices</strong> y <strong>rutas</strong> con ejemplos reales para facilitar su mantenimiento y entrega.
+          </p>
+        </article>
+
+        <article class="lesson-part part-threat">
+          <h3 class="part-heading">☣️ Nivel de Amenaza <span class="part-tag">ALTO</span></h3>
+          <ul class="prose-list">
+            <li><strong>Trabajo en equipo sin ambigüedades:</strong> Evita adivinar si un identificador se llama <code>codigo_patrimonial</code> o <code>codigo_equipo</code>, o qué valores de estado son válidos.</li>
+            <li><strong>Soporte para auditoría y seguridad:</strong> Registrar índices existentes, reglas de validación y permisos facilita revisar el rendimiento y evitar borrar índices críticos por error.</li>
+            <li><strong>Entrega profesional:</strong> Permite sustentar con precisión las decisiones de modelado NoSQL, consultas y servicios construidos.</li>
+          </ul>
+        </article>
+      </div>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧬 Archivo de Investigación (Explicación) <span class="part-tag">02</span></h3>
+        <p class="prose">
+          Documentar un sistema es dejar un mapa claro y actualizado de cómo está construido para que cualquier compañero, un evaluador o tú mismo dentro de tres meses entienda qué hay en cada colección y cómo consumir cada servicio.
+        </p>
+        <div class="analogy-box">
+          <span class="analogy-label">Analogía de Campo: Plano Eléctrico y Manual del Edificio</span>
+          <p class="prose">
+            Entregar un edificio sin planos ni manual obliga a adivinar qué interruptor controla cada luz o dónde pasan las tuberías. Documentar datos y servicios equivale a entregar el plano de colecciones, qué significa cada campo, qué índices aceleran las búsquedas y cómo responde cada ruta.
+          </p>
+        </div>
+        <ul class="prose-list">
+          <li><strong>Documentación de datos:</strong> Nombre de cada colección, propósito, ejemplo real de documento, campos obligatorios o estados permitidos, e índices configurados.</li>
+          <li><strong>Documentación de servicios:</strong> Cada ruta o acción disponible, método y parámetros esperados, ejemplo de petición/respuesta, y reglas o errores frecuentes.</li>
+        </ul>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">💻 Terminal de Comandos (MongoDB · Extracción de Esquema) <span class="part-tag">04</span></h3>
+        <div class="terminal-box">
+          <div class="terminal-topbar">
+            <span class="terminal-title">MONGOSH // AUDITORÍA DE COLECCIONES E ÍNDICES</span>
+            <button type="button" class="btn-copy no-print" onclick="copyCode('code-12-3', this)">Copiar script</button>
+          </div>
+          <pre class="terminal-pre" id="code-12-3">// 1. Listar colecciones y estadísticas básicas de la base de datos
+db.getCollectionNames();
+db.stats();
+
+// 2. Obtener una muestra real de documento en equipos y prestamos
+db.equipos.findOne({}, { _id: 0 });
+db.prestamos.findOne({}, { _id: 0 });
+
+// 3. Consultar los índices definidos para documentar la estrategia de búsqueda
+db.equipos.getIndexes();
+db.prestamos.getIndexes();</pre>
+          <p class="terminal-caption">
+            Extrae directamente desde MongoDB la lista de colecciones, muestras reales sin <code>_id</code> y la definición exacta de índices activos en <code>equipos</code> y <code>prestamos</code>.
+          </p>
+        </div>
+
+        <!-- Inspector Interactivo de Ficha Técnica -->
+        <div class="sim-panel no-print" aria-label="Inspector de ficha técnica del sistema">
+          <div class="sim-controls">
+            <button type="button" class="btn-sim is-active" id="tab-doc-equipos" onclick="setDocTab('equipos')">Colección: equipos</button>
+            <button type="button" class="btn-sim" id="tab-doc-prestamos" onclick="setDocTab('prestamos')">Colección: prestamos</button>
+            <button type="button" class="btn-sim" id="tab-doc-rutas" onclick="setDocTab('rutas')">Rutas del Backend</button>
+          </div>
+          <div class="spec-table-wrap" id="doc-tab-content"></div>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🔐 Simulación de Campo (Ficha Técnica Breve) <span class="part-tag">05</span></h3>
+        <p class="prose">Reúne los datos reales de tu base de datos de inventario en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong>:</p>
+        <div class="exercise-steps">
+          <label class="step-item" for="step-12-3-1">
+            <input type="checkbox" class="step-checkbox" id="step-12-3-1" onchange="toggleStep('step-12-3-1')">
+            <span class="step-text"><strong>Paso 1 (Inventario de colecciones y muestras):</strong> Ejecuta <code>db.getCollectionNames()</code> y <code>db.equipos.findOne()</code> en Mongosh para anotar el nombre de cada colección y los campos presentes en un documento representativo.</span>
+          </label>
+          <label class="step-item" for="step-12-3-2">
+            <input type="checkbox" class="step-checkbox" id="step-12-3-2" onchange="toggleStep('step-12-3-2')">
+            <span class="step-text"><strong>Paso 2 (Registro de índices):</strong> Ejecuta <code>db.equipos.getIndexes()</code> y <code>db.prestamos.getIndexes()</code> y anota qué campos están indexados y por qué se eligieron.</span>
+          </label>
+          <label class="step-item" for="step-12-3-3">
+            <input type="checkbox" class="step-checkbox" id="step-12-3-3" onchange="toggleStep('step-12-3-3')">
+            <span class="step-text"><strong>Paso 3 (Ficha de servicios):</strong> Escribe un resumen con al menos tres rutas o servicios de tu proyecto (listar equipos disponibles, registrar préstamo y devolver préstamo), indicando propósito y datos de entrada/salida.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧟 Prueba de Supervivencia (Cuestionario) <span class="part-tag">06</span></h3>
+        <div class="quiz-grid" id="quiz-12-3"></div>
+        <p class="answer-key-small">Clave de respuestas (12.3): 1: a | 2: a | 3: a | 4: a | 5: a</p>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LECCIÓN 12.4 -->
+    <!-- =================================================================== -->
+    <section class="lesson-section" id="leccion-12-4" aria-labelledby="title-12-4">
+      <div class="lesson-header">
+        <div>
+          <span class="lesson-code">LECCIÓN 12.4 // DESPLIEGUE Y SUSTENTACIÓN</span>
+          <h2 class="lesson-title" id="title-12-4">Integración y presentación del proyecto final</h2>
+        </div>
+      </div>
+
+      <div class="split-pair">
+        <article class="lesson-part part-objective">
+          <h3 class="part-heading">🎯 Objetivo de la Misión <span class="part-tag">01</span></h3>
+          <p class="prose">
+            Integrar el modelado NoSQL, las consultas y agregaciones, la capa backend y las prácticas de validación y seguridad, logrando presentar y sustentar de forma ordenada y verificable el proyecto final.
+          </p>
+        </article>
+
+        <article class="lesson-part part-threat">
+          <h3 class="part-heading">☣️ Nivel de Amenaza <span class="part-tag">MÁXIMO</span></h3>
+          <ul class="prose-list">
+            <li><strong>Verificación de extremo a extremo:</strong> Comprueba que colecciones, reglas de validación, consultas eficientes y rutas del backend operen en armonía sin datos residuales de prueba.</li>
+            <li><strong>Defensa de arquitectura NoSQL:</strong> Permite explicar con solidez cómo se modelaron <code>equipos</code> y <code>prestamos</code>, cómo se evitan inconsistencias y cómo se protegen los datos.</li>
+            <li><strong>Entrega profesional:</strong> Deja el entorno ordenado, con datos limpios y evidencias verificables de funcionamiento.</li>
+          </ul>
+        </article>
+      </div>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧬 Archivo de Investigación (Explicación) <span class="part-tag">02</span></h3>
+        <p class="prose">
+          Integrar y presentar el proyecto final consiste en unir todas las piezas construidas a lo largo del curso —colecciones de documentos, consultas, reglas de validación, accesos y servidor— para demostrar que operan juntas sin tropiezos.
+        </p>
+        <div class="analogy-box">
+          <span class="analogy-label">Analogía de Campo: Ensayo General Antes del Estreno</span>
+          <p class="prose">
+            Cada actor ensayó su escena por separado, pero el estreno exige que luces, sonido, entradas y diálogos encajen en el orden correcto. Integrar y presentar es ejecutar ese recorrido completo explicando por qué cada decisión técnica tiene sentido.
+          </p>
+        </div>
+        <ul class="prose-list">
+          <li><strong>Recorrido de demostración claro:</strong> Muestra primero el estado inicial de los datos, ejecuta luego las operaciones principales (consultar, registrar, actualizar, resumir con agregaciones) y verifica el resultado limpio.</li>
+          <li><strong>Justificación técnica:</strong> Explica por qué elegiste cierta estructura de documentos, qué índices y filtros optimizan el rendimiento y cómo protegiste la integridad y seguridad.</li>
+        </ul>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">💻 Terminal de Comandos (MongoDB · Radiografía Final) <span class="part-tag">04</span></h3>
+        <div class="terminal-box">
+          <div class="terminal-topbar">
+            <span class="terminal-title">MONGOSH // AGREGACIONES DE CONTROL PRE-SUSTENTACIÓN</span>
+            <button type="button" class="btn-copy no-print" onclick="copyCode('code-12-4', this)">Copiar script</button>
+          </div>
+          <pre class="terminal-pre" id="code-12-4">// 1. Resumen de equipos por estado para la demostración inicial
+db.equipos.aggregate([
+  { $group: { _id: "$estado", total_equipos: { $sum: 1 } } },
+  { $sort: { _id: 1 } }
+]);
+
+// 2. Resumen de préstamos por estado actual
+db.prestamos.aggregate([
+  { $group: { _id: "$estado", total_prestamos: { $sum: 1 } } }
+]);
+
+// 3. Consulta de comprobación rápida de equipos disponibles
+db.equipos.find(
+  { estado: "Disponible" },
+  { _id: 0, codigo_patrimonial: 1, nombre: 1, estado: 1 }
+).limit(5);</pre>
+          <p class="terminal-caption">
+            Ejecuta dos agregaciones <code>$group</code> para obtener una radiografía consolidada del inventario y préstamos, combinada con una consulta acotada de detalle operativo.
+          </p>
+        </div>
+
+        <!-- Simulador de Radiografía $group con / sin registros basura -->
+        <div class="sim-panel no-print" aria-label="Simulador de radiografía de agregación">
+          <div class="sim-controls">
+            <div class="control-group">
+              <span class="control-label">Estado del Entorno antes de la Demo</span>
+              <div>
+                <button type="button" class="btn-sim is-active" id="sim4-clean" onclick="setSim4(true)">Entorno Limpio (Datos Reales)</button>
+                <button type="button" class="btn-sim is-danger" id="sim4-dirty" onclick="setSim4(false)">Con Datos Residuales de Prueba</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="agg-chart-box" style="min-height: 210px;">
+            <svg class="agg-svg" id="sim4-svg" viewBox="0 0 640 190" role="img" aria-label="Gráfico de agregación por estado de equipos y préstamos"></svg>
+          </div>
+          <p class="terminal-caption" id="sim4-caption">
+            Entorno verificado: los conteos de <code>$group</code> reflejan exclusivamente equipos reales (18 disponibles, 5 prestados, 2 en mantenimiento) y 5 préstamos activos sin residuos de prueba.
+          </p>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🔐 Simulación de Campo (Preparación de Sustentación) <span class="part-tag">05</span></h3>
+        <p class="prose">Prepara y comprueba tu entorno en <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> antes de presentar tu sistema:</p>
+        <div class="exercise-steps">
+          <label class="step-item" for="step-12-4-1">
+            <input type="checkbox" class="step-checkbox" id="step-12-4-1" onchange="toggleStep('step-12-4-1')">
+            <span class="step-text"><strong>Paso 1 (Limpieza de registros de prueba):</strong> Verifica con <code>db.prestamos.find()</code> y <code>db.equipos.find()</code> que no hayan quedado documentos temporales de pruebas anteriores alterando conteos o estados.</span>
+          </label>
+          <label class="step-item" for="step-12-4-2">
+            <input type="checkbox" class="step-checkbox" id="step-12-4-2" onchange="toggleStep('step-12-4-2')">
+            <span class="step-text"><strong>Paso 2 (Verificación de resumen y filtros):</strong> Ejecuta las consultas de conteo por estado y una consulta filtrada de préstamos activos (<code>db.prestamos.find({ estado: "Activo" })</code>) para confirmar la coherencia de los datos.</span>
+          </label>
+          <label class="step-item" for="step-12-4-3">
+            <input type="checkbox" class="step-checkbox" id="step-12-4-3" onchange="toggleStep('step-12-4-3')">
+            <span class="step-text"><strong>Paso 3 (Guion de sustentación):</strong> Organiza un guion breve cubriendo: estructura de colecciones, flujo consulta/préstamo/devolución, agregación o reporte, y medidas de validación y seguridad aplicadas.</span>
+          </label>
+        </div>
+      </article>
+
+      <article class="lesson-part">
+        <h3 class="part-heading">🧟 Prueba de Supervivencia (Cuestionario) <span class="part-tag">06</span></h3>
+        <div class="quiz-grid" id="quiz-12-4"></div>
+        <p class="answer-key-small">Clave de respuestas (12.4): 1: a | 2: a | 3: a | 4: a | 5: a</p>
+      </article>
+    </section>
+
+    <!-- SOURCE ATTRIBUTION FOOTER -->
+    <footer class="dossier-footer">
+      <strong>Fuente académica del contenido:</strong> Bases de Datos NoSQL (MongoDB) — Guía de Estudio Universitaria · Módulo III, Tema 12: Optimización, pruebas y documentación técnica (Lecciones 12.1, 12.2, 12.3 y 12.4). Proyecto de referencia: Sistema de Gestión de Inventario y Préstamos.
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZZES = {
+      '12-1': [
+        {
+          q: `1. ¿Qué beneficia aplicar una proyección de campos (indicando solo los campos necesarios) en una consulta desde el backend?`,
+          opts: [
+            `a) Reduce la cantidad de datos enviados por la red y procesados por la aplicación al omitir campos innecesarios.`,
+            `b) Elimina de forma permanente los campos omitidos dentro de la colección en MongoDB.`,
+            `c) Desactiva los índices creados previamente sobre la colección.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Para qué se combinan skip() y limit() en consultas de listados desde el backend?`,
+          opts: [
+            `a) Para paginar los resultados y entregar bloques acotados de documentos en lugar de cargar todos los registros de una sola vez.`,
+            `b) Para ordenar los documentos automáticamente en orden alfabético sin usar sort().`,
+            `c) Para crear copias de respaldo de cada documento consultado.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. Al revisar el plan de ejecución con explain("executionStats"), ¿qué indica habitualmente examinar muchos más documentos de los que finalmente se devuelven en una consulta filtrada?`,
+          opts: [
+            `a) Que la consulta está revisando documentos de más (por ejemplo, por falta de un índice adecuado o filtro poco selectivo) y puede optimizarse.`,
+            `b) Que la conexión con MongoDB está cerrada.`,
+            `c) Que el documento _id se ha duplicado en la colección.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. En el Sistema de Gestión de Inventario y Préstamos, ¿por qué conviene filtrar siempre por criterios claros (como estado: "Activo") en lugar de traer toda la colección prestamos sin filtro?`,
+          opts: [
+            `a) Porque evita leer y transferir registros históricos cerrados o irrelevantes cuando solo se necesitan los préstamos vigentes.`,
+            `b) Porque MongoDB prohíbe ejecutar find() sin filtros.`,
+            `c) Porque borra automáticamente los préstamos devueltos.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. ¿Qué método permite consultar los índices actuales de una colección en la consola de MongoDB?`,
+          opts: [
+            `a) db.coleccion.getIndexes()`,
+            `b) db.coleccion.drop()`,
+            `c) db.coleccion.insertMany()`
+          ],
+          correct: 0
+        }
+      ],
+      '12-2': [
+        {
+          q: `1. ¿Qué evalúan principalmente las pruebas funcionales en una aplicación conectada a MongoDB?`,
+          opts: [
+            `a) Que los flujos y operaciones cumplan los requisitos esperados en escenarios válidos y de error, dejando los datos en un estado coherente.`,
+            `b) Únicamente el diseño gráfico de los colores y fuentes en pantalla.`,
+            `c) La capacidad física del disco duro sin ejecutar consultas.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. En el flujo de préstamo y devolución del sistema de inventario, ¿qué validación de resultados debe comprobarse al registrar un préstamo activo?`,
+          opts: [
+            `a) Que exista el documento del préstamo con estado "Activo" y que el equipo correspondiente haya actualizado su estado a "Prestado".`,
+            `b) Que se borre la ficha del equipo de la colección equipos.`,
+            `c) Que todos los demás préstamos cambien a estado "Devuelto".`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. ¿Por qué es importante incluir casos de prueba negativos o de error (como intentar prestar un equipo ya prestado)?`,
+          opts: [
+            `a) Porque verifican que el sistema rechace operaciones inválidas y proteja la integridad de los datos ante situaciones reales.`,
+            `b) Porque permiten borrar índices sin usar comandos de administración.`,
+            `c) Porque evitan que se guarden fechas en los documentos.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Por qué conviene limpiar o revertir los registros ficticios creados durante una prueba funcional?`,
+          opts: [
+            `a) Para mantener la base de datos limpia y evitar que datos de prueba alteren reportes, conteos o pruebas posteriores.`,
+            `b) Porque MongoDB detiene el servidor si hay más de cinco documentos de prueba.`,
+            `c) Para desactivar los filtros en las consultas find().`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. ¿Qué consulta permite verificar cuántos préstamos activos existen para un código de equipo específico?`,
+          opts: [
+            `a) db.prestamos.countDocuments({ equipo_codigo: "...", estado: "Activo" })`,
+            `b) db.prestamos.getIndexes()`,
+            `c) db.prestamos.drop()`
+          ],
+          correct: 0
+        }
+      ],
+      '12-3': [
+        {
+          q: `1. ¿Cuál es el propósito principal de documentar el diseño de datos y los servicios de un proyecto con MongoDB?`,
+          opts: [
+            `a) Registrar de forma clara y verificable la estructura de colecciones, campos, índices y servicios para facilitar su uso, mantenimiento y evaluación.`,
+            `b) Reemplazar la necesidad de probar las consultas y los servicios en la base de datos.`,
+            `c) Borrar automáticamente los comentarios del código fuente.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Qué información conviene incluir al documentar una colección como prestamos?`,
+          opts: [
+            `a) Su propósito, descripción de campos clave, valores permitidos de estado, ejemplos reales de documentos e índices configurados.`,
+            `b) Únicamente el color del ícono en la interfaz de usuario.`,
+            `c) La contraseña del servidor en texto plano.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. ¿Cómo ayuda documentar los índices de una colección en el mantenimiento del sistema?`,
+          opts: [
+            `a) Permite saber qué búsquedas ya están respaldadas por índices y evitar duplicar índices innecesarios o borrar alguno crítico por error.`,
+            `b) Hace que MongoDB deje de guardar documentos en disco.`,
+            `c) Convierte automáticamente las consultas en agregaciones.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Por qué es buena práctica que los ejemplos de documentos y respuestas en la documentación reflejen la estructura real del sistema?`,
+          opts: [
+            `a) Porque evitan confusiones con nombres de campos o tipos de datos desactualizados al desarrollar, probar o integrar el proyecto.`,
+            `b) Porque impiden que se puedan hacer cambios en el futuro.`,
+            `c) Porque reducen el tamaño del archivo de base de datos a cero.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. ¿Qué comando en Mongosh permite listar los nombres de las colecciones actuales de la base de datos seleccionada?`,
+          opts: [
+            `a) db.getCollectionNames()`,
+            `b) db.dropDatabase()`,
+            `c) db.createUser()`
+          ],
+          correct: 0
+        }
+      ],
+      '12-4': [
+        {
+          q: `1. ¿Cuál es el objetivo principal de la etapa de integración y presentación del proyecto final?`,
+          opts: [
+            `a) Verificar el funcionamiento conjunto del sistema de punta a punta y sustentar con claridad las decisiones de diseño, datos, rendimiento y seguridad.`,
+            `b) Borrar la base de datos antes de mostrar los resultados.`,
+            `c) Presentar únicamente diapositivas sin comprobar el funcionamiento de los datos y servicios.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Por qué conviene revisar los conteos y estados de equipos y prestamos antes de iniciar una demostración?`,
+          opts: [
+            `a) Para asegurar que no haya datos residuales de pruebas que distorsionen los resultados ni estados incoherentes durante la exposición.`,
+            `b) Para desactivar los índices justo antes de consultar.`,
+            `c) Porque MongoDB exige reiniciar el servidor tras cada consulta.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. Al sustentar el diseño de datos del Sistema de Gestión de Inventario y Préstamos, ¿qué resulta clave explicar?`,
+          opts: [
+            `a) Cómo se estructuran las colecciones y documentos, qué reglas o validaciones protegen la integridad y cómo se consultan con eficiencia.`,
+            `b) Solo el nombre del editor de texto utilizado para escribir el código.`,
+            `c) Por qué no se revisaron los casos de error.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Qué aporta combinar una consulta filtrada de disponibilidad con una agregación de resumen durante la demostración?`,
+          opts: [
+            `a) Permite mostrar tanto el detalle operativo de registros concretos como una visión consolidada del estado general del inventario y préstamos.`,
+            `b) Elimina los documentos que no coinciden con la agregación.`,
+            `c) Reemplaza la necesidad de tener colecciones en la base de datos.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. ¿Qué práctica favorece una entrega profesional al cerrar el proyecto?`,
+          opts: [
+            `a) Contar con datos limpios y coherentes, documentación clara de colecciones y servicios, y evidencias de pruebas funcionales y de seguridad.`,
+            `b) Dejar contraseñas o cadenas sensibles expuestas en archivos públicos.`,
+            `c) Omitir la verificación de estados tras simular una operación.`
+          ],
+          correct: 0
+        }
+      ]
+    };
+
+    const appState = {
+      answers: {},
+      steps: {},
+      sim1: { index: true, proj: true, limit: true },
+      sim2Step: 1,
+      docTab: `equipos`,
+      sim4Clean: true
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (e) {
+          /* fail silently inside sandbox */
+        }
+      }
+    }
+
+    function updateTelemetryHUD() {
+      let correctCount = 0;
+      Object.keys(QUIZZES).forEach(function(lessonKey) {
+        QUIZZES[lessonKey].forEach(function(item, idx) {
+          const k = lessonKey + `-` + idx;
+          if (appState.answers[k] === item.correct) {
+            correctCount += 1;
+          }
+        });
+      });
+
+      const stepIds = [
+        `step-12-1-1`, `step-12-1-2`, `step-12-1-3`,
+        `step-12-2-1`, `step-12-2-2`, `step-12-2-3`,
+        `step-12-3-1`, `step-12-3-2`, `step-12-3-3`,
+        `step-12-4-1`, `step-12-4-2`, `step-12-4-3`
+      ];
+      let stepsCount = 0;
+      stepIds.forEach(function(id) {
+        if (appState.steps[id]) stepsCount += 1;
+      });
+
+      const quizEl = document.getElementById(`hud-quiz-score`);
+      if (quizEl) quizEl.textContent = correctCount + ` / 20 aciertos`;
+
+      const stepsEl = document.getElementById(`hud-steps-done`);
+      if (stepsEl) stepsEl.textContent = stepsCount + ` / 12 pasos`;
+
+      const statusEl = document.getElementById(`hud-containment`);
+      if (statusEl) {
+        if (correctCount === 20 && stepsCount === 12) {
+          statusEl.textContent = `AUTORIZACIÓN COMPLETA`;
+          statusEl.className = `telemetry-value`;
+        } else if (correctCount >= 10 || stepsCount >= 4) {
+          statusEl.textContent = `VALIDACIÓN ACTIVA`;
+          statusEl.className = `telemetry-value`;
+        } else {
+          statusEl.textContent = `EN PROGRESO`;
+          statusEl.className = `telemetry-value is-red`;
+        }
+      }
+    }
+
+    function renderQuizzes() {
+      Object.keys(QUIZZES).forEach(function(lessonKey) {
+        const container = document.getElementById(`quiz-` + lessonKey);
+        if (!container) return;
+        container.innerHTML = ``;
+
+        QUIZZES[lessonKey].forEach(function(item, qIdx) {
+          const card = document.createElement(`div`);
+          card.className = `quiz-card`;
+
+          const qP = document.createElement(`p`);
+          qP.className = `quiz-question`;
+          qP.textContent = item.q;
+          card.appendChild(qP);
+
+          const optsWrap = document.createElement(`div`);
+          optsWrap.className = `quiz-options`;
+
+          const fb = document.createElement(`div`);
+          fb.className = `quiz-feedback`;
+          fb.id = `fb-` + lessonKey + `-` + qIdx;
+
+          const savedChoice = appState.answers[lessonKey + `-` + qIdx];
+
+          item.opts.forEach(function(optText, optIdx) {
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            btn.className = `quiz-opt`;
+            btn.dataset.lesson = lessonKey;
+            btn.dataset.qidx = String(qIdx);
+            btn.dataset.oidx = String(optIdx);
+
+            const prefix = optText.slice(0, 2);
+            const rest = optText.slice(3);
+
+            const letterSpan = document.createElement(`span`);
+            letterSpan.className = `opt-letter`;
+            letterSpan.textContent = prefix;
+
+            const textSpan = document.createElement(`span`);
+            textSpan.textContent = rest;
+
+            btn.appendChild(letterSpan);
+            btn.appendChild(textSpan);
+
+            if (savedChoice !== undefined) {
+              if (savedChoice === optIdx) {
+                btn.classList.add(optIdx === item.correct ? `is-correct` : `is-wrong`);
+              }
+            }
+
+            btn.onclick = function() {
+              selectQuizAnswer(lessonKey, qIdx, optIdx);
+            };
+            optsWrap.appendChild(btn);
+          });
+
+          if (savedChoice !== undefined) {
+            if (savedChoice === item.correct) {
+              fb.textContent = `VERIFICACIÓN SUPERADA: Respuesta correcta.`;
+              fb.classList.add(`is-ok`);
+            } else {
+              fb.textContent = `ALERTA DE CONTENCIÓN: Revisa la clave e intenta nuevamente.`;
+              fb.classList.add(`is-err`);
+            }
+          }
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function selectQuizAnswer(lessonKey, qIdx, optIdx) {
+      const key = lessonKey + `-` + qIdx;
+      appState.answers[key] = optIdx;
+      const item = QUIZZES[lessonKey][qIdx];
+      const container = document.getElementById(`quiz-` + lessonKey);
+      if (container) {
+        const btns = container.querySelectorAll(`button[data-qidx="` + qIdx + `"]`);
+        btns.forEach(function(b) {
+          b.classList.remove(`is-correct`, `is-wrong`);
+          const bIdx = Number(b.dataset.oidx);
+          if (bIdx === optIdx) {
+            b.classList.add(bIdx === item.correct ? `is-correct` : `is-wrong`);
+          }
+        });
+      }
+      const fb = document.getElementById(`fb-` + lessonKey + `-` + qIdx);
+      if (fb) {
+        fb.classList.remove(`is-ok`, `is-err`);
+        if (optIdx === item.correct) {
+          fb.textContent = `VERIFICACIÓN SUPERADA: Respuesta correcta.`;
+          fb.classList.add(`is-ok`);
+        } else {
+          fb.textContent = `ALERTA DE CONTENCIÓN: Revisa la clave e intenta nuevamente.`;
+          fb.classList.add(`is-err`);
+        }
+      }
+      updateTelemetryHUD();
+      persistState();
+    }
+
+    function toggleStep(stepId) {
+      const cb = document.getElementById(stepId);
+      if (!cb) return;
+      appState.steps[stepId] = Boolean(cb.checked);
+      const label = cb.closest(`.step-item`);
+      if (label) {
+        if (cb.checked) label.classList.add(`is-done`);
+        else label.classList.remove(`is-done`);
+      }
+      updateTelemetryHUD();
+      persistState();
+    }
+
+    function applyStepsUI() {
+      Object.keys(appState.steps).forEach(function(id) {
+        const cb = document.getElementById(id);
+        if (!cb) return;
+        cb.checked = Boolean(appState.steps[id]);
+        const label = cb.closest(`.step-item`);
+        if (label) {
+          if (cb.checked) label.classList.add(`is-done`);
+          else label.classList.remove(`is-done`);
+        }
+      });
+    }
+
+    function copyCode(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const txt = pre.textContent || ``;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(txt).then(function() {
+          btn.textContent = `¡Copiado!`;
+          setTimeout(function() { btn.textContent = `Copiar script`; }, 1400);
+        }).catch(function() {
+          btn.textContent = `Listo`;
+          setTimeout(function() { btn.textContent = `Copiar script`; }, 1400);
+        });
+      }
+    }
+
+    /* Simulador 12.1 */
+    function setSim1(prop, val) {
+      appState.sim1[prop] = val;
+      renderSim1();
+      persistState();
+    }
+
+    function renderSim1() {
+      const s = appState.sim1;
+      const toggleBtn = function(idOn, idOff, active) {
+        const onEl = document.getElementById(idOn);
+        const offEl = document.getElementById(idOff);
+        if (onEl) onEl.classList.toggle(`is-active`, active);
+        if (offEl) offEl.classList.toggle(`is-active`, !active);
+      };
+      toggleBtn(`sim1-idx-on`, `sim1-idx-off`, s.index);
+      toggleBtn(`sim1-proj-on`, `sim1-proj-off`, s.proj);
+      toggleBtn(`sim1-lim-on`, `sim1-lim-off`, s.limit);
+
+      const nReturned = s.limit ? 10 : 120;
+      const totalExamined = s.index ? nReturned : 2400;
+      const kbPerDoc = s.proj ? 0.18 : 2.4;
+      const payloadKB = (nReturned * kbPerDoc).toFixed(1);
+
+      const stageEl = document.getElementById(`sim1-stage`);
+      const examEl = document.getElementById(`sim1-examined`);
+      const retEl = document.getElementById(`sim1-returned`);
+      const payEl = document.getElementById(`sim1-payload`);
+      const barEl = document.getElementById(`sim1-bar-examined`);
+      const diagEl = document.getElementById(`sim1-diagnosis`);
+
+      if (stageEl) {
+        stageEl.textContent = s.index ? `IXSCAN` : `COLLSCAN`;
+        stageEl.className = s.index ? `metric-tile-val` : `metric-tile-val is-danger`;
+      }
+      if (examEl) {
+        examEl.textContent = String(totalExamined);
+        examEl.className = totalExamined > nReturned * 2 ? `metric-tile-val is-danger` : `metric-tile-val`;
+      }
+      if (retEl) retEl.textContent = String(nReturned);
+      if (payEl) {
+        payEl.textContent = payloadKB + ` KB`;
+        payEl.className = Number(payloadKB) > 20 ? `metric-tile-val is-warn` : `metric-tile-val`;
+      }
+      if (barEl) {
+        const pct = Math.min(100, Math.max(4, Math.round((totalExamined / 2400) * 100)));
+        barEl.style.width = pct + `%`;
+        barEl.className = s.index ? `bar-fill` : `bar-fill is-danger`;
+      }
+      if (diagEl) {
+        if (s.index && s.proj && s.limit) {
+          diagEl.textContent = `Diagnóstico óptimo: MongoDB examina exactamente ` + nReturned + ` documentos mediante índice (IXSCAN) y transfiere apenas ` + payloadKB + ` KB con proyección de 4 campos.`;
+        } else if (!s.index) {
+          diagEl.textContent = `Alerta de rendimiento: COLLSCAN obliga a revisar los 2,400 documentos uno por uno para devolver ` + nReturned + `. Crea un índice sobre estado y categoria.`;
+        } else {
+          diagEl.textContent = `Optimización parcial: tienes índice activo, pero sin proyección o sin limit(10) aumentas el tráfico innecesario a ` + payloadKB + ` KB por petición.`;
+        }
+      }
+    }
+
+    /* Simulador 12.2 */
+    function setSim2Step(step) {
+      appState.sim2Step = step;
+      renderSim2();
+      persistState();
+    }
+
+    function renderSim2() {
+      const step = appState.sim2Step || 1;
+      for (let i = 1; i <= 4; i++) {
+        const b = document.getElementById(`sim2-btn-` + i);
+        if (b) b.classList.toggle(`is-active`, i === step);
+      }
+      const banner = document.getElementById(`sim2-banner`);
+      const docEq = document.getElementById(`sim2-doc-equipo`);
+      const docPr = document.getElementById(`sim2-doc-prestamo`);
+      if (!banner || !docEq || !docPr) return;
+
+      banner.classList.remove(`is-alert`);
+      if (step === 1) {
+        banner.textContent = `PASO 1: Equipo INV-PRJ-005 verificado como "Disponible". Listo para iniciar prueba funcional.`;
+        docEq.textContent = `{\n  "codigo_patrimonial": "INV-PRJ-005",\n  "nombre": "Proyector Láser Lab-B",\n  "estado": "Disponible"\n}`;
+        docPr.textContent = `// Sin documento de prueba activo\nnull`;
+      } else if (step === 2) {
+        banner.textContent = `PASO 2 (CAMINO FELIZ): Préstamo PREST-FUNC-001 registrado como "Activo" y equipo sincronizado a "Prestado".`;
+        docEq.textContent = `{\n  "codigo_patrimonial": "INV-PRJ-005",\n  "nombre": "Proyector Láser Lab-B",\n  "estado": "Prestado"\n}`;
+        docPr.textContent = `{\n  "codigo_prestamo": "PREST-FUNC-001",\n  "equipo_codigo": "INV-PRJ-005",\n  "estado": "Activo"\n}`;
+      } else if (step === 3) {
+        banner.classList.add(`is-alert`);
+        banner.textContent = `CASO NEGATIVO BLOQUEADO: Se intentó prestar INV-PRJ-005 estando "Prestado". Regla de negocio rechazó la operación (0 duplicados activos).`;
+        docEq.textContent = `{\n  "codigo_patrimonial": "INV-PRJ-005",\n  "nombre": "Proyector Láser Lab-B",\n  "estado": "Prestado"\n}`;
+        docPr.textContent = `{\n  "codigo_prestamo": "PREST-FUNC-001",\n  "equipo_codigo": "INV-PRJ-005",\n  "estado": "Activo"\n}\n// countDocuments({ equipo_codigo: "INV-PRJ-005", estado: "Activo" }) === 1`;
+      } else {
+        banner.textContent = `PASO 4 (DEVOLUCIÓN Y LIMPIEZA): Préstamo marcado "Devuelto", equipo restaurado a "Disponible" y registro de prueba eliminado.`;
+        docEq.textContent = `{\n  "codigo_patrimonial": "INV-PRJ-005",\n  "nombre": "Proyector Láser Lab-B",\n  "estado": "Disponible"\n}`;
+        docPr.textContent = `// deleteOne({ codigo_prestamo: "PREST-FUNC-001" })\n// Colección restaurada al estado limpio`;
+      }
+    }
+
+    /* Inspector 12.3 */
+    function setDocTab(tab) {
+      appState.docTab = tab;
+      renderDocTab();
+      persistState();
+    }
+
+    function renderDocTab() {
+      const tab = appState.docTab || `equipos`;
+      [`equipos`, `prestamos`, `rutas`].forEach(function(t) {
+        const b = document.getElementById(`tab-doc-` + t);
+        if (b) b.classList.toggle(`is-active`, t === tab);
+      });
+      const wrap = document.getElementById(`doc-tab-content`);
+      if (!wrap) return;
+
+      if (tab === `equipos`) {
+        wrap.innerHTML = `<table class="spec-table">
+          <thead><tr><th>Campo</th><th>Tipo / Regla</th><th>Descripción e Índice</th></tr></thead>
+          <tbody>
+            <tr><td><code>codigo_patrimonial</code></td><td>String (Único)</td><td>Identificador institucional del equipo. Índice único ascendente.</td></tr>
+            <tr><td><code>nombre</code></td><td>String (Obligatorio)</td><td>Nombre descriptivo del hardware o dispositivo.</td></tr>
+            <tr><td><code>categoria</code></td><td>String</td><td>Clasificación (ej. Laptop, Proyector). Índice compuesto con <code>estado</code>.</td></tr>
+            <tr><td><code>estado</code></td><td>Enum permitido</td><td>Valores válidos: <code>"Disponible"</code>, <code>"Prestado"</code>, <code>"En mantenimiento"</code>.</td></tr>
+            <tr><td><code>ubicacion</code></td><td>String</td><td>Laboratorio o área asignada del equipo.</td></tr>
+          </tbody>
+        </table>`;
+      } else if (tab === `prestamos`) {
+        wrap.innerHTML = `<table class="spec-table">
+          <thead><tr><th>Campo</th><th>Tipo / Regla</th><th>Descripción e Índice</th></tr></thead>
+          <tbody>
+            <tr><td><code>codigo_prestamo</code></td><td>String (Único)</td><td>Folio único de movimiento (ej. <code>PREST-2026-014</code>).</td></tr>
+            <tr><td><code>equipo_codigo</code></td><td>String (Referencia)</td><td>Referencia a <code>codigo_patrimonial</code>. Índice para validar duplicados activos.</td></tr>
+            <tr><td><code>estado</code></td><td>Enum permitido</td><td>Valores válidos: <code>"Activo"</code>, <code>"Devuelto"</code>.</td></tr>
+            <tr><td><code>fecha_salida</code></td><td>ISODate</td><td>Marca temporal de entrega del equipo al solicitante.</td></tr>
+          </tbody>
+        </table>`;
+      } else {
+        wrap.innerHTML = `<table class="spec-table">
+          <thead><tr><th>Servicio / Ruta</th><th>Entrada Esperada</th><th>Salida y Regla de Control</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /equipos/disponibles</code></td><td><code>categoria</code>, <code>pagina</code>, <code>tamanoPagina</code></td><td>Devuelve bloques paginados con proyección de 4 campos ordenados por código.</td></tr>
+            <tr><td><code>POST /prestamos</code></td><td><code>codigo_prestamo</code>, <code>equipo_codigo</code></td><td>Verifica equipo <code>"Disponible"</code>; inserta préstamo <code>"Activo"</code> y cambia equipo a <code>"Prestado"</code>.</td></tr>
+            <tr><td><code>PATCH /prestamos/:codigo/devolver</code></td><td><code>codigo_prestamo</code></td><td>Cambia préstamo a <code>"Devuelto"</code> y restaura equipo a <code>"Disponible"</code>.</td></tr>
+          </tbody>
+        </table>`;
+      }
+    }
+
+    /* Simulador 12.4 SVG Chart */
+    function setSim4(isClean) {
+      appState.sim4Clean = isClean;
+      renderSim4();
+      persistState();
+    }
+
+    function renderSim4() {
+      const clean = appState.sim4Clean !== false;
+      const bClean = document.getElementById(`sim4-clean`);
+      const bDirty = document.getElementById(`sim4-dirty`);
+      if (bClean) bClean.classList.toggle(`is-active`, clean);
+      if (bDirty) bDirty.classList.toggle(`is-active`, !clean);
+
+      const svg = document.getElementById(`sim4-svg`);
+      const cap = document.getElementById(`sim4-caption`);
+      if (!svg || !cap) return;
+
+      const rows = clean ? [
+        { label: `equipos · Disponible`, val: 18, max: 25, color: `var(--secondary)` },
+        { label: `equipos · Prestado`, val: 5, max: 25, color: `var(--data-3)` },
+        { label: `equipos · En mantenimiento`, val: 2, max: 25, color: `var(--data-4)` },
+        { label: `prestamos · Activo`, val: 5, max: 25, color: `var(--primary)` }
+      ] : [
+        { label: `equipos · Disponible`, val: 16, max: 25, color: `var(--secondary)` },
+        { label: `equipos · Prestado (incl. prueba)`, val: 7, max: 25, color: `var(--primary)` },
+        { label: `equipos · En mantenimiento`, val: 2, max: 25, color: `var(--data-4)` },
+        { label: `prestamos · Activo (2 basura)`, val: 7, max: 25, color: `var(--primary)` }
+      ];
+
+      let svgContent = ``;
+      rows.forEach(function(r, idx) {
+        const y = 16 + idx * 44;
+        const barW = Math.round((r.val / r.max) * 320);
+        svgContent += `<text x="10" y="` + (y + 18) + `" fill="var(--on-surface)" font-family="var(--font-label)" font-size="13">` + r.label + `</text>`;
+        svgContent += `<rect x="255" y="` + (y + 4) + `" width="320" height="18" rx="3" fill="var(--surface-container-high)"/>`;
+        svgContent += `<rect x="255" y="` + (y + 4) + `" width="` + barW + `" height="18" rx="3" fill="` + r.color + `"/>`;
+        svgContent += `<text x="588" y="` + (y + 18) + `" fill="var(--on-surface)" font-family="var(--font-label)" font-size="14" font-weight="700">` + r.val + `</text>`;
+      });
+      svg.innerHTML = svgContent;
+
+      if (clean) {
+        cap.textContent = `Entorno verificado: los conteos de $group reflejan exclusivamente equipos reales (18 disponibles, 5 prestados, 2 en mantenimiento) y 5 préstamos activos sin residuos de prueba.`;
+      } else {
+        cap.textContent = `Inconsistencia detectada: 2 documentos temporales de prueba no eliminados inflaron prestamos activos a 7 y desajustaron el resumen en plena sustentación.`;
+      }
+    }
+
+    function resetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reiniciar progreso`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reiniciar progreso`;
+
+      appState.answers = {};
+      appState.steps = {};
+      appState.sim1 = { index: true, proj: true, limit: true };
+      appState.sim2Step = 1;
+      appState.docTab = `equipos`;
+      appState.sim4Clean = true;
+
+      const allBoxes = document.querySelectorAll(`.step-checkbox`);
+      allBoxes.forEach(function(cb) {
+        cb.checked = false;
+        const lbl = cb.closest(`.step-item`);
+        if (lbl) lbl.classList.remove(`is-done`);
+      });
+
+      renderQuizzes();
+      renderSim1();
+      renderSim2();
+      renderDocTab();
+      renderSim4();
+      updateTelemetryHUD();
+      persistState();
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.steps) appState.steps = saved.steps;
+            if (saved.sim1) appState.sim1 = saved.sim1;
+            if (saved.sim2Step) appState.sim2Step = saved.sim2Step;
+            if (saved.docTab) appState.docTab = saved.docTab;
+            if (typeof saved.sim4Clean === `boolean`) appState.sim4Clean = saved.sim4Clean;
+          }
+        } catch (e) {
+          /* ignore load error */
+        }
+      }
+
+      renderQuizzes();
+      applyStepsUI();
+      renderSim1();
+      renderSim2();
+      renderDocTab();
+      renderSim4();
+      updateTelemetryHUD();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 12</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

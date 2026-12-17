@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="neon_noir">
+  <title>Módulo III · Tema 9: Fundamentos de Integración Backend y MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Neon Noir base + 2. Resident Evil / Umbrella tactical palette adaptation */
+      --background: #08090c;
+      --surface-container-low: #0d1015;
+      --surface-container: #13171e;
+      --surface-container-high: #1b212b;
+
+      --on-surface: #e8edf2;
+      --on-surface-variant: #a2aebc;
+
+      --outline: #3f4b5c;
+      --outline-variant: #252d39;
+
+      /* Sangriento / rojo neón y verde biohazard */
+      --primary: #ff3b53;
+      --on-primary: #1a0004;
+      --primary-container: #6e0d1c;
+      --on-primary-container: #ffe6ea;
+      --secondary: #39ff88;
+      --on-secondary: #031f0d;
+      --secondary-container: #0c3b20;
+      --tertiary: #f5c43d;
+      --error: #ff4d4d;
+      --on-error: #1a0000;
+
+      /* Series de datos */
+      --data-1: #ff3b53;
+      --data-2: #39ff88;
+      --data-3: #f5c43d;
+      --data-4: #7aa7ff;
+      --data-context: #667385;
+
+      /* Tipografía */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Forma mecanizada táctica */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.5rem;
+
+      /* Efectos Neon Noir / Tactical HUD */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 30%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 38%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 65%, transparent);
+      --bio-border: 1px solid color-mix(in srgb, var(--secondary) 38%, transparent);
+      --bio-border-lit: 1px solid color-mix(in srgb, var(--secondary) 65%, transparent);
+      --neon-inset: inset 0 0 14px color-mix(in srgb, var(--primary) 10%, transparent);
+      --bio-inset: inset 0 0 14px color-mix(in srgb, var(--secondary) 8%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );
+
+      /* 3. Tokens compartidos */
+      --positive: var(--secondary);
+      --warning: var(--tertiary);
+      --focus: var(--secondary);
+
+      /* Escala tipográfica Narrative */
+      --display-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.125rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Escala de espaciado (base 4pt) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Hero / Dossier Header */
+    .dossier-header {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset), var(--glow-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .dossier-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0 0 var(--space-sm) 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .dossier-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+    .dossier-title .accent-blood {
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+    }
+
+    .dossier-lede {
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    /* Tactical Telemetry Panel */
+    .telemetry-panel {
+      background: var(--surface-container-low);
+      border: var(--bio-border);
+      box-shadow: var(--bio-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .telemetry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .telemetry-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .telemetry-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      border: var(--bio-border);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      text-transform: uppercase;
+    }
+
+    .telemetry-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-box {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .metric-val {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.1;
+      margin-top: var(--space-xs);
+    }
+    .metric-val.is-bio {
+      color: var(--secondary);
+    }
+
+    .umbrella-emblem {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    /* Navigation Index Strip */
+    .hud-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .hud-nav-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      text-align: left;
+      color: var(--on-surface);
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      text-decoration: none;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-nav-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      transform: translateY(-2px);
+    }
+
+    .hud-nav-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .hud-nav-score {
+      color: var(--secondary);
+      font-weight: 700;
+    }
+
+    .hud-nav-title {
+      font-family: var(--font-headline);
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    /* Lesson Container (.leccion for print page-break) */
+    .leccion {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset), var(--glow-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .leccion.is-bio {
+      border: var(--bio-border);
+      box-shadow: var(--bio-inset), var(--glow-secondary);
+    }
+
+    .leccion-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: 1px solid var(--outline);
+      padding-bottom: var(--space-md);
+    }
+
+    .leccion-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      margin-bottom: var(--space-xs);
+    }
+
+    .leccion.is-bio .leccion-kicker {
+      color: var(--secondary);
+    }
+
+    .leccion-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .leccion-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+    }
+
+    /* 6 Tactical Card Grid inside each lesson */
+    .tactical-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .tactical-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    .tactical-card.is-objective {
+      grid-column: span 5;
+      border-left: 3px solid var(--primary);
+    }
+    .tactical-card.is-importance {
+      grid-column: span 7;
+      border-left: 3px solid var(--tertiary);
+    }
+    .tactical-card.is-analogy {
+      grid-column: span 12;
+      border-left: 3px solid var(--secondary);
+    }
+    .tactical-card.is-code {
+      grid-column: span 7;
+      border-color: var(--outline);
+    }
+    .tactical-card.is-exercise {
+      grid-column: span 5;
+      border-left: 3px solid var(--secondary);
+    }
+    .tactical-card.is-quiz {
+      grid-column: span 12;
+      border: var(--neon-border);
+      background: var(--surface-container-low);
+    }
+
+    .card-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .card-code-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-left: auto;
+    }
+
+    .tactical-card p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface);
+    }
+
+    .tactical-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .tactical-list li strong {
+      color: var(--secondary);
+    }
+    .is-importance .tactical-list li strong {
+      color: var(--tertiary);
+    }
+
+    /* Inline code */
+    code {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      padding: 0.1rem 0.35rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+
+    /* Interactive Diagram & Analogy Panels */
+    .analogy-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    @container (max-width: 680px) {
+      .analogy-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sim-box {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn-tactical {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-tactical:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-tactical.is-active {
+      background: var(--secondary-container);
+      border-color: var(--secondary);
+      color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-tactical.is-danger.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      box-shadow: var(--glow-primary);
+    }
+
+    .sim-flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .sim-node {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .sim-node.is-ok {
+      border-color: var(--secondary);
+      box-shadow: var(--bio-inset);
+    }
+    .sim-node.is-blocked {
+      border-color: var(--primary);
+      box-shadow: var(--neon-inset);
+    }
+    .sim-node.is-warn {
+      border-color: var(--tertiary);
+    }
+
+    .sim-node-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .sim-node-body {
+      font-size: 0.875rem;
+      line-height: 1.4;
+      color: var(--on-surface);
+    }
+
+    .sim-console {
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      color: var(--secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .sim-console.is-alert {
+      color: var(--primary);
+    }
+    .sim-console.is-warn {
+      color: var(--tertiary);
+    }
+
+    /* Code Terminal Block */
+    .terminal-wrap {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-bar {
+      background: var(--surface-container-high);
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-xs) var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .terminal-filename {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .btn-copy {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--secondary);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-copy:hover {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .terminal-code {
+      margin: 0;
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      tab-size: 2;
+    }
+
+    .tok-kw { color: var(--primary); font-weight: 700; }
+    .tok-fn { color: var(--secondary); }
+    .tok-str { color: var(--tertiary); }
+    .tok-com { color: var(--on-surface-variant); font-style: italic; }
+
+    .code-explain {
+      font-size: 0.92rem;
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    /* Practical Exercise Checklist */
+    .exercise-steps {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .step-check {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      min-height: 44px;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-check:hover {
+      border-color: var(--secondary);
+    }
+
+    .step-check.is-done {
+      border-color: var(--secondary);
+      background: color-mix(in srgb, var(--secondary-container) 40%, var(--surface-container));
+    }
+
+    .step-check input[type="checkbox"] {
+      margin-top: 0.25rem;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--secondary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .step-text {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+
+    /* Interactive Quiz */
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .quiz-score-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      border: var(--bio-border);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+
+    .quiz-questions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt {
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      line-height: 1.38;
+      text-align: left;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+
+    .quiz-opt.is-correct {
+      border-color: var(--secondary);
+      background: var(--secondary-container);
+      color: var(--on-surface);
+    }
+
+    .quiz-opt.is-wrong {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .opt-letter {
+      font-family: var(--font-label);
+      font-weight: 700;
+      color: var(--tertiary);
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 1.2em;
+      color: var(--on-surface-variant);
+    }
+    .quiz-feedback.is-ok { color: var(--secondary); }
+    .quiz-feedback.is-err { color: var(--primary); }
+
+    .answer-key {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      border-top: 1px dashed var(--outline-variant);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-xs);
+      letter-spacing: 0.04em;
+    }
+
+    /* Footer */
+    .dossier-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Responsive mobile breakpoint */
+    @media (max-width: 900px) {
+      .dossier-header {
+        grid-template-columns: 1fr;
+      }
+      .hud-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tactical-card.is-objective,
+      .tactical-card.is-importance,
+      .tactical-card.is-code,
+      .tactical-card.is-exercise {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .dossier-header,
+      .leccion {
+        padding: var(--space-md);
+      }
+      .hud-nav {
+        grid-template-columns: 1fr;
+      }
+      .sim-flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media print {
+      .leccion { page-break-after: always; }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--primary:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#0b6e5f;--on-secondary:#ffffff;--secondary-container:#e0f3ec;--tertiary:#855600;--error:#b3261e;--on-error:#ffffff;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#1d5f99;--data-context:#45554d;--scanlines:repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.dossier-lede,.telemetry-panel,.hud-nav{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Tactical Dossier Header -->
+    <header class="dossier-header">
+      <div>
+        <p class="dossier-kicker">
+          <svg class="umbrella-emblem" viewBox="0 0 64 64" aria-hidden="true">
+            <polygon points="32,4 52,12 60,32 52,52 32,60 12,52 4,32 12,12" fill="none" stroke="var(--primary)" stroke-width="2.5"></polygon>
+            <polygon points="32,32 12,12 32,4" fill="var(--primary)"></polygon>
+            <polygon points="32,32 52,12 60,32" fill="var(--primary)"></polygon>
+            <polygon points="32,32 52,52 32,60" fill="var(--primary)"></polygon>
+            <polygon points="32,32 12,52 4,32" fill="var(--primary)"></polygon>
+            <circle cx="32" cy="32" r="5" fill="var(--background)" stroke="var(--secondary)" stroke-width="2"></circle>
+          </svg>
+          EXPEDIENTE TÁCTICO · MÓDULO III · TEMA 9
+        </p>
+        <h1 class="dossier-title">
+          Fundamentos de Integración <span class="accent-blood">Backend</span> y MongoDB
+        </h1>
+        <p class="dossier-lede">
+          Guía visual interactiva del <strong>Sistema de Gestión de Inventario y Préstamos</strong>. Explora las cuatro capas críticas que protegen, conectan y coordinan el flujo de datos entre el navegador, Node.js/Express.js y las colecciones <code>equipos</code> y <code>prestamos</code>.
+        </p>
+      </div>
+
+      <aside class="telemetry-panel" aria-label="Telemetría de progreso">
+        <div class="telemetry-top">
+          <span class="telemetry-label">ESTADO DE MISIÓN</span>
+          <span class="telemetry-status" id="mission-status">ENLACE ACTIVO</span>
+        </div>
+        <div class="telemetry-metrics">
+          <div class="metric-box">
+            <div class="telemetry-label">QUIZ GLOBAL</div>
+            <div class="metric-val is-bio" id="global-quiz-score">0 / 20</div>
+          </div>
+          <div class="metric-box">
+            <div class="telemetry-label">PRÁCTICAS</div>
+            <div class="metric-val" id="global-steps-score">0 / 12</div>
+          </div>
+        </div>
+        <div class="sim-controls">
+          <button type="button" class="btn-tactical" id="btn-reset-all" onclick="handleResetProgress(this)">
+            Reiniciar bitácora
+          </button>
+        </div>
+      </aside>
+    </header>
+
+    <!-- Quick Tactical HUD Navigation -->
+    <nav class="hud-nav" aria-label="Índice de lecciones">
+      <a class="hud-nav-card" href="#leccion-9-1">
+        <span class="hud-nav-code">LECCIÓN 9.1 <span class="hud-nav-score" id="nav-score-9-1">0/5</span></span>
+        <span class="hud-nav-title">¿Qué es un Backend y para qué sirve?</span>
+      </a>
+      <a class="hud-nav-card" href="#leccion-9-2">
+        <span class="hud-nav-code">LECCIÓN 9.2 <span class="hud-nav-score" id="nav-score-9-2">0/5</span></span>
+        <span class="hud-nav-title">¿Cómo se comunica una app con MongoDB?</span>
+      </a>
+      <a class="hud-nav-card" href="#leccion-9-3">
+        <span class="hud-nav-code">LECCIÓN 9.3 <span class="hud-nav-score" id="nav-score-9-3">0/5</span></span>
+        <span class="hud-nav-title">Preparación del entorno Node.js y Express.js</span>
+      </a>
+      <a class="hud-nav-card" href="#leccion-9-4">
+        <span class="hud-nav-code">LECCIÓN 9.4 <span class="hud-nav-score" id="nav-score-9-4">0/5</span></span>
+        <span class="hud-nav-title">Conexión de Node.js con MongoDB</span>
+      </a>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 9.1 -->
+    <!-- ========================================================= -->
+    <section class="leccion" id="leccion-9-1" aria-labelledby="titulo-9-1">
+      <div class="leccion-header">
+        <div>
+          <div class="leccion-kicker">SECTOR 01 · ARQUITECTURA INTERMEDIARIA</div>
+          <h2 class="leccion-title" id="titulo-9-1">Lección 9.1: ¿Qué es un Backend y para qué sirve?</h2>
+        </div>
+        <span class="leccion-tag">CAPA DE SEGURIDAD Y REGLAS</span>
+      </div>
+
+      <div class="tactical-grid">
+        <!-- 🎯 Objetivo -->
+        <article class="tactical-card is-objective">
+          <h3 class="card-heading">🎯 Objetivo <span class="card-code-label">OBJ-9.1</span></h3>
+          <p>
+            Comprender el rol del <strong>backend</strong> como intermediario en el servidor entre la interfaz de usuario y la base de datos MongoDB, siendo capaz de explicar cómo valida reglas de negocio, gestiona la seguridad y coordina operaciones de datos en el proyecto de inventario.
+          </p>
+        </article>
+
+        <!-- ⚠️ ¿Por qué es importante? -->
+        <article class="tactical-card is-importance">
+          <h3 class="card-heading">⚠️ ¿Por qué es importante? <span class="card-code-label">CRÍTICO</span></h3>
+          <ul class="tactical-list">
+            <li><strong>Seguridad y ocultamiento de credenciales:</strong> Impide que alguien modifique desde el navegador el estado de un equipo a <code>"Disponible"</code> o borre préstamos vencidos. Las claves de MongoDB quedan ocultas en el servidor.</li>
+            <li><strong>Reglas de negocio antes de modificar inventario:</strong> Verifica que el equipo exista, esté <code>"Disponible"</code> y que el solicitante no supere su límite de préstamos activos antes de escribir en <code>prestamos</code>.</li>
+            <li><strong>Control y eficiencia de conexiones:</strong> Reutiliza conexiones hacia MongoDB, aplica filtros controlados y devuelve respuestas JSON estructuradas.</li>
+          </ul>
+        </article>
+
+        <!-- 💡 Explicación sencilla + Simulador interactivo -->
+        <article class="tactical-card is-analogy">
+          <h3 class="card-heading">💡 Explicación sencilla: La analogía del restaurante <span class="card-code-label">SIMULADOR DE FLUJO</span></h3>
+          <div class="analogy-layout">
+            <div>
+              <p>
+                Detrás de botones, formularios y tablas trabaja el <strong>backend</strong>, el cerebro y mensajero que procesa peticiones y conversa con MongoDB:
+              </p>
+              <ul class="tactical-list" style="margin-top: var(--space-sm);">
+                <li><strong>Frontend (Mesa y menú):</strong> Lo que ve e interactúa el estudiante o encargado.</li>
+                <li><strong>Backend (Cocina y mesero):</strong> Toma el pedido, verifica permisos e ingredientes disponibles, aplica la receta y responde con orden.</li>
+                <li><strong>MongoDB (Despensa y refrigerador):</strong> Donde viven los documentos de <code>equipos</code> y <code>prestamos</code>. <em>El comensal nunca entra directo a abrir los refrigeradores.</em></li>
+              </ul>
+            </div>
+
+            <div class="sim-box">
+              <div class="sim-controls" role="group" aria-label="Escenarios de solicitud de préstamo">
+                <button type="button" class="btn-tactical is-active" id="sim91-btn-ok" onclick="runSim91('ok')">
+                  Caso A: INV-LAP-042 (Disponible)
+                </button>
+                <button type="button" class="btn-tactical" id="sim91-btn-busy" onclick="runSim91('busy')">
+                  Caso B: INV-MON-019 (En mantenimiento)
+                </button>
+                <button type="button" class="btn-tactical is-danger" id="sim91-btn-breach" onclick="runSim91('breach')">
+                  Caso C: Acceso directo sin Backend
+                </button>
+              </div>
+              <div class="sim-flow">
+                <div class="sim-node is-ok" id="sim91-n1">
+                  <span class="sim-node-title">1. Frontend (Mesa)</span>
+                  <span class="sim-node-body" id="sim91-n1-txt">Solicita préstamo de INV-LAP-042 para U20241122.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim91-n2">
+                  <span class="sim-node-title">2. Backend (Cocina)</span>
+                  <span class="sim-node-body" id="sim91-n2-txt">Valida estado: "Disponible". Regla aprobada.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim91-n3">
+                  <span class="sim-node-title">3. MongoDB (Despensa)</span>
+                  <span class="sim-node-body" id="sim91-n3-txt">insertOne en prestamos + updateOne a "Prestado".</span>
+                </div>
+              </div>
+              <div class="sim-console" id="sim91-console">[200 OK] Préstamo PREST-2026-901 registrado. Equipo INV-LAP-042 marcado como "Prestado".</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 💻 Ejemplo práctico -->
+        <article class="tactical-card is-code">
+          <h3 class="card-heading">💻 Ejemplo práctico <span class="card-code-label">JS / NODE.JS</span></h3>
+          <div class="terminal-wrap">
+            <div class="terminal-bar">
+              <span class="terminal-filename">validar_prestamo.js</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-9-1', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-code" id="code-9-1"><span class="tok-com">// Lógica del backend al procesar una solicitud de préstamo:</span>
+<span class="tok-kw">const</span> equipo = db.equipos.<span class="tok-fn">findOne</span>({
+  codigo_patrimonial: <span class="tok-str">"INV-LAP-042"</span>,
+  estado: <span class="tok-str">"Disponible"</span>
+});
+
+<span class="tok-kw">if</span> (equipo) {
+  db.prestamos.<span class="tok-fn">insertOne</span>({
+    codigo_prestamo: <span class="tok-str">"PREST-2026-901"</span>,
+    equipo_id: equipo._id,
+    solicitante_codigo: <span class="tok-str">"U20241122"</span>,
+    estado: <span class="tok-str">"Activo"</span>
+  });
+  db.equipos.<span class="tok-fn">updateOne</span>(
+    { _id: equipo._id },
+    { $set: { estado: <span class="tok-str">"Prestado"</span> } }
+  );
+}</pre>
+          </div>
+          <div class="code-explain">
+            <strong>¿Qué hace este código?</strong> Primero consulta con <code>findOne()</code> si el equipo existe y está <code>"Disponible"</code>; solo entonces inserta el documento en <code>prestamos</code> con <code>insertOne()</code> y actualiza <code>equipos</code> a <code>"Prestado"</code> con <code>updateOne()</code>.
+          </div>
+        </article>
+
+        <!-- 🏋️ Ejercicio práctico -->
+        <article class="tactical-card is-exercise">
+          <h3 class="card-heading">🏋️ Ejercicio práctico <span class="card-code-label">MONGOSH / COMPASS</span></h3>
+          <p>Simula el papel del backend verificando la regla de negocio antes de modificar el inventario:</p>
+          <div class="exercise-steps">
+            <label class="step-check" id="wrap-step-91-1">
+              <input type="checkbox" id="step-91-1" onchange="toggleStep('91-1')">
+              <span class="step-text"><strong>Paso 1 (Validación previa):</strong> Busca con <code>findOne()</code> un equipo cuyo estado sea <code>"Prestado"</code> o <code>"En mantenimiento"</code> y anota su <code>codigo_patrimonial</code>.</span>
+            </label>
+            <label class="step-check" id="wrap-step-91-2">
+              <input type="checkbox" id="step-91-2" onchange="toggleStep('91-2')">
+              <span class="step-text"><strong>Paso 2 (Regla de negocio):</strong> Comprueba que su estado NO es <code>"Disponible"</code> y confirma que NO debes insertar un nuevo préstamo activo.</span>
+            </label>
+            <label class="step-check" id="wrap-step-91-3">
+              <input type="checkbox" id="step-91-3" onchange="toggleStep('91-3')">
+              <span class="step-text"><strong>Paso 3 (Control):</strong> Ejecuta <code>db.prestamos.find({ estado: "Activo" })</code> para verificar coherencia con los equipos prestados.</span>
+            </label>
+          </div>
+        </article>
+
+        <!-- 🧠 Cuestionario -->
+        <article class="tactical-card is-quiz">
+          <div class="quiz-header">
+            <h3 class="card-heading">🧠 Cuestionario de autoevaluación <span class="card-code-label">EVALUACIÓN 9.1</span></h3>
+            <span class="quiz-score-pill" id="quiz-score-9-1">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-questions" id="quiz-container-9-1"></div>
+          <div class="answer-key">
+            Clave de respuestas: 1: b | 2: a | 3: a | 4: a | 5: a
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 9.2 -->
+    <!-- ========================================================= -->
+    <section class="leccion is-bio" id="leccion-9-2" aria-labelledby="titulo-9-2">
+      <div class="leccion-header">
+        <div>
+          <div class="leccion-kicker">SECTOR 02 · PROTOCOLO Y CANALES DE RED</div>
+          <h2 class="leccion-title" id="titulo-9-2">Lección 9.2: ¿Cómo se comunica una aplicación con MongoDB?</h2>
+        </div>
+        <span class="leccion-tag">URI · DRIVERS · POOL</span>
+      </div>
+
+      <div class="tactical-grid">
+        <!-- 🎯 Objetivo -->
+        <article class="tactical-card is-objective">
+          <h3 class="card-heading">🎯 Objetivo <span class="card-code-label">OBJ-9.2</span></h3>
+          <p>
+            Entender el ciclo de comunicación entre una aplicación backend y MongoDB a través de cadenas de conexión (<strong>URI</strong>), controladores oficiales (<strong>drivers</strong>) y grupos de conexiones reutilizables (<strong>connection pools</strong>), logrando enlaces estables y seguros.
+          </p>
+        </article>
+
+        <!-- ⚠️ ¿Por qué es importante? -->
+        <article class="tactical-card is-importance">
+          <h3 class="card-heading">⚠️ ¿Por qué es importante? <span class="card-code-label">CRÍTICO</span></h3>
+          <ul class="tactical-list">
+            <li><strong>Variables de entorno (.env) y cifrado:</strong> La URI contiene usuario, contraseña y parámetros TLS/SSL; guardarla en <code>process.env</code> evita exponer claves en el código fuente o navegador.</li>
+            <li><strong>Evitar caídas por abrir/cerrar conexiones:</strong> Abrir y cerrar una sesión nueva en cada consulta de inventario agotaría recursos. Un <em>connection pool</em> responde ágilmente ante decenas de peticiones simultáneas.</li>
+            <li><strong>Diagnóstico temprano:</strong> Probar la conexión al arranque detecta si MongoDB está apagado o si las credenciales fallaron.</li>
+          </ul>
+        </article>
+
+        <!-- 💡 Explicación sencilla + Simulador interactivo -->
+        <article class="tactical-card is-analogy">
+          <h3 class="card-heading">💡 Explicación sencilla: Llamada telefónica con intérprete <span class="card-code-label">INSPECTOR DE ENLACE</span></h3>
+          <div class="analogy-layout">
+            <div>
+              <p>
+                Para conversar con MongoDB se necesitan un <strong>canal de red</strong>, una <strong>dirección con credenciales</strong> y un <strong>traductor</strong>:
+              </p>
+              <ul class="tactical-list" style="margin-top: var(--space-sm);">
+                <li><strong>URI / Cadena de conexión (Número con clave):</strong> Indica dónde vive la base de datos (<code>mongodb://</code> o <code>mongodb+srv://</code>), puerto y autenticación.</li>
+                <li><strong>Driver oficial (Intérprete BSON / JS):</strong> Traduce comandos de Node.js o Python al formato binario de documentos BSON de MongoDB.</li>
+                <li><strong>Connection Pool (Líneas telefónicas listas):</strong> Reutiliza líneas abiertas en vez de colgar y volver a marcar en cada operación.</li>
+              </ul>
+            </div>
+
+            <div class="sim-box">
+              <div class="sim-controls" role="group" aria-label="Modos de conexión">
+                <button type="button" class="btn-tactical is-active" id="sim92-btn-pool" onclick="runSim92('pool')">
+                  Connection Pool (Reutilizar líneas)
+                </button>
+                <button type="button" class="btn-tactical is-danger" id="sim92-btn-single" onclick="runSim92('single')">
+                  Sin Pool (Abrir/Cerrar cada petición)
+                </button>
+              </div>
+              <div class="sim-flow">
+                <div class="sim-node is-ok" id="sim92-n1">
+                  <span class="sim-node-title">Protocolo + Host</span>
+                  <span class="sim-node-body"><code>mongodb://localhost:27017</code> vía <code>process.env.MONGODB_URI</code>.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim92-n2">
+                  <span class="sim-node-title">Traductor (Driver)</span>
+                  <span class="sim-node-body"><code>MongoClient</code> convierte JS ↔ BSON automáticamente.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim92-n3">
+                  <span class="sim-node-title">Canal Activo</span>
+                  <span class="sim-node-body" id="sim92-n3-txt">Pool con 5 líneas listas. Latencia mínima por consulta.</span>
+                </div>
+              </div>
+              <div class="sim-console" id="sim92-console">[POOL OK] 30 consultas concurrentes atendidas reutilizando conexiones activas (~4 ms/op).</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 💻 Ejemplo práctico -->
+        <article class="tactical-card is-code">
+          <h3 class="card-heading">💻 Ejemplo práctico <span class="card-code-label">MONGOCLIENT ASYNC</span></h3>
+          <div class="terminal-wrap">
+            <div class="terminal-bar">
+              <span class="terminal-filename">consultar_disponibles.js</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-9-2', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-code" id="code-9-2"><span class="tok-kw">const</span> { MongoClient } = <span class="tok-fn">require</span>(<span class="tok-str">"mongodb"</span>);
+<span class="tok-kw">const</span> uri = process.env.MONGODB_URI || <span class="tok-str">"mongodb://localhost:27017"</span>;
+<span class="tok-kw">const</span> client = <span class="tok-kw">new</span> <span class="tok-fn">MongoClient</span>(uri);
+
+<span class="tok-kw">async function</span> <span class="tok-fn">consultarEquiposDisponibles</span>() {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">await</span> client.<span class="tok-fn">connect</span>();
+    <span class="tok-kw">const</span> db = client.<span class="tok-fn">db</span>(<span class="tok-str">"sistema_inventario"</span>);
+    <span class="tok-kw">const</span> equiposDisponibles = <span class="tok-kw">await</span> db.<span class="tok-fn">collection</span>(<span class="tok-str">"equipos"</span>)
+      .<span class="tok-fn">find</span>({ estado: <span class="tok-str">"Disponible"</span> })
+      .<span class="tok-fn">toArray</span>();
+    <span class="tok-kw">return</span> equiposDisponibles;
+  } <span class="tok-kw">finally</span> {
+    <span class="tok-kw">await</span> client.<span class="tok-fn">close</span>();
+  }
+}</pre>
+          </div>
+          <div class="code-explain">
+            <strong>¿Qué hace este código?</strong> Crea una instancia de <code>MongoClient</code> priorizando la variable de entorno <code>MONGODB_URI</code>, apunta a <code>sistema_inventario</code> y filtra en <code>equipos</code> por <code>estado: "Disponible"</code>.
+          </div>
+        </article>
+
+        <!-- 🏋️ Ejercicio práctico -->
+        <article class="tactical-card is-exercise">
+          <h3 class="card-heading">🏋️ Ejercicio práctico <span class="card-code-label">MONGOSH / COMPASS</span></h3>
+          <p>Inspecciona y verifica la ruta de comunicación desde tu terminal hacia el inventario:</p>
+          <div class="exercise-steps">
+            <label class="step-check" id="wrap-step-92-1">
+              <input type="checkbox" id="step-92-1" onchange="toggleStep('92-1')">
+              <span class="step-text"><strong>Paso 1 (Inspección):</strong> Ejecuta <code>db.runCommand({ connectionStatus: 1 })</code> en Mongosh para verificar usuario autenticado y host.</span>
+            </label>
+            <label class="step-check" id="wrap-step-92-2">
+              <input type="checkbox" id="step-92-2" onchange="toggleStep('92-2')">
+              <span class="step-text"><strong>Paso 2 (Selección explícita):</strong> Cambia a la base del proyecto con <code>use sistema_inventario</code> y lista colecciones con <code>db.getCollectionNames()</code>.</span>
+            </label>
+            <label class="step-check" id="wrap-step-92-3">
+              <input type="checkbox" id="step-92-3" onchange="toggleStep('92-3')">
+              <span class="step-text"><strong>Paso 3 (Consulta de prueba):</strong> Ejecuta <code>db.equipos.findOne({ estado: "Disponible" })</code> para confirmar respuesta sin errores.</span>
+            </label>
+          </div>
+        </article>
+
+        <!-- 🧠 Cuestionario -->
+        <article class="tactical-card is-quiz">
+          <div class="quiz-header">
+            <h3 class="card-heading">🧠 Cuestionario de autoevaluación <span class="card-code-label">EVALUACIÓN 9.2</span></h3>
+            <span class="quiz-score-pill" id="quiz-score-9-2">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-questions" id="quiz-container-9-2"></div>
+          <div class="answer-key">
+            Clave de respuestas: 1: a | 2: a | 3: a | 4: a | 5: a
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 9.3 -->
+    <!-- ========================================================= -->
+    <section class="leccion" id="leccion-9-3" aria-labelledby="titulo-9-3">
+      <div class="leccion-header">
+        <div>
+          <div class="leccion-kicker">SECTOR 03 · TALLER DE SERVIDOR WEB</div>
+          <h2 class="leccion-title" id="titulo-9-3">Lección 9.3: Preparación del entorno Node.js y Express.js</h2>
+        </div>
+        <span class="leccion-tag">RUTAS · EXPRESS.JSON() · ENV</span>
+      </div>
+
+      <div class="tactical-grid">
+        <!-- 🎯 Objetivo -->
+        <article class="tactical-card is-objective">
+          <h3 class="card-heading">🎯 Objetivo <span class="card-code-label">OBJ-9.3</span></h3>
+          <p>
+            Configurar un proyecto backend base con <strong>Node.js</strong> y <strong>Express.js</strong> conectado a MongoDB, organizando rutas, middlewares de lectura JSON y variables de entorno de forma modular y limpia.
+          </p>
+        </article>
+
+        <!-- ⚠️ ¿Por qué es importante? -->
+        <article class="tactical-card is-importance">
+          <h3 class="card-heading">⚠️ ¿Por qué es importante? <span class="card-code-label">CRÍTICO</span></h3>
+          <ul class="tactical-list">
+            <li><strong>Separación de responsabilidades:</strong> Dividir configuración, conexión y rutas (inventario, préstamos, usuarios) evita archivos gigantes y facilita el trabajo en equipo.</li>
+            <li><strong>Middleware <code>express.json()</code>:</strong> Habilita el análisis de cuerpos JSON entrantes para recibir formularios y peticiones estructuradas con seguridad.</li>
+            <li><strong>Arquitectura limpia y portable:</strong> Leer <code>PORT</code> y <code>MONGODB_URI</code> de variables de entorno permite pasar de desarrollo local a producción sin tocar el código.</li>
+          </ul>
+        </article>
+
+        <!-- 💡 Explicación sencilla + Simulador interactivo -->
+        <article class="tactical-card is-analogy">
+          <h3 class="card-heading">💡 Explicación sencilla: El taller de carpintería <span class="card-code-label">PROBADOR DE ENDPOINT</span></h3>
+          <div class="analogy-layout">
+            <div>
+              <p>
+                Preparar el entorno es armar el taller antes de fabricar muebles, definiendo piezas claras:
+              </p>
+              <ul class="tactical-list" style="margin-top: var(--space-sm);">
+                <li><strong>Node.js (Motor eléctrico):</strong> Ejecuta JavaScript fuera del navegador, directamente en el servidor.</li>
+                <li><strong>Express.js (Banco de trabajo con guías):</strong> Organiza las direcciones de llegada (rutas como <code>/api/equipos/disponibles</code>) y respuestas JSON.</li>
+                <li><strong><code>package.json</code> (Bitácora del taller):</strong> Registra dependencias, scripts y configuración del proyecto.</li>
+              </ul>
+            </div>
+
+            <div class="sim-box">
+              <div class="sim-controls" role="group" aria-label="Simulación de petición Express">
+                <button type="button" class="btn-tactical is-active" id="sim93-btn-get" onclick="runSim93('get')">
+                  GET /api/equipos/disponibles
+                </button>
+                <button type="button" class="btn-tactical" id="sim93-btn-post" onclick="runSim93('post')">
+                  POST con express.json()
+                </button>
+              </div>
+              <div class="sim-flow">
+                <div class="sim-node is-ok">
+                  <span class="sim-node-title">Motor (Node.js)</span>
+                  <span class="sim-node-body">Escucha en <code>process.env.PORT || 3000</code>.</span>
+                </div>
+                <div class="sim-node is-ok">
+                  <span class="sim-node-title">Banco (Express.js)</span>
+                  <span class="sim-node-body" id="sim93-n2-txt">Enruta GET hacia la colección <code>equipos</code>.</span>
+                </div>
+                <div class="sim-node is-ok">
+                  <span class="sim-node-title">Salida JSON</span>
+                  <span class="sim-node-body" id="sim93-n3-txt"><code>res.json(equipos)</code> listo para la interfaz.</span>
+                </div>
+              </div>
+              <div class="sim-console" id="sim93-console">GET /api/equipos/disponibles -> 200 OK
+[{ "codigo_patrimonial": "INV-LAP-042", "estado": "Disponible" }]</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 💻 Ejemplo práctico -->
+        <article class="tactical-card is-code">
+          <h3 class="card-heading">💻 Ejemplo práctico <span class="card-code-label">SERVIDOR EXPRESS</span></h3>
+          <div class="terminal-wrap">
+            <div class="terminal-bar">
+              <span class="terminal-filename">server.js</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-9-3', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-code" id="code-9-3"><span class="tok-kw">const</span> express = <span class="tok-fn">require</span>(<span class="tok-str">"express"</span>);
+<span class="tok-kw">const</span> { MongoClient } = <span class="tok-fn">require</span>(<span class="tok-str">"mongodb"</span>);
+
+<span class="tok-kw">const</span> app = <span class="tok-fn">express</span>();
+app.<span class="tok-fn">use</span>(express.<span class="tok-fn">json</span>());
+
+<span class="tok-kw">const</span> PORT = process.env.PORT || 3000;
+<span class="tok-kw">const</span> uri = process.env.MONGODB_URI || <span class="tok-str">"mongodb://localhost:27017"</span>;
+<span class="tok-kw">const</span> client = <span class="tok-kw">new</span> <span class="tok-fn">MongoClient</span>(uri);
+
+app.<span class="tok-fn">get</span>(<span class="tok-str">"/api/equipos/disponibles"</span>, <span class="tok-kw">async</span> (req, res) =&gt; {
+  <span class="tok-kw">const</span> db = client.<span class="tok-fn">db</span>(<span class="tok-str">"sistema_inventario"</span>);
+  <span class="tok-kw">const</span> equipos = <span class="tok-kw">await</span> db.<span class="tok-fn">collection</span>(<span class="tok-str">"equipos"</span>)
+    .<span class="tok-fn">find</span>({ estado: <span class="tok-str">"Disponible"</span> })
+    .<span class="tok-fn">toArray</span>();
+  res.<span class="tok-fn">json</span>(equipos);
+});
+
+app.<span class="tok-fn">listen</span>(PORT, () =&gt; console.<span class="tok-fn">log</span>(<span class="tok-str">`Servidor activo en puerto ${PORT}`</span>));</pre>
+          </div>
+          <div class="code-explain">
+            <strong>¿Qué hace este código?</strong> Activa Express con soporte para cuerpos JSON, expone el endpoint <code>GET /api/equipos/disponibles</code> consultando MongoDB y levanta el servidor en el puerto dinámico.
+          </div>
+        </article>
+
+        <!-- 🏋️ Ejercicio práctico -->
+        <article class="tactical-card is-exercise">
+          <h3 class="card-heading">🏋️ Ejercicio práctico <span class="card-code-label">MONGOSH / COMPASS</span></h3>
+          <p>Verifica tus documentos reales en MongoDB antes de consumirlos desde Express.js:</p>
+          <div class="exercise-steps">
+            <label class="step-check" id="wrap-step-93-1">
+              <input type="checkbox" id="step-93-1" onchange="toggleStep('93-1')">
+              <span class="step-text"><strong>Paso 1 (Documentos reales):</strong> Ejecuta <code>db.equipos.find({ estado: "Disponible" }).limit(3)</code> para inspeccionar los campos reales que devolverá tu ruta.</span>
+            </label>
+            <label class="step-check" id="wrap-step-93-2">
+              <input type="checkbox" id="step-93-2" onchange="toggleStep('93-2')">
+              <span class="step-text"><strong>Paso 2 (Colecciones clave):</strong> Comprueba con <code>db.getCollectionNames()</code> que existen <code>equipos</code> y <code>prestamos</code>.</span>
+            </label>
+            <label class="step-check" id="wrap-step-93-3">
+              <input type="checkbox" id="step-93-3" onchange="toggleStep('93-3')">
+              <span class="step-text"><strong>Paso 3 (Prueba de filtro):</strong> Ejecuta <code>db.prestamos.find({ estado: "Activo" })</code> para confirmar registros listos para tu API.</span>
+            </label>
+          </div>
+        </article>
+
+        <!-- 🧠 Cuestionario -->
+        <article class="tactical-card is-quiz">
+          <div class="quiz-header">
+            <h3 class="card-heading">🧠 Cuestionario de autoevaluación <span class="card-code-label">EVALUACIÓN 9.3</span></h3>
+            <span class="quiz-score-pill" id="quiz-score-9-3">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-questions" id="quiz-container-9-3"></div>
+          <div class="answer-key">
+            Clave de respuestas: 1: a | 2: a | 3: a | 4: a | 5: a
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 9.4 -->
+    <!-- ========================================================= -->
+    <section class="leccion is-bio" id="leccion-9-4" aria-labelledby="titulo-9-4">
+      <div class="leccion-header">
+        <div>
+          <div class="leccion-kicker">SECTOR 04 · MÓDULO CENTRALIZADO Y RESILIENCIA</div>
+          <h2 class="leccion-title" id="titulo-9-4">Lección 9.4: Conexión de Node.js con MongoDB</h2>
+        </div>
+        <span class="leccion-tag">PING · TRY/CATCH · SINGLETON</span>
+      </div>
+
+      <div class="tactical-grid">
+        <!-- 🎯 Objetivo -->
+        <article class="tactical-card is-objective">
+          <h3 class="card-heading">🎯 Objetivo <span class="card-code-label">OBJ-9.4</span></h3>
+          <p>
+            Conectar una aplicación Node.js con MongoDB de forma segura y estructurada utilizando el driver oficial (o un ODM como Mongoose), centralizando el acceso a las colecciones y manejando fallos con <code>try / catch</code>.
+          </p>
+        </article>
+
+        <!-- ⚠️ ¿Por qué es importante? -->
+        <article class="tactical-card is-importance">
+          <h3 class="card-heading">⚠️ ¿Por qué es importante? <span class="card-code-label">CRÍTICO</span></h3>
+          <ul class="tactical-list">
+            <li><strong>Evitar que errores de red tumben el servidor:</strong> Capturar excepciones con <code>try / catch</code> impide caídas silenciosas o cierres abruptos del servicio de préstamos.</li>
+            <li><strong>Reutilizar módulos de conexión:</strong> Un módulo único evita abrir y cerrar clientes dispersos dentro de cada ruta.</li>
+            <li><strong>Acceso consistente a colecciones:</strong> Devolver referencias listas a <code>equipos</code> y <code>prestamos</code> simplifica las pruebas y el mantenimiento.</li>
+          </ul>
+        </article>
+
+        <!-- 💡 Explicación sencilla + Simulador interactivo -->
+        <article class="tactical-card is-analogy">
+          <h3 class="card-heading">💡 Explicación sencilla: Central telefónica a la red eléctrica <span class="card-code-label">DIAGNÓSTICO DE SEÑAL</span></h3>
+          <div class="analogy-layout">
+            <div>
+              <p>
+                Conectar Node.js con MongoDB es enlazar tu central telefónica al archivo central de expedientes:
+              </p>
+              <ul class="tactical-list" style="margin-top: var(--space-sm);">
+                <li><strong>Enchufe correcto (Driver / Mongoose):</strong> Establece el puente de datos entre tu servidor y MongoDB.</li>
+                <li><strong>Comprobar señal (<code>{ ping: 1 }</code>):</strong> Antes de atender llamadas de usuarios, se verifica que la base de datos responda <code>{ ok: 1 }</code>.</li>
+                <li><strong>Protección eléctrica (<code>try / catch</code>):</strong> Si se corta la red o MongoDB está apagado, el módulo controla el fallo sin colapsar toda la aplicación.</li>
+              </ul>
+            </div>
+
+            <div class="sim-box">
+              <div class="sim-controls" role="group" aria-label="Simulación de comando ping y try/catch">
+                <button type="button" class="btn-tactical is-active" id="sim94-btn-ok" onclick="runSim94('ok')">
+                  Simular Ping Exitoso
+                </button>
+                <button type="button" class="btn-tactical is-danger" id="sim94-btn-fail" onclick="runSim94('fail')">
+                  Simular Fallo de Red (try/catch)
+                </button>
+              </div>
+              <div class="sim-flow">
+                <div class="sim-node is-ok" id="sim94-n1">
+                  <span class="sim-node-title">1. client.connect()</span>
+                  <span class="sim-node-body" id="sim94-n1-txt">Inicia sesión segura con <code>MONGODB_URI</code>.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim94-n2">
+                  <span class="sim-node-title">2. command({ ping: 1 })</span>
+                  <span class="sim-node-body" id="sim94-n2-txt">Respuesta recibida: <code>{ ok: 1 }</code>.</span>
+                </div>
+                <div class="sim-node is-ok" id="sim94-n3">
+                  <span class="sim-node-title">3. Módulo Exportado</span>
+                  <span class="sim-node-body" id="sim94-n3-txt">Retorna <code>{ db, equipos, prestamos }</code>.</span>
+                </div>
+              </div>
+              <div class="sim-console" id="sim94-console">[PING OK] Servidor MongoDB activo. Colecciones 'equipos' y 'prestamos' listas para operar.</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 💻 Ejemplo práctico -->
+        <article class="tactical-card is-code">
+          <h3 class="card-heading">💻 Ejemplo práctico <span class="card-code-label">MÓDULO DE CONEXIÓN</span></h3>
+          <div class="terminal-wrap">
+            <div class="terminal-bar">
+              <span class="terminal-filename">db_conexion.js</span>
+              <button type="button" class="btn-copy" onclick="copyCodeBlock('code-9-4', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-code" id="code-9-4"><span class="tok-kw">const</span> { MongoClient } = <span class="tok-fn">require</span>(<span class="tok-str">"mongodb"</span>);
+<span class="tok-kw">const</span> uri = process.env.MONGODB_URI || <span class="tok-str">"mongodb://localhost:27017"</span>;
+<span class="tok-kw">const</span> client = <span class="tok-kw">new</span> <span class="tok-fn">MongoClient</span>(uri);
+
+<span class="tok-kw">async function</span> <span class="tok-fn">conectarInventario</span>() {
+  <span class="tok-kw">try</span> {
+    <span class="tok-kw">await</span> client.<span class="tok-fn">connect</span>();
+    <span class="tok-kw">await</span> client.<span class="tok-fn">db</span>(<span class="tok-str">"admin"</span>).<span class="tok-fn">command</span>({ ping: 1 });
+    <span class="tok-kw">const</span> db = client.<span class="tok-fn">db</span>(<span class="tok-str">"sistema_inventario"</span>);
+    <span class="tok-kw">return</span> {
+      db,
+      equipos: db.<span class="tok-fn">collection</span>(<span class="tok-str">"equipos"</span>),
+      prestamos: db.<span class="tok-fn">collection</span>(<span class="tok-str">"prestamos"</span>)
+    };
+  } <span class="tok-kw">catch</span> (error) {
+    console.<span class="tok-fn">error</span>(<span class="tok-str">"Error al conectar con MongoDB:"</span>, error.message);
+    <span class="tok-kw">throw</span> error;
+  }
+}</pre>
+          </div>
+          <div class="code-explain">
+            <strong>¿Qué hace este código?</strong> Abre la conexión dentro de <code>try / catch</code>, verifica salud con <code>{ ping: 1 }</code> en <code>admin</code> y retorna un objeto centralizado con <code>db</code>, <code>equipos</code> y <code>prestamos</code>.
+          </div>
+        </article>
+
+        <!-- 🏋️ Ejercicio práctico -->
+        <article class="tactical-card is-exercise">
+          <h3 class="card-heading">🏋️ Ejercicio práctico <span class="card-code-label">MONGOSH / COMPASS</span></h3>
+          <p>Verifica la disponibilidad del servidor y el conteo inicial antes de enlazar Node.js:</p>
+          <div class="exercise-steps">
+            <label class="step-check" id="wrap-step-94-1">
+              <input type="checkbox" id="step-94-1" onchange="toggleStep('94-1')">
+              <span class="step-text"><strong>Paso 1 (Prueba de respuesta):</strong> Ejecuta <code>db.adminCommand({ ping: 1 })</code> en Mongosh y confirma que devuelve <code>{ ok: 1 }</code>.</span>
+            </label>
+            <label class="step-check" id="wrap-step-94-2">
+              <input type="checkbox" id="step-94-2" onchange="toggleStep('94-2')">
+              <span class="step-text"><strong>Paso 2 (Estado general):</strong> Selecciona <code>use sistema_inventario</code> y ejecuta <code>db.stats()</code> para revisar colecciones y documentos.</span>
+            </label>
+            <label class="step-check" id="wrap-step-94-3">
+              <input type="checkbox" id="step-94-3" onchange="toggleStep('94-3')">
+              <span class="step-text"><strong>Paso 3 (Conteo de control):</strong> Ejecuta <code>db.equipos.find({ estado: "Disponible" }).count()</code> (o <code>countDocuments()</code>) para saber cuántos equipos libres devolverá tu backend.</span>
+            </label>
+          </div>
+        </article>
+
+        <!-- 🧠 Cuestionario -->
+        <article class="tactical-card is-quiz">
+          <div class="quiz-header">
+            <h3 class="card-heading">🧠 Cuestionario de autoevaluación <span class="card-code-label">EVALUACIÓN 9.4</span></h3>
+            <span class="quiz-score-pill" id="quiz-score-9-4">Aciertos: 0 / 5</span>
+          </div>
+          <div class="quiz-questions" id="quiz-container-9-4"></div>
+          <div class="answer-key">
+            Clave de respuestas: 1: a | 2: a | 3: a | 4: a | 5: a
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="dossier-footer">
+      <span>Fuente: Guía de Estudio Universitaria · Bases de Datos NoSQL (MongoDB) — Módulo III, Tema 9 (Lecciones 9.1–9.4).</span>
+      <span>Proyecto de referencia: Sistema de Gestión de Inventario y Préstamos.</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const QUIZ_DATA = {
+      '9-1': [
+        {
+          q: `1. ¿Cuál es el papel principal del backend en una aplicación conectada a MongoDB?`,
+          opts: [
+            `Sustituir por completo al navegador web para dibujar botones y colores.`,
+            `Actuar como intermediario en el servidor para validar datos, aplicar reglas de negocio, gestionar seguridad y comunicarse con la base de datos.`,
+            `Almacenar los archivos gráficos de MongoDB Compass en el equipo del usuario.`
+          ],
+          correct: 1
+        },
+        {
+          q: `2. ¿Por qué no es buena práctica que la interfaz visible en el navegador se conecte directamente a la base de datos con credenciales de administrador?`,
+          opts: [
+            `Porque expondría la seguridad y permitiría que cualquier usuario altere datos o consultas sin control.`,
+            `Porque MongoDB impide guardar documentos con texto si vienen desde una aplicación web.`,
+            `Porque las bases de datos NoSQL solo funcionan en modo consola.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. En el Sistema de Gestión de Inventario y Préstamos, ¿qué debería comprobar el backend antes de crear un préstamo nuevo?`,
+          opts: [
+            `Que el equipo exista y su estado permita ser prestado (por ejemplo, que esté "Disponible").`,
+            `Que la colección equipos esté vacía antes de registrar el préstamo.`,
+            `Que el campo _id del préstamo sea igual al nombre del laboratorio.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Qué ocurre cuando el backend coordina la inserción en prestamos y la actualización del estado en equipos?`,
+          opts: [
+            `Mantiene sincronizada la disponibilidad real del inventario con los préstamos activos registrados.`,
+            `Borra automáticamente el historial de mantenimientos del equipo.`,
+            `Convierte los documentos BSON en archivos de texto plano.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. ¿Qué capa del sistema es responsable de recibir las peticiones del cliente y devolver respuestas estructuradas tras consultar o modificar MongoDB?`,
+          opts: [
+            `La capa de backend.`,
+            `La capa de hojas de estilo visuales.`,
+            `El archivo de configuración de red local.`
+          ],
+          correct: 0
+        }
+      ],
+      '9-2': [
+        {
+          q: `1. ¿Qué componente permite que una aplicación (por ejemplo, en JavaScript o Python) envíe comandos y reciba respuestas desde MongoDB?`,
+          opts: [
+            `El driver oficial de MongoDB junto con una cadena de conexión válida.`,
+            `Únicamente una hoja de estilos CSS.`,
+            `Un archivo de respaldo ZIP sin conexión de red.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Dónde es más seguro almacenar la cadena de conexión (URI) que contiene credenciales de acceso a MongoDB?`,
+          opts: [
+            `En variables de entorno del servidor backend, nunca expuesta en el código visible del navegador.`,
+            `Escrita dentro de un comentario público en el código de la interfaz.`,
+            `En el nombre de cada documento insertado en la colección.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. ¿Qué ventaja aporta reutilizar conexiones mediante un pool de conexiones en una aplicación backend?`,
+          opts: [
+            `Evita el costo de abrir y cerrar conexiones en cada petición, mejorando la velocidad y estabilidad del sistema.`,
+            `Elimina automáticamente los documentos duplicados en la colección prestamos.`,
+            `Convierte las colecciones MongoDB en archivos estáticos.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Qué indica típicamente una cadena de conexión que inicia con mongodb:// o mongodb+srv://?`,
+          opts: [
+            `El protocolo y la dirección de red utilizada por los clientes y drivers para comunicarse con el servidor o clúster de MongoDB.`,
+            `La versión del sistema operativo del teléfono del usuario.`,
+            `El tamaño máximo en gigabytes del disco duro local.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué ocurre si la aplicación intenta consultar equipos cuando el servidor de MongoDB no está accesible?`,
+          opts: [
+            `El driver notifica un error de conexión que el backend debe capturar y manejar de forma controlada.`,
+            `MongoDB crea una base de datos vacía en el navegador sin avisar.`,
+            `Todos los préstamos activos pasan automáticamente a estado "Devuelto".`
+          ],
+          correct: 0
+        }
+      ],
+      '9-3': [
+        {
+          q: `1. ¿Qué función cumple Node.js en la preparación de este entorno backend?`,
+          opts: [
+            `Permite ejecutar código JavaScript en el servidor para construir aplicaciones y servicios backend.`,
+            `Reemplaza a MongoDB como motor de almacenamiento en disco.`,
+            `Sirve únicamente para diseñar hojas de estilo visuales en el navegador.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Para qué se utiliza Express.js dentro de una aplicación Node.js?`,
+          opts: [
+            `Para facilitar la definición de rutas, el manejo de peticiones/respuestas y la configuración de middlewares en el servidor.`,
+            `Para crear índices compuestos automáticamente dentro de MongoDB Compass.`,
+            `Para comprimir archivos de imagen sin usar JavaScript.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. ¿Por qué se recomienda leer valores como el puerto o la URI de conexión desde variables de entorno (process.env)?`,
+          opts: [
+            `Porque permite adaptar la configuración entre distintos entornos y evita exponer datos sensibles en el código.`,
+            `Porque impide que el servidor escuche peticiones en cualquier puerto.`,
+            `Porque borra las variables al iniciar cada consulta en MongoDB.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Qué hace la línea app.use(express.json()) en una aplicación Express.js?`,
+          opts: [
+            `Habilita el análisis de cuerpos de petición entrantes en formato JSON para trabajar con ellos en las rutas.`,
+            `Exporta toda la base de datos MongoDB a un archivo JSON en el escritorio.`,
+            `Cierra la conexión con la base de datos después de cada consulta.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué aporta revisar primero las consultas directamente en MongoDB antes de exponerlas en una ruta de Express?`,
+          opts: [
+            `Permite confirmar que los filtros, nombres de campos y datos de prueba son correctos antes de integrarlos en el servicio web.`,
+            `Elimina la necesidad de usar controladores o drivers en el backend.`,
+            `Convierte automáticamente las colecciones en tablas relacionales.`
+          ],
+          correct: 0
+        }
+      ],
+      '9-4': [
+        {
+          q: `1. ¿Cuál es una buena práctica al gestionar la conexión de Node.js con MongoDB en un proyecto backend?`,
+          opts: [
+            `Centralizar la inicialización del cliente de conexión y reutilizarla en lugar de abrir una nueva conexión dentro de cada ruta.`,
+            `Escribir la contraseña del administrador directamente en cada archivo de ruta.`,
+            `Omitir el manejo de errores para que el programa falle en silencio.`
+          ],
+          correct: 0
+        },
+        {
+          q: `2. ¿Para qué sirve ejecutar { ping: 1 } al establecer la conexión con MongoDB?`,
+          opts: [
+            `Para verificar rápidamente que el servidor está activo y responde a comandos.`,
+            `Para borrar todos los índices de la base de datos.`,
+            `Para exportar los documentos a formato XML.`
+          ],
+          correct: 0
+        },
+        {
+          q: `3. ¿Por qué se utiliza un bloque try / catch alrededor de la conexión asíncrona a MongoDB?`,
+          opts: [
+            `Para capturar y manejar de forma controlada fallos de red, credenciales inválidas o servidores no disponibles.`,
+            `Para acelerar la ordenación alfabética de los documentos en find().`,
+            `Para convertir automáticamente los números en cadenas de texto.`
+          ],
+          correct: 0
+        },
+        {
+          q: `4. ¿Qué ocurre si intentas usar una colección en Node.js antes de que la conexión con el cliente se haya completado?`,
+          opts: [
+            `Puede producirse un error de conexión o de ejecución si no se espera adecuadamente la conexión del cliente.`,
+            `MongoDB duplica automáticamente todos los documentos de la colección.`,
+            `El servidor cambia de puerto sin avisar.`
+          ],
+          correct: 0
+        },
+        {
+          q: `5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué ventaja tiene devolver un objeto con las referencias a equipos y prestamos desde el módulo de conexión?`,
+          opts: [
+            `Permite que los servicios o rutas del backend accedan a ambas colecciones de forma ordenada y consistente.`,
+            `Evita que se necesite una base de datos MongoDB en ejecución.`,
+            `Elimina la necesidad de validar el estado de un equipo antes de prestarlo.`
+          ],
+          correct: 0
+        }
+      ]
+    };
+
+    const LETTERS = ['a', 'b', 'c'];
+
+    let appState = {
+      answers: {},
+      steps: {},
+      sims: { s91: 'ok', s92: 'pool', s93: 'get', s94: 'ok' }
+    };
+
+    function renderQuizzes() {
+      Object.keys(QUIZ_DATA).forEach(function (lessonId) {
+        const container = document.getElementById('quiz-container-' + lessonId);
+        if (!container) return;
+        container.innerHTML = '';
+
+        QUIZ_DATA[lessonId].forEach(function (item, qIndex) {
+          const card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          const qTitle = document.createElement('p');
+          qTitle.className = 'quiz-q';
+          qTitle.textContent = item.q;
+          card.appendChild(qTitle);
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-options';
+
+          const key = lessonId + '-' + qIndex;
+          const selected = appState.answers[key];
+
+          item.opts.forEach(function (optText, oIndex) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            if (selected !== undefined && selected === oIndex) {
+              btn.classList.add(oIndex === item.correct ? 'is-correct' : 'is-wrong');
+            }
+            btn.setAttribute('onclick', "answerQuestion('" + lessonId + "', " + qIndex + ", " + oIndex + ")");
+
+            const letterSpan = document.createElement('span');
+            letterSpan.className = 'opt-letter';
+            letterSpan.textContent = LETTERS[oIndex] + ')';
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = optText;
+
+            btn.appendChild(letterSpan);
+            btn.appendChild(textSpan);
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+
+          const feedback = document.createElement('div');
+          feedback.className = 'quiz-feedback';
+          if (selected !== undefined) {
+            if (selected === item.correct) {
+              feedback.classList.add('is-ok');
+              feedback.textContent = 'VERIFICADO · Respuesta correcta (' + LETTERS[item.correct] + ').';
+            } else {
+              feedback.classList.add('is-err');
+              feedback.textContent = 'ALERTA · Incorrecto. Revisa la regla o concepto de esta lección.';
+            }
+          } else {
+            feedback.textContent = 'Selecciona una opción para validar.';
+          }
+          card.appendChild(feedback);
+
+          container.appendChild(card);
+        });
+      });
+      updateScores();
+    }
+
+    function answerQuestion(lessonId, qIndex, optIndex) {
+      const key = lessonId + '-' + qIndex;
+      appState.answers[key] = optIndex;
+      renderQuizzes();
+      persistState();
+    }
+
+    function toggleStep(stepId) {
+      const cb = document.getElementById('step-' + stepId);
+      const wrap = document.getElementById('wrap-step-' + stepId);
+      if (!cb || !wrap) return;
+      appState.steps[stepId] = Boolean(cb.checked);
+      wrap.classList.toggle('is-done', Boolean(cb.checked));
+      updateScores();
+      persistState();
+    }
+
+    function applyStepsFromState() {
+      const allSteps = ['91-1', '91-2', '91-3', '92-1', '92-2', '92-3', '93-1', '93-2', '93-3', '94-1', '94-2', '94-3'];
+      allSteps.forEach(function (stepId) {
+        const cb = document.getElementById('step-' + stepId);
+        const wrap = document.getElementById('wrap-step-' + stepId);
+        const checked = Boolean(appState.steps[stepId]);
+        if (cb) cb.checked = checked;
+        if (wrap) wrap.classList.toggle('is-done', checked);
+      });
+    }
+
+    function updateScores() {
+      let totalCorrect = 0;
+      Object.keys(QUIZ_DATA).forEach(function (lessonId) {
+        let lessonCorrect = 0;
+        QUIZ_DATA[lessonId].forEach(function (item, qIndex) {
+          const sel = appState.answers[lessonId + '-' + qIndex];
+          if (sel === item.correct) {
+            lessonCorrect += 1;
+            totalCorrect += 1;
+          }
+        });
+        const pill = document.getElementById('quiz-score-' + lessonId);
+        if (pill) pill.textContent = 'Aciertos: ' + lessonCorrect + ' / 5';
+        const navScore = document.getElementById('nav-score-' + lessonId);
+        if (navScore) navScore.textContent = lessonCorrect + '/5';
+      });
+
+      const globalQuiz = document.getElementById('global-quiz-score');
+      if (globalQuiz) globalQuiz.textContent = totalCorrect + ' / 20';
+
+      const doneSteps = Object.keys(appState.steps).filter(function (k) { return appState.steps[k]; }).length;
+      const globalSteps = document.getElementById('global-steps-score');
+      if (globalSteps) globalSteps.textContent = doneSteps + ' / 12';
+
+      const missionStatus = document.getElementById('mission-status');
+      if (missionStatus) {
+        if (totalCorrect === 20 && doneSteps === 12) {
+          missionStatus.textContent = 'MISIÓN COMPLETADA';
+        } else if (totalCorrect > 0 || doneSteps > 0) {
+          missionStatus.textContent = 'EN PROGRESO';
+        } else {
+          missionStatus.textContent = 'ENLACE ACTIVO';
+        }
+      }
+    }
+
+    function runSim91(mode, skipSave) {
+      appState.sims.s91 = mode;
+      const btnOk = document.getElementById('sim91-btn-ok');
+      const btnBusy = document.getElementById('sim91-btn-busy');
+      const btnBreach = document.getElementById('sim91-btn-breach');
+      const n1 = document.getElementById('sim91-n1');
+      const n2 = document.getElementById('sim91-n2');
+      const n3 = document.getElementById('sim91-n3');
+      const n1t = document.getElementById('sim91-n1-txt');
+      const n2t = document.getElementById('sim91-n2-txt');
+      const n3t = document.getElementById('sim91-n3-txt');
+      const con = document.getElementById('sim91-console');
+      if (!btnOk || !btnBusy || !btnBreach || !n1 || !n2 || !n3 || !n1t || !n2t || !n3t || !con) return;
+
+      [btnOk, btnBusy, btnBreach].forEach(function (b) { b.classList.remove('is-active'); });
+      [n1, n2, n3].forEach(function (n) { n.className = 'sim-node'; });
+      con.className = 'sim-console';
+
+      if (mode === 'ok') {
+        btnOk.classList.add('is-active');
+        n1.classList.add('is-ok');
+        n2.classList.add('is-ok');
+        n3.classList.add('is-ok');
+        n1t.textContent = `Solicita préstamo de INV-LAP-042 para U20241122.`;
+        n2t.textContent = `Valida estado: "Disponible". Regla aprobada.`;
+        n3t.textContent = `insertOne en prestamos + updateOne a "Prestado".`;
+        con.textContent = `[200 OK] Préstamo PREST-2026-901 registrado. Equipo INV-LAP-042 marcado como "Prestado".`;
+      } else if (mode === 'busy') {
+        btnBusy.classList.add('is-active');
+        n1.classList.add('is-ok');
+        n2.classList.add('is-warn');
+        n3.classList.add('is-blocked');
+        n1t.textContent = `Solicita préstamo de INV-MON-019.`;
+        n2t.textContent = `findOne() detecta estado "En mantenimiento". Regla rechaza.`;
+        n3t.textContent = `Escritura abortada. Colecciones sin cambios.`;
+        con.classList.add('is-warn');
+        con.textContent = `[409 CONFLICT] Regla de negocio: INV-MON-019 no está "Disponible". No se creó préstamo.`;
+      } else {
+        btnBreach.classList.add('is-active');
+        n1.classList.add('is-blocked');
+        n2.classList.add('is-blocked');
+        n3.classList.add('is-blocked');
+        n1t.textContent = `Cliente intenta conectarse directo con clave admin.`;
+        n2t.textContent = `BYPASS DETECTADO: Sin backend no hay validación ni permisos.`;
+        n3t.textContent = `RIESGO CRÍTICO: Credenciales expuestas y datos alterables.`;
+        con.classList.add('is-alert');
+        con.textContent = `[SECURITY BREACH] Nunca conectes el navegador directo a MongoDB. Usa un backend intermediario.`;
+      }
+      if (!skipSave) persistState();
+    }
+
+    function runSim92(mode, skipSave) {
+      appState.sims.s92 = mode;
+      const btnPool = document.getElementById('sim92-btn-pool');
+      const btnSingle = document.getElementById('sim92-btn-single');
+      const n3 = document.getElementById('sim92-n3');
+      const n3t = document.getElementById('sim92-n3-txt');
+      const con = document.getElementById('sim92-console');
+      if (!btnPool || !btnSingle || !n3 || !n3t || !con) return;
+
+      btnPool.classList.toggle('is-active', mode === 'pool');
+      btnSingle.classList.toggle('is-active', mode === 'single');
+      n3.className = 'sim-node ' + (mode === 'pool' ? 'is-ok' : 'is-blocked');
+      con.className = 'sim-console' + (mode === 'pool' ? '' : ' is-alert');
+
+      if (mode === 'pool') {
+        n3t.textContent = `Pool con 5 líneas listas. Latencia mínima por consulta.`;
+        con.textContent = `[POOL OK] 30 consultas concurrentes atendidas reutilizando conexiones activas (~4 ms/op).`;
+      } else {
+        n3t.textContent = `Cada petición abre handshake TCP/TLS y cierra al terminar.`;
+        con.textContent = `[OVERHEAD] Abrir/cerrar conexión en cada petición satura CPU y provoca caídas bajo carga.`;
+      }
+      if (!skipSave) persistState();
+    }
+
+    function runSim93(mode, skipSave) {
+      appState.sims.s93 = mode;
+      const btnGet = document.getElementById('sim93-btn-get');
+      const btnPost = document.getElementById('sim93-btn-post');
+      const n2t = document.getElementById('sim93-n2-txt');
+      const n3t = document.getElementById('sim93-n3-txt');
+      const con = document.getElementById('sim93-console');
+      if (!btnGet || !btnPost || !n2t || !n3t || !con) return;
+
+      btnGet.classList.toggle('is-active', mode === 'get');
+      btnPost.classList.toggle('is-active', mode === 'post');
+
+      if (mode === 'get') {
+        n2t.textContent = `Enruta GET hacia la colección equipos.`;
+        n3t.textContent = `res.json(equipos) listo para la interfaz.`;
+        con.textContent = `GET /api/equipos/disponibles -> 200 OK\n[{ "codigo_patrimonial": "INV-LAP-042", "estado": "Disponible" }]`;
+      } else {
+        n2t.textContent = `app.use(express.json()) convierte el cuerpo en objeto JS.`;
+        n3t.textContent = `req.body validado antes de enviar a MongoDB.`;
+        con.textContent = `POST /api/prestamos -> req.body = { "codigo_patrimonial": "INV-LAP-042", "solicitante": "U20241122" }`;
+      }
+      if (!skipSave) persistState();
+    }
+
+    function runSim94(mode, skipSave) {
+      appState.sims.s94 = mode;
+      const btnOk = document.getElementById('sim94-btn-ok');
+      const btnFail = document.getElementById('sim94-btn-fail');
+      const n1 = document.getElementById('sim94-n1');
+      const n2 = document.getElementById('sim94-n2');
+      const n3 = document.getElementById('sim94-n3');
+      const n1t = document.getElementById('sim94-n1-txt');
+      const n2t = document.getElementById('sim94-n2-txt');
+      const n3t = document.getElementById('sim94-n3-txt');
+      const con = document.getElementById('sim94-console');
+      if (!btnOk || !btnFail || !n1 || !n2 || !n3 || !n1t || !n2t || !n3t || !con) return;
+
+      btnOk.classList.toggle('is-active', mode === 'ok');
+      btnFail.classList.toggle('is-active', mode === 'fail');
+      [n1, n2, n3].forEach(function (n) { n.className = 'sim-node'; });
+      con.className = 'sim-console';
+
+      if (mode === 'ok') {
+        n1.classList.add('is-ok');
+        n2.classList.add('is-ok');
+        n3.classList.add('is-ok');
+        n1t.textContent = `Inicia sesión segura con MONGODB_URI.`;
+        n2t.textContent = `Respuesta recibida: { ok: 1 }.`;
+        n3t.textContent = `Retorna { db, equipos, prestamos }.`;
+        con.textContent = `[PING OK] Servidor MongoDB activo. Colecciones 'equipos' y 'prestamos' listas para operar.`;
+      } else {
+        n1.classList.add('is-warn');
+        n2.classList.add('is-blocked');
+        n3.classList.add('is-blocked');
+        n1t.textContent = `Intento de enlace hacia servidor MongoDB apagado.`;
+        n2t.textContent = `Fallo capturado en bloque catch (error).`;
+        n3t.textContent = `Servidor Node.js sigue estable y reporta fallo controlado.`;
+        con.classList.add('is-alert');
+        con.textContent = `[CATCH] Error al conectar con MongoDB: connect ECONNREFUSED 127.0.0.1:27017`;
+      }
+      if (!skipSave) persistState();
+    }
+
+    function copyCodeBlock(preId, btn) {
+      const pre = document.getElementById(preId);
+      if (!pre || !btn) return;
+      const text = pre.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = '¡Copiado!';
+          setTimeout(function () { btn.textContent = 'Copiar código'; }, 1600);
+        }).catch(function () {
+          btn.textContent = 'Copia manual';
+          setTimeout(function () { btn.textContent = 'Copiar código'; }, 1600);
+        });
+      }
+    }
+
+    function handleResetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('is-danger', 'is-active');
+        btn.textContent = 'Confirmar reinicio';
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.classList.remove('is-danger', 'is-active');
+            btn.textContent = 'Reiniciar bitácora';
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.classList.remove('is-danger', 'is-active');
+      btn.textContent = 'Reiniciar bitácora';
+      appState = {
+        answers: {},
+        steps: {},
+        sims: { s91: 'ok', s92: 'pool', s93: 'get', s94: 'ok' }
+      };
+      applyStepsFromState();
+      runSim91('ok', true);
+      runSim92('pool', true);
+      runSim93('get', true);
+      runSim94('ok', true);
+      renderQuizzes();
+      persistState();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          console.error('Error guardando estado:', err);
+        }
+      }
+    }
+
+    async function initArtifact() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.steps) appState.steps = saved.steps;
+            if (saved.sims) appState.sims = Object.assign({}, appState.sims, saved.sims);
+          }
+        } catch (err) {
+          console.error('Error cargando estado:', err);
+        }
+      }
+
+      applyStepsFromState();
+      runSim91(appState.sims.s91 || 'ok', true);
+      runSim92(appState.sims.s92 || 'pool', true);
+      runSim93(appState.sims.s93 || 'get', true);
+      runSim94(appState.sims.s94 || 'ok', true);
+      renderQuizzes();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initArtifact);
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 09</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>

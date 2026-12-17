@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="terracotta">
+  <title>Módulo I · Tema 4: Consultas, Filtros y Operadores en MongoDB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Pergamino y superficies */
+      --background: #f3e8d2;
+      --surface-container-low: #fbf5e8;
+      --surface-container: #eadac0;
+      --surface-container-high: #dec9a6;
+
+      /* Madera nórdica y tintas */
+      --wood-dark: #2c1c12;
+      --wood-mid: #4a3020;
+      --wood-trim: #6e4a30;
+      --on-wood: #fbf3e4;
+      --on-surface: #231710;
+      --on-surface-variant: #564234;
+
+      /* Bordes y ornamentos */
+      --outline: #9e815c;
+      --outline-variant: #d6c19e;
+      --featured-border: #c98664;
+      --emerald-border: #9ec8ba;
+
+      /* Acentos de fuego de dragón, bronce vikingo y esmeralda */
+      --primary: #b33b1b;
+      --primary-hover: #912c11;
+      --on-primary: #fdf7ec;
+      --primary-container: #f9e4d8;
+      --on-primary-container: #73200a;
+
+      --secondary: #825717;
+      --brass-ornament: #b8883b;
+      --brass-gradient: linear-gradient(90deg, #d6c19e, #b8883b, #d6c19e);
+
+      --tertiary: #195e52;
+      --tertiary-container: #dceee8;
+      --on-tertiary-container: #104239;
+
+      --error: #a82424;
+      --error-container: #fae1df;
+      --on-error: #fdf7ec;
+      --positive: #196848;
+      --positive-container: #dcf1e7;
+      --warning: #945610;
+      --warning-container: #faecd8;
+
+      /* Terminal oscura (Escama de Furia Nocturna) */
+      --terminal-bg: #171311;
+      --terminal-bar: #261e19;
+      --terminal-border: #3f3026;
+      --terminal-text: #f3ead8;
+      --terminal-muted: #a69585;
+      --terminal-key: #eab05e;
+      --terminal-str: #7dd3b5;
+      --terminal-op: #ff8c69;
+      --terminal-num: #9bc4ff;
+
+      /* Data series */
+      --data-1: #b33b1b;
+      --data-2: #195e52;
+      --data-3: #825717;
+      --data-4: #4a3020;
+      --data-context: #9e815c;
+
+      /* Tipografía */
+      --font-headline: 'Cinzel', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-label: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Escala tipográfica (Narrative) */
+      --display-size: clamp(2rem, 1.35rem + 2.8vw, 3.25rem);
+      --headline-size: clamp(1.45rem, 1.15rem + 1.2vw, 2.05rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.09375rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Radios y sombras suaves */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.875rem;
+      --rounded-arch: 24px 24px 10px 10px;
+      --rounded-full: 9999px;
+
+      --soft-shadow: 0 6px 22px rgb(35 23 16 / 0.07);
+      --soft-shadow-raised: 0 12px 30px rgb(35 23 16 / 0.12);
+      --parchment-glow: inset 0 0 48px rgb(166 122 62 / 0.14);
+      --bg-glow-1: radial-gradient(circle at 12% 8%, rgb(184 136 59 / 0.11), transparent 38%);
+      --bg-glow-2: radial-gradient(circle at 88% 24%, rgb(179 59 27 / 0.08), transparent 40%);
+      --bg-glow-3: radial-gradient(circle at 50% 85%, rgb(25 94 82 / 0.07), transparent 45%);
+      --hero-inset-border: rgb(184 136 59 / 0.35);
+      --crest-bg: radial-gradient(circle, rgb(179 59 27 / 0.28) 0%, rgb(23 19 17 / 0.6) 72%);
+      --crest-shadow: 0 0 28px rgb(179 59 27 / 0.25);
+      --quest-link-bg: rgb(251 245 232 / 0.1);
+      --quest-link-border: rgb(184 136 59 / 0.45);
+      --inline-code-bg: rgb(44 28 18 / 0.08);
+      --copy-btn-bg: rgb(243 234 216 / 0.1);
+      --focus: #b33b1b;
+
+      /* Espaciado (base 4pt) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Movimiento */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 140ms;
+      --dur-short: 240ms;
+      --dur-long: 420ms;
+    }
+
+    /* Reset base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      color: var(--on-surface);
+      background-color: var(--background);
+      background-image:
+        var(--bg-glow-1),
+        var(--bg-glow-2),
+        var(--bg-glow-3);
+    }
+
+    header {
+      position: static !important;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Portada / Encabezado Vikingo */
+    .hero-banner {
+      background: linear-gradient(160deg, var(--wood-dark) 0%, var(--wood-mid) 100%);
+      color: var(--on-wood);
+      border-radius: var(--rounded-lg);
+      border: 2px solid var(--brass-ornament);
+      box-shadow: var(--soft-shadow-raised);
+      padding: var(--space-xl);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: var(--space-sm);
+      border: 1px solid var(--hero-inset-border);
+      border-radius: var(--rounded);
+      pointer-events: none;
+    }
+
+    .hero-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--terminal-key);
+      margin-bottom: var(--space-sm);
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-wood);
+    }
+
+    .hero-title em {
+      font-style: normal;
+      color: var(--terminal-op);
+    }
+
+    .hero-lead {
+      font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+      color: var(--surface-container);
+      max-width: 64ch;
+      margin: 0 0 var(--space-lg) 0;
+    }
+
+    .hero-crest {
+      width: 128px;
+      height: 128px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--crest-bg);
+      border: 2px solid var(--brass-ornament);
+      border-radius: var(--rounded-full);
+      box-shadow: var(--crest-shadow);
+    }
+
+    /* Barra de navegación rápida por lecciones y marcador */
+    .quest-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--hero-inset-border);
+      position: relative;
+      z-index: 1;
+    }
+
+    .quest-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .quest-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--quest-link-bg);
+      border: 1px solid var(--quest-link-border);
+      color: var(--on-wood);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .quest-link:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .mastery-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+      border-radius: var(--rounded-full);
+      background: var(--terminal-bg);
+      border: 1px solid var(--brass-ornament);
+      color: var(--terminal-key);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+    }
+
+    /* Mapa de ruta en 4 arcos (Resumen visual rápido) */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg) var(--space-md) var(--space-md);
+      box-shadow: var(--soft-shadow);
+      text-align: center;
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .arch-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow-raised);
+    }
+
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--featured-border);
+    }
+
+    .arch-num {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+      margin-bottom: var(--space-xs);
+    }
+
+    .arch-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .arch-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--tertiary);
+      background: var(--tertiary-container);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+    }
+
+    /* Divisor ornamental vikingo */
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin: var(--space-sm) 0;
+    }
+
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+
+    /* Tarjeta de Lección (.leccion) */
+    .leccion {
+      background: var(--surface-container-low);
+      border: 2px solid var(--outline-variant);
+      border-top: 6px solid var(--wood-mid);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow), var(--parchment-glow);
+      padding: var(--space-xl);
+      position: relative;
+    }
+
+    .leccion-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+
+    .leccion-title-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .dragon-emblem {
+      width: 60px;
+      height: 60px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--rounded);
+      background: linear-gradient(145deg, var(--wood-dark), var(--wood-mid));
+      border: 2px solid var(--brass-ornament);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .leccion-kicker {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .leccion-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .dragon-class-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--emerald-border);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+    }
+
+    /* Cuadrícula interna de las 6 partes */
+    .lesson-blocks {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .lesson-top-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .part-card {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .part-card.is-objective {
+      background: var(--primary-container);
+      border-color: var(--featured-border);
+    }
+
+    .part-card.is-importance {
+      background: var(--warning-container);
+      border-color: var(--outline);
+    }
+
+    .part-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .part-card p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface);
+    }
+
+    .part-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .part-list li {
+      color: var(--on-surface);
+    }
+
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--inline-code-bg);
+      color: var(--primary-hover);
+      padding: 1px var(--space-xs);
+      border-radius: var(--space-xs);
+      font-weight: 500;
+    }
+
+    /* Terminal oscura estilo MongoDB */
+    .terminal-wrap {
+      background: var(--terminal-bg);
+      border: 2px solid var(--terminal-border);
+      border-radius: var(--rounded);
+      box-shadow: var(--soft-shadow);
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--terminal-bar);
+      border-bottom: 1px solid var(--terminal-border);
+    }
+
+    .terminal-dots-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--terminal-text);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+    }
+
+    .dot-fire { background: var(--primary); }
+    .dot-gold { background: var(--brass-ornament); }
+    .dot-emerald { background: var(--tertiary); }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--copy-btn-bg);
+      border: 1px solid var(--outline);
+      color: var(--terminal-text);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-heading-flush {
+      margin: 0;
+    }
+
+    .forge-intro {
+      margin-top: 0;
+      max-width: 68ch;
+    }
+
+    .copy-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .terminal-body {
+      margin: 0;
+      padding: var(--space-md) var(--space-lg);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--terminal-text);
+    }
+
+    .tok-cm { color: var(--terminal-muted); font-style: italic; }
+    .tok-kw { color: var(--terminal-key); font-weight: 600; }
+    .tok-str { color: var(--terminal-str); }
+    .tok-op { color: var(--terminal-op); font-weight: 600; }
+    .tok-num { color: var(--terminal-num); }
+
+    /* Ejercicio práctico */
+    .exercise-box {
+      background: var(--tertiary-container);
+      border: 1px solid var(--emerald-border);
+      border-left: 5px solid var(--tertiary);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    /* Cuestionario interactivo + clave al final */
+    .quiz-box {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+    }
+
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .quiz-status-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .quiz-score-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+    }
+
+    .quiz-reset-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border-radius: var(--rounded-full);
+      background: transparent;
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-reset-btn:hover {
+      background: var(--wood-mid);
+      color: var(--on-wood);
+      border-color: var(--wood-mid);
+    }
+
+    .quiz-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-item {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .quiz-question {
+      font-weight: 700;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .quiz-opt.is-correct {
+      background: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--on-tertiary-container);
+      font-weight: 600;
+    }
+
+    .quiz-opt.is-wrong {
+      background: var(--error-container);
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    .quiz-letter {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 1.2em;
+    }
+
+    .quiz-feedback.ok { color: var(--positive); }
+    .quiz-feedback.bad { color: var(--error); }
+
+    .answer-key-small {
+      margin-top: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--outline);
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    /* Simulador Interactivo: Forja de Consultas en Vivo */
+    .forge-section {
+      background: var(--surface-container-low);
+      border: 2px solid var(--brass-ornament);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow-raised);
+      padding: var(--space-xl);
+    }
+
+    .forge-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .forge-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .forge-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .control-field select {
+      min-height: 44px;
+      padding: 8px 32px 8px 12px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.94rem;
+      font-weight: 500;
+    }
+
+    .forge-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .results-panel {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .results-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+    }
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .doc-card {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .doc-card-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .empty-results {
+      padding: var(--space-lg);
+      text-align: center;
+      background: var(--surface-container);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+    }
+
+    /* Pie editorial y atribución de fuentes */
+    .source-footer {
+      text-align: center;
+      padding: var(--space-lg) var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-size: 0.85rem;
+    }
+
+    /* Regla de impresión solicitada explícitamente */
+    @media print {
+      .leccion {
+        page-break-after: always;
+      }
+    }
+
+    /* Responsivo móvil */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+
+      .hero-banner,
+      .leccion,
+      .forge-section {
+        padding: var(--space-md);
+      }
+
+      .hero-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-crest {
+        width: 88px;
+        height: 88px;
+      }
+
+      .forge-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:ital,wght@0,400..700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style id="nuevo-diseno">:root{--background:#fffefb;--surface-card:#fffefb;--surface-container-low:#eef1ea;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--on-surface:#1b2621;--on-surface-body:#45554d;--on-surface-variant:#45554d;--secondary:#45554d;--outline:#7d9086;--outline-variant:#d3ddd4;--rule-strong:#8a9c92;--data-context:#8a9c92;--primary:#0b6e5f;--focus:#0b6e5f;--data-1:#0b6e5f;--bar-accent:#0b6e5f;--primary-hover:#095a4e;--primary-mid:#095a4e;--primary-container:#cdeee2;--primary-tint:#e6f6f0;--on-primary-container:#10352c;--navy:#153e35;--navy-header:#153e35;--navy-mid:#153e35;--primary-dark:#153e35;--data-2:#153e35;--navy-deep:#0e2c26;--on-navy-muted:#b9d8cc;--data-3:#7a4fb0;--data-4:#a45f00;--code-bg:#1e1b2e;--terminal-bg:#1e1b2e;--code-surface:#2c2842;--terminal-bar:#2c2842;--terminal-border:#45405f;--code-keyword:#c3a6ff;--code-kw:#c3a6ff;--sql-kw:#c3a6ff;--code-string:#9fe0b4;--code-str:#9fe0b4;--sql-str:#9fe0b4;--code-fn:#ffd27a;--sql-fn:#ffd27a;--code-accent:#ffd27a;--code-comment:#aaa5c0;--code-cmt:#aaa5c0;--sql-cm:#aaa5c0;--code-muted:#aaa5c0;--font-headline:'Bricolage Grotesque',sans-serif;--font-body:'Source Sans 3',sans-serif;--font-label:'Source Sans 3',sans-serif;--rounded:8px;--rounded-lg:16px;--rounded-xl:22px;--rounded-full:999px;--body-size:1.0625rem;--label-size:.85rem;}
+html,body{line-height:1.6}
+body *{text-transform:none!important;letter-spacing:normal!important}
+h1,h2,h3{font-family:var(--font-headline)!important;font-weight:700!important;text-wrap:balance}
+pre,code,pre *,.inline-code,.code-pre,.sql-code{font-family:'JetBrains Mono',monospace!important}
+header.module-masthead,header.module-header,header.masthead,header.hero-block,header.module-hero{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d}
+.leccion,.block-card,.algo-card,.svg-card,.panel,.info-panel,.info-box,.code-panel,.sql-panel,.quiz-item,.metric-tile,.stat-tile,.impact-item{border-radius:18px!important}
+.leccion-header,.code-box,.code-wrap,.sql-wrap{border-radius:14px;overflow:hidden}
+button,.btn,.nav-link,.nav-pill,.index-link{border-radius:999px!important}
+.index-link,.quiz-opt{border-radius:14px!important}
+section,[id]{scroll-margin-top:16px}
+#side-index{display:none}
+@media(min-width:1280px){body.has-side{padding-left:250px}
+#side-index{display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:250px;overflow-y:auto;padding:24px 14px;background:#153e35;color:#fff;z-index:50}
+#side-index strong{font:700 1.3rem var(--font-headline);margin-bottom:14px}
+#side-index a{color:#d9eee6;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:.95rem;line-height:1.35}
+#side-index a:hover{background:#0b6e5f;color:#fff}
+#side-index a.on{background:#f2b33d;color:#1b2621}}
+@media print{#side-index{display:none!important}body.has-side{padding-left:0}}:root{color-scheme:light;--background:#eef1ea;--surface-container-low:#fffefb;--surface-container:#e8f0e9;--surface-container-high:#d5e0d7;--wood-dark:#153e35;--wood-mid:#153e35;--wood-trim:#2f6a58;--on-wood:#f1fbf7;--on-surface:#1b2621;--on-surface-variant:#45554d;--outline:#8fa79a;--outline-variant:#d3ddd4;--featured-border:#8fa79a;--emerald-border:#8fa79a;--primary:#0b6e5f;--primary-hover:#0b6e5f;--on-primary:#ffffff;--primary-container:#e0f3ec;--on-primary-container:#1b2621;--secondary:#855600;--brass-ornament:#8fa79a;--brass-gradient:linear-gradient(90deg, #e8f0e9, #e8f0e9, #e8f0e9);--tertiary:#0b6e5f;--tertiary-container:#e0f3ec;--on-tertiary-container:#1b2621;--error:#b3261e;--error-container:#fdeae7;--on-error:#ffffff;--positive:#0b6e5f;--positive-container:#e0f3ec;--warning:#855600;--warning-container:#fcf0d2;--terminal-bg:#1e1b2e;--terminal-bar:#2c2842;--terminal-border:#45405f;--terminal-text:#eeeaf8;--terminal-muted:#aaa5c0;--terminal-key:#c3a6ff;--terminal-str:#9fe0b4;--terminal-op:#c3a6ff;--terminal-num:#ffd27a;--data-1:#b3261e;--data-2:#0b6e5f;--data-3:#855600;--data-4:#855600;--data-context:#855600;--bg-glow-1:radial-gradient(circle at 12% 8%, transparent, transparent 38%);--bg-glow-2:radial-gradient(circle at 88% 24%, transparent, transparent 40%);--bg-glow-3:radial-gradient(circle at 50% 85%, transparent, transparent 45%);--hero-inset-border:#8fa79a;--crest-bg:radial-gradient(circle, transparent 0%, transparent 72%);--quest-link-bg:#153e35;--quest-link-border:#8fa79a;--inline-code-bg:#e8ede8;--copy-btn-bg:#2c2842;--focus:#0b6e5f;}header[class]{border-radius:28px;border:0;overflow:hidden;box-shadow:inset 0 -8px 0 #f2b33d;background:#fffefb}article,section>div[class*=card]{border-radius:18px!important}.hero-lead,.quest-bar{display:none!important}.hero-hud,.hero-layout,.hero-grid,.dossier-header,.hud-header-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}</style>
+<style>.route-overview,.roadmap-grid{display:none!important}</style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- ENCABEZADO ÉPICO VIKINGO -->
+    <header class="hero-banner">
+      <div class="hero-layout">
+        <div>
+          <span class="hero-kicker">Módulo I · Modelado JSON/BSON · Tema 4</span>
+          <h1 class="hero-title">Manual del Entrenador de <em>Consultas MongoDB</em></h1>
+          <p class="hero-lead">
+            Domina las cuatro artes de búsqueda sobre el <strong>Sistema de Gestión de Inventario y Préstamos</strong>:
+            desde moldes de coincidencia exacta y rangos numéricos hasta lógica booleana y proyección de registros.
+          </p>
+        </div>
+
+        <!-- Emblema original vikingo de dragón y fuego -->
+        <div class="hero-crest" aria-hidden="true">
+          <svg width="86" height="86" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="45" stroke="var(--brass-ornament)" stroke-width="2" stroke-dasharray="6 4"/>
+            <path d="M50 14C39 24 27 29 22 44C18 56 26 71 39 76C34 65 36 53 45 45C42 56 46 66 54 71C53 60 58 51 67 45C69 57 65 69 57 77C72 73 82 58 78 42C74 28 61 23 50 14Z" fill="var(--primary)" stroke="var(--terminal-key)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M50 28L56 42L50 38L44 42L50 28Z" fill="var(--on-primary)"/>
+            <circle cx="43" cy="39" r="2" fill="var(--tertiary)"/>
+            <circle cx="57" cy="39" r="2" fill="var(--tertiary)"/>
+            <path d="M31 82H69" stroke="var(--brass-ornament)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="quest-bar">
+        <nav class="quest-nav" aria-label="Navegación de lecciones">
+          <a class="quest-link" href="#leccion-4-1">4.1 Filtros</a>
+          <a class="quest-link" href="#leccion-4-2">4.2 Comparación</a>
+          <a class="quest-link" href="#leccion-4-3">4.3 Lógicos</a>
+          <a class="quest-link" href="#leccion-4-4">4.4 Proyección</a>
+          <a class="quest-link" href="#forja-interactiva">Forja en Vivo</a>
+        </nav>
+        <div class="mastery-pill" id="global-mastery" aria-live="polite">
+          Maestría de Cuestionarios: 0 / 20
+        </div>
+      </div>
+    </header>
+
+    <!-- MAPA DE RUTA EN ARCOS -->
+    <section class="roadmap-grid" aria-label="Resumen del Tema 4">
+      <div class="arch-card">
+        <div class="arch-num">4.1</div>
+        <h2 class="arch-title">Fundamentos de filtros</h2>
+        <span class="arch-tag">{ campo: valor }</span>
+      </div>
+      <div class="arch-card is-featured">
+        <div class="arch-num">4.2</div>
+        <h2 class="arch-title">Operadores de comparación</h2>
+        <span class="arch-tag">$gt · $lte · $ne · $in</span>
+      </div>
+      <div class="arch-card">
+        <div class="arch-num">4.3</div>
+        <h2 class="arch-title">Lógicos y pertenencia</h2>
+        <span class="arch-tag">$and · $or · $not · $nin</span>
+      </div>
+      <div class="arch-card">
+        <div class="arch-num">4.4</div>
+        <h2 class="arch-title">Proyección, orden y límite</h2>
+        <span class="arch-tag">.sort() · .skip() · .limit()</span>
+      </div>
+    </section>
+
+    <div class="ornament-rule"><span>Crónicas de Consulta · Lecciones 4.1 a 4.4</span></div>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 4.1 -->
+    <!-- ========================================================= -->
+    <article class="leccion" id="leccion-4-1">
+      <div class="leccion-header">
+        <div class="leccion-title-group">
+          <div class="dragon-emblem" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 38L26 18L32 26L38 18L54 38L40 34L32 48L24 34L10 38Z" fill="var(--terminal-key)" stroke="var(--on-primary)" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="27" cy="30" r="2.2" fill="var(--tertiary)"/>
+              <circle cx="37" cy="30" r="2.2" fill="var(--tertiary)"/>
+            </svg>
+          </div>
+          <div>
+            <span class="leccion-kicker">Lección 4.1 · Clase Furia Nocturna</span>
+            <h2 class="leccion-title">Fundamentos de filtros en MongoDB</h2>
+          </div>
+        </div>
+        <span class="dragon-class-badge">Precisión Declarativa</span>
+      </div>
+
+      <div class="lesson-blocks">
+        <div class="lesson-top-row">
+          <section class="part-card is-objective">
+            <h3 class="part-heading"><span aria-hidden="true">🎯</span> Objetivo</h3>
+            <p>
+              Comprender la sintaxis declarativa de los documentos de consulta en MongoDB para construir filtros por
+              igualdad exacta, múltiples condiciones implícitas, campos anidados y elementos dentro de arreglos.
+            </p>
+          </section>
+
+          <section class="part-card">
+            <h3 class="part-heading"><span aria-hidden="true">💡</span> Explicación sencilla</h3>
+            <ul class="part-list">
+              <li>Un filtro (<span class="inline-code">Query Filter Document</span>) funciona como una plantilla o molde frente a una caja de fichas: un filtro vacío <span class="inline-code">{}</span> devuelve toda la colección.</li>
+              <li>Un par <span class="inline-code">{ campo: valor }</span> exige coincidencia exacta en mayúsculas, minúsculas y tipo de dato BSON; varias condiciones separadas por coma aplican un <strong>AND implícito</strong>.</li>
+              <li>Los subdocumentos usan notación de punto entre comillas (<span class="inline-code">"ubicacion.piso"</span>), y en arreglos basta indicar el valor buscado sin especificar posición.</li>
+            </ul>
+          </section>
+
+          <section class="part-card is-importance">
+            <h3 class="part-heading"><span aria-hidden="true">⚠️</span> ¿Por qué es importante?</h3>
+            <p>
+              Filtrar directamente en el motor de MongoDB evita descargar toda la colección a la aplicación, reduciendo el
+              consumo de memoria RAM y el tiempo de respuesta. Además, reutilizar filtros exactos en
+              <span class="inline-code">updateOne()</span> y <span class="inline-code">deleteOne()</span> evita modificar o borrar por error el registro equivocado.
+            </p>
+          </section>
+        </div>
+
+        <section aria-label="Ejemplo práctico Lección 4.1">
+          <h3 class="part-heading"><span aria-hidden="true">💻</span> Ejemplo práctico — Inventario de equipos tecnológicos</h3>
+          <div class="terminal-wrap">
+            <div class="terminal-header">
+              <div class="terminal-dots-title">
+                <span class="dots"><span class="dot dot-fire"></span><span class="dot dot-gold"></span><span class="dot dot-emerald"></span></span>
+                <span>mongosh · inventario_prestamos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyTerminalCode('code-4-1', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-body" id="code-4-1"><code><span class="tok-cm">// 1. Filtro con múltiples condiciones implícitas (AND) en "equipos"</span>
+<span class="tok-kw">db.equipos.find</span>({
+  categoria: <span class="tok-str">"Audiovisual"</span>,
+  disponible: <span class="tok-num">true</span>
+});
+
+<span class="tok-cm">// 2. Filtro sobre un campo anidado usando notación de punto</span>
+<span class="tok-kw">db.equipos.find</span>({
+  <span class="tok-str">"ubicacion.pabellon"</span>: <span class="tok-str">"Ingeniería"</span>,
+  <span class="tok-str">"ubicacion.piso"</span>: <span class="tok-num">2</span>
+});
+
+<span class="tok-cm">// 3. Filtro dentro de un arreglo en "prestamos"</span>
+<span class="tok-kw">db.prestamos.find</span>({
+  equiposSolicitados: <span class="tok-str">"INV-2026-104"</span>,
+  devuelto: <span class="tok-num">false</span>
+});</code></pre>
+          </div>
+        </section>
+
+        <section class="exercise-box">
+          <h3 class="part-heading"><span aria-hidden="true">🏋️</span> Ejercicio práctico</h3>
+          <p>
+            En <strong>Mongosh</strong> o en la barra <em>Filter</em> de <strong>MongoDB Compass</strong> (base <span class="inline-code">inventario_prestamos</span>):
+            1) lista equipos de cómputo disponibles con <span class="inline-code">{ disponible: true, categoria: "Cómputo" }</span>;
+            2) busca préstamos por facultad con notación de punto (<span class="inline-code">"solicitante.facultad": "Ingeniería de Sistemas"</span>); y
+            3) actualiza una boleta pendiente mediante <span class="inline-code">db.prestamos.updateOne({ codigoPrestamo: "PREST-2026-088" }, { $set: { devuelto: true } })</span> y comprueba luego con <span class="inline-code">{ devuelto: false }</span>.
+          </p>
+        </section>
+
+        <section class="quiz-box" data-lesson="4.1">
+          <div class="quiz-header">
+            <h3 class="part-heading quiz-heading-flush"><span aria-hidden="true">🧠</span> Cuestionario · Lección 4.1</h3>
+            <div class="quiz-status-row">
+              <span class="quiz-score-tag" id="score-4-1">0 / 5 correctas</span>
+              <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('4.1')">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="quiz-list" id="quiz-4-1">
+            <div class="quiz-item" data-q="4.1-1" data-ans="b">
+              <p class="quiz-question">1. ¿Qué resultado devuelve MongoDB cuando se ejecuta db.equipos.find({}) con un documento de filtro vacío?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 1, 'a', this)"><span class="quiz-letter">a)</span> Devuelve un error de sintaxis porque el filtro es obligatorio.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 1, 'b', this)"><span class="quiz-letter">b)</span> Devuelve todos los documentos almacenados en la colección equipos sin aplicar restricciones.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 1, 'c', this)"><span class="quiz-letter">c)</span> Devuelve únicamente el primer documento creado.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.1-1"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.1-2" data-ans="a">
+              <p class="quiz-question">2. Cuando escribes dos condiciones separadas por coma en un mismo filtro, como { categoria: "Redes", disponible: true }, ¿qué operador lógico aplica MongoDB por defecto?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 2, 'a', this)"><span class="quiz-letter">a)</span> Un AND implícito (deben cumplirse ambas condiciones simultáneamente).</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 2, 'b', this)"><span class="quiz-letter">b)</span> Un OR implícito (basta con que se cumpla cualquiera de las dos).</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 2, 'c', this)"><span class="quiz-letter">c)</span> Un NOT que excluye ambos valores.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.1-2"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.1-3" data-ans="a">
+              <p class="quiz-question">3. ¿Cuál es la sintaxis correcta para filtrar un campo que se encuentra dentro de un objeto anidado (por ejemplo, piso dentro de ubicacion)?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 3, 'a', this)"><span class="quiz-letter">a)</span> { "ubicacion.piso": 2 }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 3, 'b', this)"><span class="quiz-letter">b)</span> { ubicacion-&gt;piso: 2 }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 3, 'c', this)"><span class="quiz-letter">c)</span> { ubicacion[piso]: 2 }</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.1-3"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.1-4" data-ans="a">
+              <p class="quiz-question">4. Si un documento tiene un campo arreglo llamado accesorios: ["Cargador", "Mouse", "Funda"], ¿cómo filtras todos los documentos que contengan "Mouse" en esa lista?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 4, 'a', this)"><span class="quiz-letter">a)</span> { accesorios: "Mouse" }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 4, 'b', this)"><span class="quiz-letter">b)</span> { accesorios: ["Mouse"] }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 4, 'c', this)"><span class="quiz-letter">c)</span> { accesorios.contains: "Mouse" }</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.1-4"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.1-5" data-ans="a">
+              <p class="quiz-question">5. ¿Por qué los filtros en MongoDB son sensibles a mayúsculas, minúsculas y tipos de datos?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 5, 'a', this)"><span class="quiz-letter">a)</span> Porque comparan directamente los valores codificados en BSON ("redes" es distinto de "Redes" y 2 es distinto de "2").</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 5, 'b', this)"><span class="quiz-letter">b)</span> Porque MongoDB solo acepta palabras escritas en minúsculas.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.1', 5, 'c', this)"><span class="quiz-letter">c)</span> Porque los filtros convierten todos los valores a código binario aleatorio.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.1-5"></p>
+            </div>
+          </div>
+
+          <div class="answer-key-small">
+            <strong>Respuestas correctas:</strong> 1-b · 2-a · 3-a · 4-a · 5-a
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 4.2 -->
+    <!-- ========================================================= -->
+    <article class="leccion" id="leccion-4-2">
+      <div class="leccion-header">
+        <div class="leccion-title-group">
+          <div class="dragon-emblem" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14 42L18 22L32 14L46 22L50 42L32 50L14 42Z" fill="var(--primary)" stroke="var(--terminal-key)" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M24 30H40M32 22V40" stroke="var(--on-primary)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="leccion-kicker">Lección 4.2 · Clase Gronckle</span>
+            <h2 class="leccion-title">Operadores de comparación</h2>
+          </div>
+        </div>
+        <span class="dragon-class-badge">Rangos y Umbrales</span>
+      </div>
+
+      <div class="lesson-blocks">
+        <div class="lesson-top-row">
+          <section class="part-card is-objective">
+            <h3 class="part-heading"><span aria-hidden="true">🎯</span> Objetivo</h3>
+            <p>
+              Aplicar los operadores de comparación de MongoDB (<span class="inline-code">$eq</span>, <span class="inline-code">$ne</span>,
+              <span class="inline-code">$gt</span>, <span class="inline-code">$gte</span>, <span class="inline-code">$lt</span>,
+              <span class="inline-code">$lte</span>, <span class="inline-code">$in</span> y <span class="inline-code">$nin</span>)
+              para construir consultas basadas en rangos numéricos, fechas y conjuntos de valores.
+            </p>
+          </section>
+
+          <section class="part-card">
+            <h3 class="part-heading"><span aria-hidden="true">💡</span> Explicación sencilla</h3>
+            <ul class="part-list">
+              <li>Son reglas de medición precedidas por <span class="inline-code">$</span>: <span class="inline-code">$eq</span> busca igualdad exacta y <span class="inline-code">$ne</span> descarta un valor específico.</li>
+              <li><span class="inline-code">$gt</span> / <span class="inline-code">$gte</span> seleccionan valores mayores o mayores/iguales; <span class="inline-code">$lt</span> / <span class="inline-code">$lte</span> evalúan valores menores o menores/iguales.</li>
+              <li><span class="inline-code">$in</span> y <span class="inline-code">$nin</span> verifican si un campo coincide o se excluye de una lista de valores entre corchetes <span class="inline-code">[ ]</span>.</li>
+            </ul>
+          </section>
+
+          <section class="part-card is-importance">
+            <h3 class="part-heading"><span aria-hidden="true">⚠️</span> ¿Por qué es importante?</h3>
+            <p>
+              Generan alertas tempranas de reposición (<span class="inline-code">$lte</span>) y préstamos vencidos (<span class="inline-code">$lt</span> con <span class="inline-code">ISODate</span>)
+              en el servidor, filtran intervalos exactos en una sola pasada (<span class="inline-code">$gte</span> + <span class="inline-code">$lte</span>) y protegen los catálogos públicos
+              excluyendo equipos en reparación o dados de baja mediante <span class="inline-code">$ne</span> y <span class="inline-code">$nin</span>.
+            </p>
+          </section>
+        </div>
+
+        <section aria-label="Ejemplo práctico Lección 4.2">
+          <h3 class="part-heading"><span aria-hidden="true">💻</span> Ejemplo práctico — Stock crítico y préstamos vencidos</h3>
+          <div class="terminal-wrap">
+            <div class="terminal-header">
+              <div class="terminal-dots-title">
+                <span class="dots"><span class="dot dot-fire"></span><span class="dot dot-gold"></span><span class="dot dot-emerald"></span></span>
+                <span>mongosh · inventario_prestamos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyTerminalCode('code-4-2', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-body" id="code-4-2"><code><span class="tok-cm">// 1. Equipos operativos (sin "Baja" ni "Reparación") con stock entre 1 y 5</span>
+<span class="tok-kw">db.equipos.find</span>({
+  estado: { <span class="tok-op">$nin</span>: [<span class="tok-str">"Baja"</span>, <span class="tok-str">"Reparación"</span>] },
+  stock: { <span class="tok-op">$gte</span>: <span class="tok-num">1</span>, <span class="tok-op">$lte</span>: <span class="tok-num">5</span> }
+});
+
+<span class="tok-cm">// 2. Préstamos no devueltos cuya fecha límite ya venció ($lt)</span>
+<span class="tok-kw">db.prestamos.find</span>({
+  devuelto: { <span class="tok-op">$eq</span>: <span class="tok-num">false</span> },
+  fechaLimite: { <span class="tok-op">$lt</span>: <span class="tok-kw">ISODate</span>(<span class="tok-str">"2026-05-20T00:00:00Z"</span>) }
+});</code></pre>
+          </div>
+        </section>
+
+        <section class="exercise-box">
+          <h3 class="part-heading"><span aria-hidden="true">🏋️</span> Ejercicio práctico</h3>
+          <p>
+            En <strong>Mongosh</strong> o <strong>MongoDB Compass</strong> (<span class="inline-code">inventario_prestamos</span>):
+            1) consulta activos con <span class="inline-code">{ costoReposicion: { $gt: 500, $lte: 2000 } }</span>;
+            2) busca existencias reales en tres áreas con <span class="inline-code">{ categoria: { $in: ["Laboratorio", "Electrónica", "Redes"] }, stock: { $ne: 0 } }</span>; y
+            3) ejecuta <span class="inline-code">db.equipos.updateMany({ stock: { $lte: 2 } }, { $set: { alertaReposicion: true } })</span> verificando con <span class="inline-code">find({ alertaReposicion: true })</span>.
+          </p>
+        </section>
+
+        <section class="quiz-box" data-lesson="4.2">
+          <div class="quiz-header">
+            <h3 class="part-heading quiz-heading-flush"><span aria-hidden="true">🧠</span> Cuestionario · Lección 4.2</h3>
+            <div class="quiz-status-row">
+              <span class="quiz-score-tag" id="score-4-2">0 / 5 correctas</span>
+              <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('4.2')">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="quiz-list" id="quiz-4-2">
+            <div class="quiz-item" data-q="4.2-1" data-ans="b">
+              <p class="quiz-question">1. ¿Qué operador de comparación debes usar en MongoDB para seleccionar documentos cuyo stock sea mayor o igual a 10 unidades?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 1, 'a', this)"><span class="quiz-letter">a)</span> $gt</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 1, 'b', this)"><span class="quiz-letter">b)</span> $gte</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 1, 'c', this)"><span class="quiz-letter">c)</span> $lte</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.2-1"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.2-2" data-ans="a">
+              <p class="quiz-question">2. ¿Cuál es la función del operador $ne dentro de una consulta?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 2, 'a', this)"><span class="quiz-letter">a)</span> Seleccionar documentos donde el valor del campo no sea igual al valor especificado.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 2, 'b', this)"><span class="quiz-letter">b)</span> Seleccionar documentos donde el campo no exista en la colección.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 2, 'c', this)"><span class="quiz-letter">c)</span> Convertir números negativos en positivos.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.2-2"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.2-3" data-ans="a">
+              <p class="quiz-question">3. ¿Qué estructura de datos requiere el operador $in para evaluar múltiples valores posibles en un mismo campo?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 3, 'a', this)"><span class="quiz-letter">a)</span> Un arreglo delimitado por corchetes, por ejemplo: { categoria: { $in: ["Cómputo", "Redes"] } }.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 3, 'b', this)"><span class="quiz-letter">b)</span> Un texto separado por comas: { categoria: { $in: "Cómputo, Redes" } }.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 3, 'c', this)"><span class="quiz-letter">c)</span> Dos campos repetidos con el mismo nombre.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.2-3"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.2-4" data-ans="a">
+              <p class="quiz-question">4. ¿Cómo se expresa un filtro de rango para buscar equipos con precio estrictamente mayor a 100 y estrictamente menor a 500?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 4, 'a', this)"><span class="quiz-letter">a)</span> { precio: { $gt: 100, $lt: 500 } }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 4, 'b', this)"><span class="quiz-letter">b)</span> { precio: { $gte: 100, $lte: 500 } }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 4, 'c', this)"><span class="quiz-letter">c)</span> { precio: 100 &lt; x &lt; 500 }</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.2-4"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.2-5" data-ans="a">
+              <p class="quiz-question">5. En el Sistema de Gestión de Inventario y Préstamos, ¿qué operador resulta ideal para excluir los equipos en estado "Mantenimiento" y "Baja" al mostrar el catálogo disponible?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 5, 'a', this)"><span class="quiz-letter">a)</span> $nin</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 5, 'b', this)"><span class="quiz-letter">b)</span> $eq</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.2', 5, 'c', this)"><span class="quiz-letter">c)</span> $gt</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.2-5"></p>
+            </div>
+          </div>
+
+          <div class="answer-key-small">
+            <strong>Respuestas correctas:</strong> 1-b · 2-a · 3-a · 4-a · 5-a
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 4.3 -->
+    <!-- ========================================================= -->
+    <article class="leccion" id="leccion-4-3">
+      <div class="leccion-header">
+        <div class="leccion-title-group">
+          <div class="dragon-emblem" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 44C14 32 18 20 28 16L24 28L32 34L40 28L36 16C46 20 50 32 48 44L32 50L16 44Z" fill="var(--tertiary)" stroke="var(--terminal-key)" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="23" cy="30" r="2" fill="var(--on-primary)"/>
+              <circle cx="41" cy="30" r="2" fill="var(--on-primary)"/>
+            </svg>
+          </div>
+          <div>
+            <span class="leccion-kicker">Lección 4.3 · Clase Cremallerus Espantosus</span>
+            <h2 class="leccion-title">Operadores lógicos y de pertenencia</h2>
+          </div>
+        </div>
+        <span class="dragon-class-badge">Lógica Combinada</span>
+      </div>
+
+      <div class="lesson-blocks">
+        <div class="lesson-top-row">
+          <section class="part-card is-objective">
+            <h3 class="part-heading"><span aria-hidden="true">🎯</span> Objetivo</h3>
+            <p>
+              Utilizar los operadores lógicos (<span class="inline-code">$and</span>, <span class="inline-code">$or</span>,
+              <span class="inline-code">$not</span>, <span class="inline-code">$nor</span>) y de pertenencia
+              (<span class="inline-code">$in</span>, <span class="inline-code">$nin</span>) de MongoDB para combinar condiciones
+              y recuperar documentos específicos de una colección.
+            </p>
+          </section>
+
+          <section class="part-card">
+            <h3 class="part-heading"><span aria-hidden="true">💡</span> Explicación sencilla</h3>
+            <ul class="part-list">
+              <li><strong>Lógicos:</strong> <span class="inline-code">$and</span> exige cumplir todas las condiciones, <span class="inline-code">$or</span> al menos una, <span class="inline-code">$not</span> invierte el resultado de una condición y <span class="inline-code">$nor</span> exige que no se cumpla ninguna.</li>
+              <li><strong>Pertenencia:</strong> <span class="inline-code">$in</span> compara un campo contra una lista de valores válidos y <span class="inline-code">$nin</span> excluye todos los valores de esa lista.</li>
+            </ul>
+          </section>
+
+          <section class="part-card is-importance">
+            <h3 class="part-heading"><span aria-hidden="true">⚠️</span> ¿Por qué es importante?</h3>
+            <p>
+              Permiten controlar disponibilidad real, consultar préstamos pendientes o vencidos y generar reportes sin revisar
+              registros manualmente. Recuerda que los filtros de consulta no reemplazan las reglas de autorización: la seguridad
+              debe configurarse también mediante usuarios, roles y permisos de MongoDB.
+            </p>
+          </section>
+        </div>
+
+        <section aria-label="Ejemplo práctico Lección 4.3">
+          <h3 class="part-heading"><span aria-hidden="true">💻</span> Ejemplo práctico — InventarioDB (equipos)</h3>
+          <div class="terminal-wrap">
+            <div class="terminal-header">
+              <div class="terminal-dots-title">
+                <span class="dots"><span class="dot dot-fire"></span><span class="dot dot-gold"></span><span class="dot dot-emerald"></span></span>
+                <span>mongosh · InventarioDB</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyTerminalCode('code-4-3', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-body" id="code-4-3"><code><span class="tok-cm">// 1. Operador lógico $and: disponibles y con stock mayor que cero</span>
+<span class="tok-kw">db.equipos.find</span>({
+  <span class="tok-op">$and</span>: [ { estado: <span class="tok-str">"disponible"</span> }, { stock: { <span class="tok-op">$gt</span>: <span class="tok-num">0</span> } } ]
+});
+
+<span class="tok-cm">// 2. Operador lógico $or: prestados o en mantenimiento</span>
+<span class="tok-kw">db.equipos.find</span>({
+  <span class="tok-op">$or</span>: [ { estado: <span class="tok-str">"prestado"</span> }, { estado: <span class="tok-str">"mantenimiento"</span> } ]
+});
+
+<span class="tok-cm">// 3. Pertenencia $in / $nin y combinación de operadores</span>
+<span class="tok-kw">db.equipos.find</span>({
+  categoria: { <span class="tok-op">$in</span>: [<span class="tok-str">"informatica"</span>, <span class="tok-str">"audiovisual"</span>] },
+  estado: <span class="tok-str">"disponible"</span>,
+  stock: { <span class="tok-op">$gt</span>: <span class="tok-num">0</span> }
+});</code></pre>
+          </div>
+        </section>
+
+        <section class="exercise-box">
+          <h3 class="part-heading"><span aria-hidden="true">🏋️</span> Ejercicio práctico</h3>
+          <p>
+            En <strong>MongoDB Compass</strong> o <strong>Mongosh</strong> (<span class="inline-code">InventarioDB</span>, colección <span class="inline-code">equipos</span>):
+            1) consulta categoría <span class="inline-code">"informatica"</span> o <span class="inline-code">"audiovisual"</span> con <span class="inline-code">$in</span>;
+            2) filtra disponibles con <span class="inline-code">stock &gt; 2</span> usando <span class="inline-code">$and</span>;
+            3) busca estados distintos de <span class="inline-code">"disponible"</span> y <span class="inline-code">"prestado"</span> con <span class="inline-code">$nin</span>;
+            4) consulta prestados o en mantenimiento con <span class="inline-code">$or</span>; y
+            5) actualiza <span class="inline-code">Camara Canon</span> a <span class="inline-code">"disponible"</span> con <span class="inline-code">updateOne()</span> y comprueba.
+          </p>
+        </section>
+
+        <section class="quiz-box" data-lesson="4.3">
+          <div class="quiz-header">
+            <h3 class="part-heading quiz-heading-flush"><span aria-hidden="true">🧠</span> Cuestionario · Lección 4.3</h3>
+            <div class="quiz-status-row">
+              <span class="quiz-score-tag" id="score-4-3">0 / 5 correctas</span>
+              <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('4.3')">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="quiz-list" id="quiz-4-3">
+            <div class="quiz-item" data-q="4.3-1" data-ans="b">
+              <p class="quiz-question">1. ¿Qué operador devuelve documentos que cumplen todas las condiciones indicadas?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 1, 'a', this)"><span class="quiz-letter">a)</span> $or</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 1, 'b', this)"><span class="quiz-letter">b)</span> $and</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 1, 'c', this)"><span class="quiz-letter">c)</span> $nin</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.3-1"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.3-2" data-ans="a">
+              <p class="quiz-question">2. ¿Qué operador permite buscar un campo que coincida con cualquiera de varios valores?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 2, 'a', this)"><span class="quiz-letter">a)</span> $in</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 2, 'b', this)"><span class="quiz-letter">b)</span> $not</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 2, 'c', this)"><span class="quiz-letter">c)</span> $and</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.3-2"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.3-3" data-ans="c">
+              <p class="quiz-question">3. Si se utiliza $or, ¿cuántas condiciones deben cumplirse como mínimo?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 3, 'a', this)"><span class="quiz-letter">a)</span> Todas</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 3, 'b', this)"><span class="quiz-letter">b)</span> Ninguna</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 3, 'c', this)"><span class="quiz-letter">c)</span> Al menos una</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.3-3"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.3-4" data-ans="a">
+              <p class="quiz-question">4. ¿Qué operador permite excluir varios valores de un campo?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 4, 'a', this)"><span class="quiz-letter">a)</span> $nin</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 4, 'b', this)"><span class="quiz-letter">b)</span> $in</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 4, 'c', this)"><span class="quiz-letter">c)</span> $or</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.3-4"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.3-5" data-ans="b">
+              <p class="quiz-question">5. En el inventario, ¿qué filtro encuentra equipos disponibles con stock mayor que cero?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 5, 'a', this)"><span class="quiz-letter">a)</span> { estado: 'prestado' }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 5, 'b', this)"><span class="quiz-letter">b)</span> { estado: 'disponible', stock: { $gt: 0 } }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.3', 5, 'c', this)"><span class="quiz-letter">c)</span> { categoria: { $nin: ['informatica'] } }</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.3-5"></p>
+            </div>
+          </div>
+
+          <div class="answer-key-small">
+            <strong>Respuestas correctas:</strong> 1-b · 2-a · 3-c · 4-a · 5-b
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <!-- ========================================================= -->
+    <!-- LECCIÓN 4.4 -->
+    <!-- ========================================================= -->
+    <article class="leccion" id="leccion-4-4">
+      <div class="leccion-header">
+        <div class="leccion-title-group">
+          <div class="dragon-emblem" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 12L46 28L38 30L44 48L32 40L20 48L26 30L18 28L32 12Z" fill="var(--terminal-key)" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="32" cy="28" r="3" fill="var(--wood-dark)"/>
+            </svg>
+          </div>
+          <div>
+            <span class="leccion-kicker">Lección 4.4 · Clase Nadder Mortífero</span>
+            <h2 class="leccion-title">Proyección, ordenamiento y limitación</h2>
+          </div>
+        </div>
+        <span class="dragon-class-badge">Cursor y Paginación</span>
+      </div>
+
+      <div class="lesson-blocks">
+        <div class="lesson-top-row">
+          <section class="part-card is-objective">
+            <h3 class="part-heading"><span aria-hidden="true">🎯</span> Objetivo</h3>
+            <p>
+              Refinar los resultados de las consultas en MongoDB mediante proyecciones, ordenamiento y limitación de
+              registros para extraer únicamente los campos necesarios, organizarlos lógicamente y paginar grandes volúmenes de datos.
+            </p>
+          </section>
+
+          <section class="part-card">
+            <h3 class="part-heading"><span aria-hidden="true">💡</span> Explicación sencilla</h3>
+            <ul class="part-list">
+              <li><strong>Proyección:</strong> elige qué columnas leer de la ficha incluyendo campos (<span class="inline-code">1</span>) o excluyéndolos (<span class="inline-code">0</span>).</li>
+              <li><strong>Ordenamiento:</strong> <span class="inline-code">.sort()</span> acomoda resultados de forma ascendente (<span class="inline-code">1</span>) o descendente (<span class="inline-code">-1</span>).</li>
+              <li><strong>Paginación:</strong> <span class="inline-code">.limit()</span> toma un grupo manejable de fichas y <span class="inline-code">.skip()</span> salta las anteriores para avanzar de página.</li>
+            </ul>
+          </section>
+
+          <section class="part-card is-importance">
+            <h3 class="part-heading"><span aria-hidden="true">⚠️</span> ¿Por qué es importante?</h3>
+            <p>
+              Reduce drásticamente el ancho de banda al no transmitir historiales ni metadatos pesados, refuerza la privacidad
+              ocultando campos sensibles (contraseñas o tokens) antes de salir del servidor y evita que el navegador colapse
+              al paginar el catálogo en bloques de 15 o 20 registros.
+            </p>
+          </section>
+        </div>
+
+        <section aria-label="Ejemplo práctico Lección 4.4">
+          <h3 class="part-heading"><span aria-hidden="true">💻</span> Ejemplo práctico — Top 3 laptops recientes sin _id</h3>
+          <div class="terminal-wrap">
+            <div class="terminal-header">
+              <div class="terminal-dots-title">
+                <span class="dots"><span class="dot dot-fire"></span><span class="dot dot-gold"></span><span class="dot dot-emerald"></span></span>
+                <span>mongosh · inventario_prestamos</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyTerminalCode('code-4-4', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-body" id="code-4-4"><code><span class="tok-kw">db.equipos.find</span>(
+  <span class="tok-cm">// 1. Filtro: solo laptops disponibles</span>
+  { categoria: <span class="tok-str">"Laptop"</span>, estado: <span class="tok-str">"Disponible"</span> },
+  <span class="tok-cm">// 2. Proyección: incluir campos deseados (1) y ocultar _id (0)</span>
+  { _id: <span class="tok-num">0</span>, codigo_patrimonial: <span class="tok-num">1</span>, marca: <span class="tok-num">1</span>, modelo: <span class="tok-num">1</span>, fecha_ingreso: <span class="tok-num">1</span> }
+)
+.<span class="tok-kw">sort</span>({ fecha_ingreso: <span class="tok-num">-1</span> }) <span class="tok-cm">// 3. De la más reciente a la más antigua</span>
+.<span class="tok-kw">limit</span>(<span class="tok-num">3</span>);                   <span class="tok-cm">// 4. Devolver máximo 3 documentos</span></code></pre>
+          </div>
+        </section>
+
+        <section class="exercise-box">
+          <h3 class="part-heading"><span aria-hidden="true">🏋️</span> Ejercicio práctico</h3>
+          <p>
+            En <strong>Mongosh</strong> o <strong>MongoDB Compass</strong>, consulta la colección <span class="inline-code">prestamos</span> para obtener
+            la <strong>segunda página</strong> (5 registros por página) de préstamos con estado <span class="inline-code">"Vencido"</span>:
+            proyecta únicamente <span class="inline-code">usuario_nombre</span>, <span class="inline-code">equipo_codigo</span> y
+            <span class="inline-code">fecha_devolucion_esperada</span> ocultando <span class="inline-code">_id</span>, ordena ascendente (<span class="inline-code">1</span>)
+            por fecha de devolución y encadena <span class="inline-code">.skip(5).limit(5)</span>.
+          </p>
+        </section>
+
+        <section class="quiz-box" data-lesson="4.4">
+          <div class="quiz-header">
+            <h3 class="part-heading quiz-heading-flush"><span aria-hidden="true">🧠</span> Cuestionario · Lección 4.4</h3>
+            <div class="quiz-status-row">
+              <span class="quiz-score-tag" id="score-4-4">0 / 5 correctas</span>
+              <button type="button" class="quiz-reset-btn" onclick="resetLessonQuiz('4.4')">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="quiz-list" id="quiz-4-4">
+            <div class="quiz-item" data-q="4.4-1" data-ans="b">
+              <p class="quiz-question">1. En MongoDB, ¿qué ocurre si en una proyección mezclas campos con valor 1 y campos con valor 0?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 1, 'a', this)"><span class="quiz-letter">a)</span> MongoDB devuelve todos los campos excepto los que tienen 0.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 1, 'b', this)"><span class="quiz-letter">b)</span> Se produce un error de sintaxis, salvo que el campo con 0 sea exclusivamente _id.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 1, 'c', this)"><span class="quiz-letter">c)</span> MongoDB ignora los ceros y ordena los campos según los unos.</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.4-1"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.4-2" data-ans="a">
+              <p class="quiz-question">2. Si deseas ordenar los equipos de inventario desde el precio más alto hasta el más bajo, ¿qué parámetro debes pasar al método .sort()?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 2, 'a', this)"><span class="quiz-letter">a)</span> { precio: -1 }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 2, 'b', this)"><span class="quiz-letter">b)</span> { precio: 1 }</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 2, 'c', this)"><span class="quiz-letter">c)</span> { precio: "DESC" }</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.4-2"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.4-3" data-ans="c">
+              <p class="quiz-question">3. ¿Cuál es el orden lógico en el que MongoDB procesa los modificadores de cursor cuando se encadenan en una consulta?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 3, 'a', this)"><span class="quiz-letter">a)</span> Primero limit(), luego skip() y al final sort().</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 3, 'b', this)"><span class="quiz-letter">b)</span> Primero skip(), luego limit() y finalmente sort().</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 3, 'c', this)"><span class="quiz-letter">c)</span> Primero sort(), después skip() y por último limit().</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.4-3"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.4-4" data-ans="b">
+              <p class="quiz-question">4. En un sistema con paginación de 10 elementos por página, ¿qué combinación de métodos permite visualizar la página número 3?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 4, 'a', this)"><span class="quiz-letter">a)</span> .skip(30).limit(10)</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 4, 'b', this)"><span class="quiz-letter">b)</span> .skip(20).limit(10)</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 4, 'c', this)"><span class="quiz-letter">c)</span> .skip(10).limit(3)</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.4-4"></p>
+            </div>
+
+            <div class="quiz-item" data-q="4.4-5" data-ans="b">
+              <p class="quiz-question">5. ¿Cuál es el principal beneficio de seguridad al aplicar proyecciones en las consultas hacia la colección de usuarios?</p>
+              <div class="quiz-options">
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 5, 'a', this)"><span class="quiz-letter">a)</span> Encripta automáticamente los documentos en el disco duro.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 5, 'b', this)"><span class="quiz-letter">b)</span> Evita exponer campos confidenciales (como contraseñas o datos privados) en la respuesta enviada al cliente.</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz('4.4', 5, 'c', this)"><span class="quiz-letter">c)</span> Impide que otros usuarios modifiquen los registros mediante updateOne().</button>
+              </div>
+              <p class="quiz-feedback" id="fb-4.4-5"></p>
+            </div>
+          </div>
+
+          <div class="answer-key-small">
+            <strong>Respuestas correctas:</strong> 1-b · 2-a · 3-c · 4-b · 5-b
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <div class="ornament-rule"><span>Campo de Entrenamiento Interactivo</span></div>
+
+    <!-- ========================================================= -->
+    <!-- FORJA INTERACTIVA DE CONSULTAS MONGODB -->
+    <!-- ========================================================= -->
+    <section class="forge-section" id="forja-interactiva" aria-label="Simulador interactivo de consultas MongoDB">
+      <div class="forge-header">
+        <div>
+          <span class="leccion-kicker">Laboratorio Interactivo · Colección InventarioDB.equipos</span>
+          <h2 class="forge-title">Forja de Consultas en Vivo</h2>
+        </div>
+        <span class="dragon-class-badge">6 Documentos de Prueba</span>
+      </div>
+
+      <p class="forge-intro">
+        Combina filtros, operadores de comparación, lógica booleana, proyección y cursor en tiempo real, o carga uno de los
+        escenarios de cada lección para comprobar qué documentos devuelve MongoDB.
+      </p>
+
+      <div class="preset-row" role="group" aria-label="Escenarios predefinidos">
+        <button type="button" class="preset-btn active" onclick="applyForgePreset('all', this)">Ver todos ({})</button>
+        <button type="button" class="preset-btn" onclick="applyForgePreset('4.1', this)">4.1 Anidado (Piso 2)</button>
+        <button type="button" class="preset-btn" onclick="applyForgePreset('4.2', this)">4.2 Rango stock (1–5) y $nin</button>
+        <button type="button" class="preset-btn" onclick="applyForgePreset('4.3', this)">4.3 $in + disponible + $gt</button>
+        <button type="button" class="preset-btn" onclick="applyForgePreset('4.4', this)">4.4 Proyección + .sort() + .limit(2)</button>
+      </div>
+
+      <div class="forge-controls">
+        <div class="control-field">
+          <label for="f-categoria">Categoría ($eq / $in)</label>
+          <select id="f-categoria" onchange="updateForge()">
+            <option value="all">Todas las categorías</option>
+            <option value="informatica">informatica</option>
+            <option value="audiovisual">audiovisual</option>
+            <option value="in_inf_aud">$in: ["informatica", "audiovisual"]</option>
+            <option value="redes">redes</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="f-estado">Estado ($eq / $or / $nin)</label>
+          <select id="f-estado" onchange="updateForge()">
+            <option value="all">Cualquier estado</option>
+            <option value="disponible">disponible</option>
+            <option value="or_prest_mant">$or: ["prestado", "mantenimiento"]</option>
+            <option value="nin_baja_mant">$nin: ["prestado", "mantenimiento"]</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="f-stock">Stock ($gt / $gte / $lte)</label>
+          <select id="f-stock" onchange="updateForge()">
+            <option value="all">Sin restricción</option>
+            <option value="gt0">stock: { $gt: 0 }</option>
+            <option value="gt2">stock: { $gt: 2 }</option>
+            <option value="range1_5">stock: { $gte: 1, $lte: 5 }</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="f-piso">Ubicación (Notación punto)</label>
+          <select id="f-piso" onchange="updateForge()">
+            <option value="all">Cualquier piso</option>
+            <option value="1">"ubicacion.piso": 1</option>
+            <option value="2">"ubicacion.piso": 2</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="f-sort">Ordenamiento (.sort)</label>
+          <select id="f-sort" onchange="updateForge()">
+            <option value="none">Sin ordenar</option>
+            <option value="stock_desc">{ stock: -1 } (Mayor a menor)</option>
+            <option value="stock_asc">{ stock: 1 } (Menor a mayor)</option>
+            <option value="costo_desc">{ costoReposicion: -1 }</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="f-proj">Proyección y Límite</label>
+          <select id="f-proj" onchange="updateForge()">
+            <option value="full_all">Documento completo · Sin límite</option>
+            <option value="proj_all">Solo nombre, estado, stock (sin _id)</option>
+            <option value="proj_limit2">Proyección sin _id + .limit(2)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="forge-workspace">
+        <div>
+          <div class="terminal-wrap">
+            <div class="terminal-header">
+              <div class="terminal-dots-title">
+                <span class="dots"><span class="dot dot-fire"></span><span class="dot dot-gold"></span><span class="dot dot-emerald"></span></span>
+                <span>Consulta Mongosh Generada</span>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyTerminalCode('forge-code-output', this)">Copiar código</button>
+            </div>
+            <pre class="terminal-body" id="forge-code-output"><code>db.equipos.find({});</code></pre>
+          </div>
+        </div>
+
+        <div class="results-panel">
+          <div class="results-meta">
+            <span id="forge-count-label">Mostrando 6 de 6 documentos</span>
+            <span>Colección: equipos</span>
+          </div>
+          <div class="doc-grid" id="forge-results-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      Fuentes de contenido: Guías de Estudio Universitarias — Módulo I, Tema 4: Lección 4.1 (Fundamentos de filtros en MongoDB),
+      Lección 4.2 (Operadores de comparación), Lección 4.3 (Operadores lógicos y de pertenencia) y Lección 4.4 (Proyección, ordenamiento y limitación).
+    </footer>
+
+  </div>
+
+  <script>
+    const INVENTORY_DOCS = [
+      {
+        _id: `eq-101`,
+        nombre: `Laptop Lenovo`,
+        categoria: `informatica`,
+        estado: `disponible`,
+        stock: 5,
+        costoReposicion: 1450,
+        ubicacion: { pabellon: `Ingeniería`, piso: 2 },
+        accesorios: [`Cargador`, `Mouse`, `Funda`]
+      },
+      {
+        _id: `eq-102`,
+        nombre: `Proyector Epson`,
+        categoria: `audiovisual`,
+        estado: `prestado`,
+        stock: 0,
+        costoReposicion: 980,
+        ubicacion: { pabellon: `Auditorio`, piso: 1 },
+        accesorios: [`Cable HDMI`, `Control`]
+      },
+      {
+        _id: `eq-103`,
+        nombre: `Monitor Dell`,
+        categoria: `informatica`,
+        estado: `disponible`,
+        stock: 8,
+        costoReposicion: 620,
+        ubicacion: { pabellon: `Ingeniería`, piso: 2 },
+        accesorios: [`Cable DisplayPort`, `Base`]
+      },
+      {
+        _id: `eq-104`,
+        nombre: `Camara Canon`,
+        categoria: `audiovisual`,
+        estado: `mantenimiento`,
+        stock: 2,
+        costoReposicion: 1850,
+        ubicacion: { pabellon: `Medios`, piso: 1 },
+        accesorios: [`Lente 50mm`, `Batería`, `Funda`]
+      },
+      {
+        _id: `eq-105`,
+        nombre: `Switch Cisco 24P`,
+        categoria: `redes`,
+        estado: `disponible`,
+        stock: 3,
+        costoReposicion: 1200,
+        ubicacion: { pabellon: `Ingeniería`, piso: 2 },
+        accesorios: [`Cable Consola`, `Soportes`]
+      },
+      {
+        _id: `eq-106`,
+        nombre: `Micrófono Shure`,
+        categoria: `audiovisual`,
+        estado: `disponible`,
+        stock: 4,
+        costoReposicion: 340,
+        ubicacion: { pabellon: `Auditorio`, piso: 1 },
+        accesorios: [`Cable XLR`, `Estuche`]
+      }
+    ];
+
+    const quizState = {
+      '4.1': {},
+      '4.2': {},
+      '4.3': {},
+      '4.4': {}
+    };
+
+    function copyTerminalCode(elementId, btn) {
+      const el = document.getElementById(elementId);
+      if (!el || !btn) return;
+      const text = el.textContent || ``;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showCopiedState(btn);
+        }).catch(function() {
+          fallbackCopy(text, btn);
+        });
+      } else {
+        fallbackCopy(text, btn);
+      }
+    }
+
+    function fallbackCopy(text, btn) {
+      const ta = document.createElement(`textarea`);
+      ta.value = text;
+      ta.style.position = `fixed`;
+      ta.style.opacity = `0`;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand(`copy`);
+        showCopiedState(btn);
+      } catch (e) {
+        btn.textContent = `Copiado`;
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showCopiedState(btn) {
+      const original = `Copiar código`;
+      btn.textContent = `¡Copiado!`;
+      setTimeout(function() {
+        btn.textContent = original;
+      }, 1400);
+    }
+
+    function answerQuiz(lesson, qNum, chosen, btn) {
+      const item = btn.closest(`.quiz-item`);
+      if (!item) return;
+      const correct = item.getAttribute(`data-ans`);
+      const options = item.querySelectorAll(`.quiz-opt`);
+      options.forEach(function(opt) {
+        opt.classList.remove(`is-correct`, `is-wrong`);
+      });
+
+      const fb = document.getElementById(`fb-${lesson}-${qNum}`);
+      if (chosen === correct) {
+        btn.classList.add(`is-correct`);
+        quizState[lesson][qNum] = true;
+        if (fb) {
+          fb.textContent = `¡Correcto! Dominio de dragón confirmado.`;
+          fb.className = `quiz-feedback ok`;
+        }
+      } else {
+        btn.classList.add(`is-wrong`);
+        quizState[lesson][qNum] = false;
+        if (fb) {
+          fb.textContent = `Incorrecto. Revisa la sintaxis o intenta otra opción.`;
+          fb.className = `quiz-feedback bad`;
+        }
+      }
+      updateQuizScores();
+    }
+
+    function resetLessonQuiz(lesson) {
+      const container = document.getElementById(`quiz-${lesson}`);
+      if (!container) return;
+      quizState[lesson] = {};
+      const opts = container.querySelectorAll(`.quiz-opt`);
+      opts.forEach(function(opt) {
+        opt.classList.remove(`is-correct`, `is-wrong`);
+      });
+      const fbs = container.querySelectorAll(`.quiz-feedback`);
+      fbs.forEach(function(fb) {
+        fb.textContent = ``;
+        fb.className = `quiz-feedback`;
+      });
+      updateQuizScores();
+    }
+
+    function updateQuizScores() {
+      let totalCorrect = 0;
+      const lessons = [`4.1`, `4.2`, `4.3`, `4.4`];
+      lessons.forEach(function(les) {
+        let count = 0;
+        const answers = quizState[les] || {};
+        Object.keys(answers).forEach(function(k) {
+          if (answers[k] === true) count++;
+        });
+        totalCorrect += count;
+        const badge = document.getElementById(`score-${les}`);
+        if (badge) {
+          badge.textContent = `${count} / 5 correctas`;
+        }
+      });
+      const globalEl = document.getElementById(`global-mastery`);
+      if (globalEl) {
+        globalEl.textContent = `Maestría de Cuestionarios: ${totalCorrect} / 20`;
+      }
+    }
+
+    function applyForgePreset(preset, btn) {
+      const buttons = document.querySelectorAll(`.preset-btn`);
+      buttons.forEach(function(b) { b.classList.remove(`active`); });
+      if (btn) btn.classList.add(`active`);
+
+      const cat = document.getElementById(`f-categoria`);
+      const est = document.getElementById(`f-estado`);
+      const stk = document.getElementById(`f-stock`);
+      const piso = document.getElementById(`f-piso`);
+      const sort = document.getElementById(`f-sort`);
+      const proj = document.getElementById(`f-proj`);
+      if (!cat || !est || !stk || !piso || !sort || !proj) return;
+
+      cat.value = `all`;
+      est.value = `all`;
+      stk.value = `all`;
+      piso.value = `all`;
+      sort.value = `none`;
+      proj.value = `full_all`;
+
+      if (preset === `4.1`) {
+        piso.value = `2`;
+      } else if (preset === `4.2`) {
+        est.value = `nin_baja_mant`;
+        stk.value = `range1_5`;
+      } else if (preset === `4.3`) {
+        cat.value = `in_inf_aud`;
+        est.value = `disponible`;
+        stk.value = `gt0`;
+      } else if (preset === `4.4`) {
+        est.value = `disponible`;
+        sort.value = `stock_desc`;
+        proj.value = `proj_limit2`;
+      }
+      updateForge();
+    }
+
+    function updateForge() {
+      const catEl = document.getElementById(`f-categoria`);
+      const estEl = document.getElementById(`f-estado`);
+      const stkEl = document.getElementById(`f-stock`);
+      const pisoEl = document.getElementById(`f-piso`);
+      const sortEl = document.getElementById(`f-sort`);
+      const projEl = document.getElementById(`f-proj`);
+      const codeOut = document.getElementById(`forge-code-output`);
+      const gridOut = document.getElementById(`forge-results-grid`);
+      const countLabel = document.getElementById(`forge-count-label`);
+
+      if (!catEl || !estEl || !stkEl || !pisoEl || !sortEl || !projEl || !codeOut || !gridOut || !countLabel) return;
+
+      const cat = catEl.value;
+      const est = estEl.value;
+      const stk = stkEl.value;
+      const piso = pisoEl.value;
+      const sort = sortEl.value;
+      const proj = projEl.value;
+
+      const filterLines = [];
+
+      let results = INVENTORY_DOCS.filter(function(doc) {
+        if (cat === `informatica` && doc.categoria !== `informatica`) return false;
+        if (cat === `audiovisual` && doc.categoria !== `audiovisual`) return false;
+        if (cat === `redes` && doc.categoria !== `redes`) return false;
+        if (cat === `in_inf_aud` && doc.categoria !== `informatica` && doc.categoria !== `audiovisual`) return false;
+
+        if (est === `disponible` && doc.estado !== `disponible`) return false;
+        if (est === `or_prest_mant` && doc.estado !== `prestado` && doc.estado !== `mantenimiento`) return false;
+        if (est === `nin_baja_mant` && (doc.estado === `prestado` || doc.estado === `mantenimiento`)) return false;
+
+        if (stk === `gt0` && !(doc.stock > 0)) return false;
+        if (stk === `gt2` && !(doc.stock > 2)) return false;
+        if (stk === `range1_5` && !(doc.stock >= 1 && doc.stock <= 5)) return false;
+
+        if (piso === `1` && doc.ubicacion.piso !== 1) return false;
+        if (piso === `2` && doc.ubicacion.piso !== 2) return false;
+
+        return true;
+      });
+
+      if (cat === `informatica` || cat === `audiovisual` || cat === `redes`) {
+        filterLines.push(`  categoria: "${cat}"`);
+      } else if (cat === `in_inf_aud`) {
+        filterLines.push(`  categoria: { $in: ["informatica", "audiovisual"] }`);
+      }
+
+      if (est === `disponible`) {
+        filterLines.push(`  estado: "disponible"`);
+      } else if (est === `or_prest_mant`) {
+        filterLines.push(`  $or: [ { estado: "prestado" }, { estado: "mantenimiento" } ]`);
+      } else if (est === `nin_baja_mant`) {
+        filterLines.push(`  estado: { $nin: ["prestado", "mantenimiento"] }`);
+      }
+
+      if (stk === `gt0`) {
+        filterLines.push(`  stock: { $gt: 0 }`);
+      } else if (stk === `gt2`) {
+        filterLines.push(`  stock: { $gt: 2 }`);
+      } else if (stk === `range1_5`) {
+        filterLines.push(`  stock: { $gte: 1, $lte: 5 }`);
+      }
+
+      if (piso === `1` || piso === `2`) {
+        filterLines.push(`  "ubicacion.piso": ${piso}`);
+      }
+
+      if (sort === `stock_desc`) {
+        results.sort(function(a, b) { return b.stock - a.stock; });
+      } else if (sort === `stock_asc`) {
+        results.sort(function(a, b) { return a.stock - b.stock; });
+      } else if (sort === `costo_desc`) {
+        results.sort(function(a, b) { return b.costoReposicion - a.costoReposicion; });
+      }
+
+      const useProjection = (proj === `proj_all` || proj === `proj_limit2`);
+      const useLimit2 = (proj === `proj_limit2`);
+      if (useLimit2) {
+        results = results.slice(0, 2);
+      }
+
+      let cmd = `db.equipos.find(`;
+      if (filterLines.length === 0 && !useProjection) {
+        cmd += `{}`;
+      } else if (filterLines.length === 0 && useProjection) {
+        cmd += `\n  {},\n  { _id: 0, nombre: 1, estado: 1, stock: 1 }\n`;
+      } else if (!useProjection) {
+        cmd += `{\n${filterLines.join(`,\n`)}\n}`;
+      } else {
+        cmd += `\n  {\n${filterLines.join(`,\n`)}\n  },\n  { _id: 0, nombre: 1, estado: 1, stock: 1 }\n`;
+      }
+      cmd += `)`;
+
+      if (sort === `stock_desc`) cmd += `\n.sort({ stock: -1 })`;
+      if (sort === `stock_asc`) cmd += `\n.sort({ stock: 1 })`;
+      if (sort === `costo_desc`) cmd += `\n.sort({ costoReposicion: -1 })`;
+      if (useLimit2) cmd += `\n.limit(2)`;
+      cmd += `;`;
+
+      codeOut.textContent = cmd;
+      countLabel.textContent = `Mostrando ${results.length} de ${INVENTORY_DOCS.length} documentos`;
+
+      gridOut.innerHTML = ``;
+      if (results.length === 0) {
+        const empty = document.createElement(`div`);
+        empty.className = `empty-results`;
+        empty.textContent = `Ningún documento cumplió todas las condiciones combinadas. Prueba relajar el estado o el rango de stock.`;
+        gridOut.appendChild(empty);
+        return;
+      }
+
+      results.forEach(function(doc) {
+        const card = document.createElement(`div`);
+        card.className = `doc-card`;
+
+        const title = document.createElement(`div`);
+        title.className = `doc-card-title`;
+        title.textContent = doc.nombre;
+        card.appendChild(title);
+
+        const body = document.createElement(`div`);
+        if (useProjection) {
+          body.innerHTML =
+            `nombre: "${doc.nombre}"<br>` +
+            `estado: "${doc.estado}"<br>` +
+            `stock: ${doc.stock}`;
+        } else {
+          body.innerHTML =
+            `_id: "${doc._id}"<br>` +
+            `categoria: "${doc.categoria}"<br>` +
+            `estado: "${doc.estado}"<br>` +
+            `stock: ${doc.stock} · $${doc.costoReposicion}<br>` +
+            `ubicacion: { pabellon: "${doc.ubicacion.pabellon}", piso: ${doc.ubicacion.piso} }`;
+        }
+        card.appendChild(body);
+        gridOut.appendChild(card);
+      });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      updateForge();
+      updateQuizScores();
+    });
+  </script>
+<nav id="side-index" aria-label="Índice lateral"></nav>
+<script>(()=>{const n=document.getElementById('side-index'),seen=new Set();
+n.innerHTML='<strong>Tema 04</strong>';
+let items=[...document.querySelectorAll('header a[href^="#"], nav a[href^="#"]')].map(a=>[a.getAttribute('href').slice(1),a.textContent]);
+if(!items.length)items=[...document.querySelectorAll('h2')].map((h,i)=>{const s=h.closest('[id]')||h;s.id=s.id||'sec-'+i;return[s.id,h.textContent]});
+const links=new Map();
+for(const[id,txt]of items){const el=document.getElementById(id);if(!el||seen.has(id))continue;seen.add(id);
+const a=document.createElement('a');a.href='#'+id;a.textContent=((el.querySelector('h2')||{}).textContent||txt).replace(/\s+/g,' ').trim();n.append(a);links.set(el,a)}
+if(!links.size)return;document.body.classList.add('has-side');
+const mark=()=>{let c;for(const[el]of links)if(el.getBoundingClientRect().top<200)c=el;links.forEach((a,el)=>a.classList.toggle('on',el===c))};
+addEventListener('scroll',mark,{passive:true});mark()})()</script>
+</body>
+</html>
